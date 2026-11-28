@@ -445,10 +445,10 @@ app.get("/api/media-proxy", async (req, res) => {
   }
 });
 
-// Analyze 3 frames of a reference video via Gemini 2.5 Flash to extract editing style recipe
+// Analyze up to 3 frames (or video metadata fallback) of a reference video via Gemini 2.5 Flash
 app.post("/api/analyze-reference-style", async (req, res) => {
   try {
-    const { name = "Gaya Kustom", frames = [] } = req.body || {};
+    const { name = "Gaya Kustom", frames = [], videoMetadata = null } = req.body || {};
     const ai = getGenAI();
     if (!ai) {
       return res.status(500).json({
@@ -456,21 +456,34 @@ app.post("/api/analyze-reference-style", async (req, res) => {
         error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
       });
     }
-    if (!Array.isArray(frames) || frames.length === 0) {
-      return res.status(400).json({ success: false, error: "Minimal 1 frame gambar referensi diperlukan." });
-    }
 
     const parts: any[] = [];
-    frames.slice(0, 3).forEach((f: any) => {
-      const raw = typeof f === "string" ? f : f?.data;
-      if (raw && typeof raw === "string") {
-        const b64 = raw.includes(",") ? raw.split(",")[1] : raw;
-        parts.push({ inlineData: { mimeType: "image/jpeg", data: b64 } });
-      }
-    });
+    if (Array.isArray(frames)) {
+      frames.slice(0, 3).forEach((f: any) => {
+        const raw = typeof f === "string" ? f : f?.data;
+        if (raw && typeof raw === "string") {
+          const b64 = raw.includes(",") ? raw.split(",")[1] : raw;
+          if (b64 && b64.length > 20) {
+            parts.push({ inlineData: { mimeType: "image/jpeg", data: b64 } });
+          }
+        }
+      });
+    }
+
+    const hasFrames = parts.length > 0;
+    const metaDesc = videoMetadata && typeof videoMetadata === "object"
+      ? `Metadata file video: nama="${videoMetadata.fileName || name}", tipe="${videoMetadata.mimeType || "video/mp4"}", ukuran=${videoMetadata.fileSizeMB || "?"}MB, durasi=${videoMetadata.durationSec || "?"}s.`
+      : "";
+
+    if (!hasFrames && !metaDesc && !String(name || "").trim()) {
+      return res.status(400).json({ success: false, error: "Minimal 1 frame gambar atau metadata video referensi diperlukan." });
+    }
+
     parts.push({
       text: `Anda adalah direktur kreatif video pendek vertikal (TikTok/Reels/Shorts).
-Amati 3 frame video referensi "${name}" ini secara cermat.
+${hasFrames
+  ? `Amati ${parts.length} frame video referensi "${name}" ini secara cermat.`
+  : `Video referensi "${name}" tidak dapat didekode frame-nya di browser (${metaDesc}). Analisislah karakter gaya editing yang paling cocok berdasarkan judul, nama file, dan metadata video tersebut.`}
 
 ATURAN PEMISAHAN KETAT:
 - ABAIKAN logo watermark kecil di pojok layar, stiker nama channel, lencana merah/kuning sudut, atau handle sosial media kecil. Itu BUKAN subtitle maupun hook!
@@ -479,13 +492,20 @@ ATURAN PEMISAHAN KETAT:
   (2) TEKS SUBTITLE UCAPAN PEMBICARA (caption dinamis per kata/kalimat saat pembicara berbicara).
 
 Ekstrak resep gaya editannya ke JSON murni:
-- hook_style: pilih ["white_box", "dark_pill", "none"]. Gunakan "white_box" jika Hook berupa kotak kartu putih bersih dengan teks gelap tebal, "dark_pill" jika Hook berupa kapsul/banner gelap navy/hitam dengan teks kuning/putih, atau "none" jika tidak ada kotak judul Hook.
+- fontFamily: nama font paling mirip (misal "Montserrat", "Plus Jakarta Sans", "Bebas Neue", "DM Sans", "Roboto Condensed").
+- primaryColor: hex warna teks utama subtitle ucapan pembicara (default "#FFFFFF").
+- accentColor: hex warna kata aktif/sorotan (misal "#FACC15", "#38BDF8", "#10B981", "#FFFFFF").
+- backgroundStyle: deskripsi singkat gaya latar/overlay (misal "Gelap Kontras + Vinyet Halus", "Bersih Terang", "Neon Gradient").
+- subtitleTemplate: pilih paling cocok di antara ["mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"].
+- hookTemplate: pilih ["white_box", "dark_pill", "none"].
+- pacingNotes: ringkasan singkat ritme pemotongan, zoom, dan visual B-roll.
+- hook_style: sama dengan hookTemplate (["white_box", "dark_pill", "none"]).
 - hook_position: pilih ["top", "bottom"] sesuai posisi Hook pada frame.
 - hook_duration_sec: angka durasi tampil Hook dalam detik (umumnya 3.0; rentang 1.5 - 5.0).
-- subtitle_style: pilih paling cocok di antara ["mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"].
+- subtitle_style: sama dengan subtitleTemplate.
 - emphasis_mode: pilih ["kinetic_scale", "color_highlight"]. Pilih "kinetic_scale" jika subtitle ucapan berwarna putih bersih dengan penekanan kata aktif berupa ukuran font lebih besar/tebal (tanpa mengubah warna menjadi merah/kuning). Pilih "color_highlight" HANYA jika teks ucapan pembicara sendiri benar-benar berganti warna (misalnya kuning/hijau) per kata aktif.
-- primary_color: kode hex warna teks utama subtitle ucapan pembicara (default "#FFFFFF").
-- highlight_color: kode hex warna kata aktif subtitle (jika emphasis_mode = "kinetic_scale", isi "#FFFFFF"; jika color_highlight, isi hex warnanya misal "#FACC15").
+- primary_color: sama dengan primaryColor.
+- highlight_color: sama dengan accentColor (jika emphasis_mode = "kinetic_scale", isi "#FFFFFF").
 - font_size_px: integer ukuran font subtitle ideal (15-26).
 - zoom_intensity: salah satu dari ["none", "subtle", "dynamic"].
 - broll_frequency: salah satu dari ["none", "moderate", "frequent"].
@@ -500,6 +520,13 @@ Ekstrak resep gaya editannya ke JSON murni:
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            fontFamily: { type: Type.STRING },
+            primaryColor: { type: Type.STRING },
+            accentColor: { type: Type.STRING },
+            backgroundStyle: { type: Type.STRING },
+            subtitleTemplate: { type: Type.STRING },
+            hookTemplate: { type: Type.STRING },
+            pacingNotes: { type: Type.STRING },
             hook_style: { type: Type.STRING },
             hook_position: { type: Type.STRING },
             hook_duration_sec: { type: Type.NUMBER },
@@ -513,6 +540,13 @@ Ekstrak resep gaya editannya ke JSON murni:
             editing_rules: { type: Type.STRING },
           },
           required: [
+            "fontFamily",
+            "primaryColor",
+            "accentColor",
+            "backgroundStyle",
+            "subtitleTemplate",
+            "hookTemplate",
+            "pacingNotes",
             "hook_style",
             "hook_position",
             "hook_duration_sec",
@@ -530,7 +564,7 @@ Ekstrak resep gaya editannya ke JSON murni:
     });
 
     const parsed = JSON.parse(resp.text || "{}");
-    return res.json({ success: true, recipe: parsed });
+    return res.json({ success: true, usedMetadataFallback: !hasFrames, recipe: parsed });
   } catch (err: any) {
     const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal menganalisis video referensi.");
     return res.status(friendly.status).json({ success: false, error: friendly.message });

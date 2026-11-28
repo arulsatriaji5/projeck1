@@ -5114,14 +5114,40 @@
 
     .poster-tpl-cat-row {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 0.32rem;
+      gap: 0.35rem;
       overflow-x: auto;
-      padding-bottom: 0.3rem;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 0.35rem;
       scrollbar-width: none;
     }
     .poster-tpl-cat-row::-webkit-scrollbar {
       display: none;
+    }
+    .poster-tpl-cat-row .text-studio-pill {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .photo-hero-placeholder {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(15, 23, 42, 0.38) 100%);
+      border: 2px dashed rgba(255, 255, 255, 0.55);
+      color: #FFFFFF;
+      text-align: center;
+      padding: 0.9rem;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .photo-hero-placeholder:hover {
+      border-color: #60A5FA;
+      transform: scale(1.01);
     }
     .poster-tpl-grid {
       display: grid;
@@ -6365,6 +6391,11 @@
                             <button type="button" class="editor-video-resize-handle se" data-photo-resize-corner="se" title="Tarik sudut untuk ubah ukuran foto"></button>
                             <span id="photoMainZoomChip" class="editor-video-zoom-chip">100%</span>
                           </div>
+                        </div>
+                        <div id="photoHeroPlaceholderFrame" class="photo-hero-placeholder d-none" onclick="document.getElementById('photoStageReplaceInput') && document.getElementById('photoStageReplaceInput').click()" title="Klik untuk unggah foto utama ke bingkai poster">
+                          <i class="bi bi-image-fill" style="font-size: 1.8rem; opacity: 0.88;"></i>
+                          <div class="fw-bold" style="font-size: 0.68rem; letter-spacing: 0.04em;">AREA FOTO UTAMA</div>
+                          <div style="font-size: 0.58rem; opacity: 0.82;">Klik untuk unggah foto</div>
                         </div>
                       </div>
 
@@ -25507,18 +25538,58 @@
       vid.muted = true;
       vid.playsInline = true;
       vid.preload = "auto";
+      vid.crossOrigin = "anonymous";
+      vid.setAttribute("muted", "");
+      vid.setAttribute("playsinline", "");
+      vid.setAttribute("webkit-playsinline", "");
       vid.src = url;
 
       try {
         await new Promise(function (resolve, reject) {
-          vid.onloadedmetadata = resolve;
-          vid.onerror = function () { reject(new Error("Gagal memuat file video referensi.")); };
+          let settled = false;
+          let metaDone = false;
+          let canPlayDone = false;
+          const finish = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimer);
+            resolve();
+          };
+          const fail = function (msg) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimer);
+            reject(new Error(msg));
+          };
+          const loadTimer = setTimeout(function () {
+            if (metaDone || vid.readyState >= 1) finish();
+            else fail("Waktu tunggu dekode metadata video habis.");
+          }, 5000);
+
+          vid.onloadedmetadata = function () {
+            metaDone = true;
+            if (canPlayDone || vid.readyState >= 2) finish();
+          };
+          vid.oncanplay = function () {
+            canPlayDone = true;
+            if (metaDone || vid.videoWidth > 0) finish();
+          };
+          vid.onerror = function () {
+            fail("Codec video tidak didukung untuk dekode frame langsung.");
+          };
+          try { vid.load(); } catch (e) {}
         });
-        const dur = Math.max(1.0, Number(vid.duration) || 10);
-        const targetMarks = [0.2, 0.5, 0.8].map(function (f) { return Math.max(0.1, Math.min(dur - 0.1, dur * f)); });
+
+        const rawDur = Number(vid.duration);
+        const dur = isFinite(rawDur) && rawDur > 0.5 ? rawDur : 10;
+        const targetMarks = [0.15, 0.5, 0.8].map(function (f) {
+          return Math.max(0.08, Math.min(dur - 0.08, dur * f));
+        });
+        const srcW = vid.videoWidth || 360;
+        const srcH = vid.videoHeight || 640;
+        const w = Math.min(360, Math.max(160, srcW));
+        const h = Math.max(160, Math.round(w * (srcH / Math.max(1, srcW))));
         const canvas = document.createElement("canvas");
-        const w = Math.min(480, vid.videoWidth || 360);
-        const h = Math.round(w * ((vid.videoHeight || 640) / Math.max(1, vid.videoWidth || 360)));
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
@@ -25526,17 +25597,33 @@
 
         for (let i = 0; i < targetMarks.length; i++) {
           await new Promise(function (resolve) {
-            const tTimer = setTimeout(resolve, 1500);
-            vid.onseeked = function () {
+            let done = false;
+            const onDone = function () {
+              if (done) return;
+              done = true;
               clearTimeout(tTimer);
+              vid.onseeked = null;
               resolve();
             };
-            vid.currentTime = targetMarks[i];
+            const tTimer = setTimeout(onDone, 3000);
+            vid.onseeked = onDone;
+            try {
+              vid.currentTime = targetMarks[i];
+            } catch (e) {
+              onDone();
+            }
           });
-          ctx.drawImage(vid, 0, 0, w, h);
-          frames.push(canvas.toDataURL("image/jpeg", 0.72));
+          try {
+            if (ctx && vid.readyState >= 2) {
+              ctx.drawImage(vid, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
+              if (dataUrl && dataUrl.length > 200) {
+                frames.push(dataUrl);
+              }
+            }
+          } catch (drawErr) {}
         }
-        return frames;
+        return { frames: frames, durationSec: Math.round(dur * 10) / 10 };
       } finally {
         try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {}
         URL.revokeObjectURL(url);
@@ -25570,39 +25657,68 @@
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menganalisis...';
       }
       if (progEl) progEl.classList.remove("d-none");
-      if (statusText) statusText.textContent = "Mengekstrak 3 frame kunci video (20%, 50%, 80%)...";
+      if (statusText) statusText.textContent = "Mengekstrak 3 frame kunci video (15%, 50%, 80%)...";
 
       try {
-        const frames = await extractThreeReferenceFrames(file);
-        if (statusText) statusText.textContent = "Gemini 2.5 Flash memisahkan Hook Overlay, Subtitle & B-Roll...";
+        let frames = [];
+        let durationSec = 0;
+        try {
+          const extracted = await extractThreeReferenceFrames(file);
+          frames = Array.isArray(extracted && extracted.frames) ? extracted.frames : [];
+          durationSec = Number(extracted && extracted.durationSec) || 0;
+        } catch (extractErr) {
+          frames = [];
+        }
 
-        let recipe = null;
+        const videoMetadata = {
+          fileName: file.name || styleName,
+          fileSizeMB: Math.round((file.size / (1024 * 1024)) * 100) / 100,
+          mimeType: file.type || "video/mp4",
+          durationSec: durationSec
+        };
+
+        if (statusText) {
+          statusText.textContent = frames.length > 0
+            ? "Gemini 2.5 Flash menganalisis 3 frame visual & gaya subtitle..."
+            : "Codec video tidak terbaca frame-nya, menganalisis metadata video via Gemini 2.5 Flash...";
+        }
+
         const srvRes = await fetch("/api/analyze-reference-style", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: styleName, frames: frames })
+          body: JSON.stringify({ name: styleName, frames: frames, videoMetadata: videoMetadata })
         });
         const srvJson = await srvRes.json().catch(function () { return null; });
         if (!srvRes.ok || !srvJson || !srvJson.success || !srvJson.recipe) {
-          throw new Error((srvJson && srvJson.error) || "Analisis frame referensi gagal.");
+          throw new Error((srvJson && srvJson.error) || ("Analisis referensi gagal (HTTP " + srvRes.status + ")."));
         }
-        recipe = srvJson.recipe;
+        const recipe = srvJson.recipe;
+        const resolvedSub = SUBTITLE_STYLE_META[recipe.subtitle_style]
+          ? recipe.subtitle_style
+          : (SUBTITLE_STYLE_META[recipe.subtitleTemplate] ? recipe.subtitleTemplate : "mozi_pop");
+        const resolvedHook = ["white_box", "dark_pill", "none"].indexOf(recipe.hook_style) !== -1
+          ? recipe.hook_style
+          : (["white_box", "dark_pill", "none"].indexOf(recipe.hookTemplate) !== -1 ? recipe.hookTemplate : "dark_pill");
+        const rawPri = recipe.primary_color || recipe.primaryColor || "#FFFFFF";
+        const rawHl = recipe.highlight_color || recipe.accentColor || "#FACC15";
 
         const newRecipe = {
           id: "ref-" + Date.now(),
           name: styleName,
           sourceType: "video",
-          hook_style: (recipe.hook_style === "white_box" || recipe.hook_style === "none" || recipe.hook_style === "dark_pill") ? recipe.hook_style : "dark_pill",
+          fontFamily: recipe.fontFamily || "Montserrat",
+          backgroundStyle: recipe.backgroundStyle || "",
+          hook_style: resolvedHook,
           hook_position: recipe.hook_position === "bottom" ? "bottom" : "top",
           hook_duration_sec: Math.max(1.5, Math.min(8.0, Number(recipe.hook_duration_sec) || 3.0)),
-          subtitle_style: SUBTITLE_STYLE_META[recipe.subtitle_style] ? recipe.subtitle_style : "mozi_pop",
+          subtitle_style: resolvedSub,
           emphasis_mode: recipe.emphasis_mode === "kinetic_scale" ? "kinetic_scale" : "color_highlight",
-          primary_color: /^#[0-9A-Fa-f]{6}$/.test(recipe.primary_color || "") ? recipe.primary_color : "#FFFFFF",
-          highlight_color: /^#[0-9A-Fa-f]{6}$/.test(recipe.highlight_color || "") ? recipe.highlight_color : "#FACC15",
+          primary_color: /^#[0-9A-Fa-f]{6}$/.test(rawPri) ? rawPri : "#FFFFFF",
+          highlight_color: /^#[0-9A-Fa-f]{6}$/.test(rawHl) ? rawHl : "#FACC15",
           font_size_px: Math.max(15, Math.min(28, Number(recipe.font_size_px) || 20)),
           zoom_intensity: recipe.zoom_intensity || "dynamic",
           broll_frequency: recipe.broll_frequency || "moderate",
-          editing_rules: recipe.editing_rules || "Resep gaya otomatis dari analisis 3 frame video referensi."
+          editing_rules: recipe.editing_rules || recipe.pacingNotes || "Resep gaya otomatis dari analisis video referensi."
         };
 
         customRecipesList.unshift(newRecipe);
@@ -27513,7 +27629,17 @@
       soft_ice: { css: "linear-gradient(160deg, #F8FAFC 0%, #CBD5E1 100%)", stops: [[0, "#F8FAFC"], [1, "#CBD5E1"]] },
       sunset: { css: "linear-gradient(135deg, #F97316 0%, #DC2626 100%)", stops: [[0, "#F97316"], [1, "#DC2626"]] },
       midnight_purple: { css: "linear-gradient(135deg, #0F172A 0%, #7C3AED 100%)", stops: [[0, "#0F172A"], [1, "#7C3AED"]] },
-      emerald: { css: "linear-gradient(135deg, #064E3B 0%, #10B981 100%)", stops: [[0, "#064E3B"], [1, "#10B981"]] }
+      emerald: { css: "linear-gradient(135deg, #064E3B 0%, #10B981 100%)", stops: [[0, "#064E3B"], [1, "#10B981"]] },
+      royal_edu: { css: "linear-gradient(155deg, #0A192F 0%, #1E3A8A 55%, #2563EB 100%)", stops: [[0, "#0A192F"], [0.55, "#1E3A8A"], [1, "#2563EB"]] },
+      commercial_gold: { css: "linear-gradient(145deg, #111827 0%, #1E293B 55%, #92400E 100%)", stops: [[0, "#111827"], [0.55, "#1E293B"], [1, "#92400E"]] },
+      public_amber: { css: "linear-gradient(160deg, #0F172A 0%, #1E293B 65%, #334155 100%)", stops: [[0, "#0F172A"], [0.65, "#1E293B"], [1, "#334155"]] },
+      health_teal: { css: "linear-gradient(155deg, #064E3B 0%, #0D9488 100%)", stops: [[0, "#064E3B"], [1, "#0D9488"]] },
+      event_indigo: { css: "linear-gradient(160deg, #0A192F 0%, #312E81 55%, #4F46E5 100%)", stops: [[0, "#0A192F"], [0.55, "#312E81"], [1, "#4F46E5"]] },
+      earth_forest: { css: "linear-gradient(155deg, #052E16 0%, #14532D 50%, #15803D 100%)", stops: [[0, "#052E16"], [0.5, "#14532D"], [1, "#15803D"]] },
+      cinema_noir: { css: "linear-gradient(180deg, #020617 0%, #0F172A 55%, #1E293B 100%)", stops: [[0, "#020617"], [0.55, "#0F172A"], [1, "#1E293B"]] },
+      art_gallery: { css: "linear-gradient(160deg, #F8FAFC 0%, #E2E8F0 100%)", stops: [[0, "#F8FAFC"], [1, "#E2E8F0"]] },
+      propaganda_duo: { css: "linear-gradient(155deg, #7F1D1D 0%, #991B1B 42%, #0A192F 100%)", stops: [[0, "#7F1D1D"], [0.42, "#991B1B"], [1, "#0A192F"]] },
+      politik_navy: { css: "linear-gradient(155deg, #0A192F 0%, #1E3A8A 70%, #991B1B 100%)", stops: [[0, "#0A192F"], [0.7, "#1E3A8A"], [1, "#991B1B"]] }
     };
 
     function getPhotoBgGradientSpec(key) {
@@ -27545,143 +27671,261 @@
 
     const PHOTO_POSTER_CATEGORIES = [
       { id: "semua", label: "Semua" },
-      { id: "promo_umkm", label: "Promo UMKM" },
-      { id: "webinar", label: "Webinar & Acara" },
-      { id: "saham_kripto", label: "Saham & Kripto" },
-      { id: "thumbnail_yt", label: "Thumbnail YT" },
-      { id: "kutipan", label: "Kutipan" }
+      { id: "pendidikan", label: "Pendidikan" },
+      { id: "komersial", label: "Komersial" },
+      { id: "layanan_masyarakat", label: "Layanan Masyarakat" },
+      { id: "kesehatan", label: "Kesehatan" },
+      { id: "kegiatan", label: "Kegiatan" },
+      { id: "lingkungan", label: "Lingkungan" },
+      { id: "film", label: "Film" },
+      { id: "seni", label: "Seni" },
+      { id: "propaganda", label: "Propaganda" },
+      { id: "politik", label: "Politik" }
     ];
 
     const PHOTO_POSTER_TEMPLATES = [
       {
-        id: "promo_flash_sale",
-        cat: "promo_umkm",
-        title: "Promo Flash Sale UMKM",
-        sub: "4:5 Feed IG · Kontras Tinggi",
-        previewBg: "linear-gradient(135deg, #0A192F 0%, #2563EB 100%)",
-        badgePreview: { text: "DISKON 50%", bg: "#FACC15", color: "#0A192F" },
+        id: "pendidikan_edukasi_visual",
+        cat: "pendidikan",
+        title: "Edukasi Visual",
+        sub: "Pendidikan · Bingkai Biru Royal",
+        previewBg: "linear-gradient(155deg, #0A192F 0%, #2563EB 100%)",
+        badgePreview: { text: "PENDIDIKAN", bg: "#2563EB", color: "#FFFFFF" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 84,
+        panX: 0,
+        panY: -2,
+        photoZIndex: 20,
+        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "royal_edu", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: false },
+        photoFrame: { shape: "rounded", borderColor: "#60A5FA", borderWidth: 6, shadow: true },
+        shapes: [
+          { shapeType: "circle", posX: 86, posY: 14, widthPct: 34, heightPct: 34, fillColor: "#38BDF8", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 64, opacity: 24, rotationDeg: 0, zIndex: 8 },
+          { shapeType: "icon", iconKind: "book", posX: 16, posY: 12, widthPct: 13, heightPct: 13, fillColor: "#2563EB", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 14, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "badge", text: "EDUKASI VISUAL", textColor: "#0A192F", posX: 46, posY: 12, widthPct: 38, heightPct: 6, fillColor: "#FACC15", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 20, opacity: 100, rotationDeg: 0, zIndex: 36 }
+        ],
+        texts: [
+          { text: "BELAJAR LEBIH CEPAT", templateId: "nook", posX: 50, posY: 88, scalePercent: 88, fontFamily: "'Montserrat', sans-serif", fontSize: 26, color: "#FFFFFF", uppercase: true, letterSpacing: 1.5, textShadowBlur: 12, zIndex: 45 }
+        ]
+      },
+      {
+        id: "komersial_promo_produk",
+        cat: "komersial",
+        title: "Promo Produk",
+        sub: "Komersial · Lencana Diskon Miring",
+        previewBg: "linear-gradient(145deg, #111827 0%, #92400E 100%)",
+        badgePreview: { text: "50% OFF", bg: "#FACC15", color: "#0A192F" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 88,
+        panX: 0,
+        panY: 0,
+        photoZIndex: 20,
+        bg: { mode: "color", blurLevel: 2, color: "#111827", gradient: "commercial_gold", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: false },
+        photoFrame: { shape: "rounded", borderColor: "#FACC15", borderWidth: 5, shadow: true },
+        shapes: [
+          { shapeType: "icon", iconKind: "tag", posX: 15, posY: 13, widthPct: 12, heightPct: 12, fillColor: "#FACC15", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 16, opacity: 100, rotationDeg: -6, zIndex: 36 },
+          { shapeType: "badge", text: "50% OFF", textColor: "#0A192F", posX: 78, posY: 17, widthPct: 32, heightPct: 9, fillColor: "#FACC15", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 28, opacity: 100, rotationDeg: -8, zIndex: 38 }
+        ],
+        texts: [
+          { text: "PENAWARAN TERBATAS", templateId: "nook", posX: 50, posY: 88, scalePercent: 90, fontFamily: "'Bebas Neue', sans-serif", fontSize: 31, color: "#FFFFFF", uppercase: true, letterSpacing: 2, textShadowBlur: 12, zIndex: 45 }
+        ]
+      },
+      {
+        id: "layanan_pesan_publik",
+        cat: "layanan_masyarakat",
+        title: "Pesan Publik",
+        sub: "Layanan Masyarakat · Kontras Tinggi",
+        previewBg: "linear-gradient(160deg, #0F172A 0%, #B45309 100%)",
+        badgePreview: { text: "PESAN PUBLIK", bg: "#F59E0B", color: "#0F172A" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 96,
+        panX: 0,
+        panY: 0,
+        photoZIndex: 18,
+        bg: { mode: "color", blurLevel: 2, color: "#0F172A", gradient: "public_amber", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: true, royalBlue: false, softVignette: true },
+        photoFrame: { shape: "asli", borderColor: "#F59E0B", borderWidth: 4, shadow: true },
+        shapes: [
+          { shapeType: "icon", iconKind: "warning", posX: 50, posY: 14, widthPct: 15, heightPct: 15, fillColor: "#F59E0B", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 99, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "line", posX: 50, posY: 79, widthPct: 36, heightPct: 2, fillColor: "#F59E0B", fillGradient: false, borderWidth: 0, borderColor: "#F59E0B", cornerRadius: 4, opacity: 100, rotationDeg: 0, zIndex: 35 }
+        ],
+        texts: [
+          { text: "JAGA KESELAMATAN BERSAMA", templateId: "default", posX: 50, posY: 88, scalePercent: 86, fontFamily: "'Montserrat', sans-serif", fontSize: 23, color: "#FFFFFF", uppercase: true, letterSpacing: 1, lineHeight: 1.15, textShadowBlur: 12, zIndex: 45 }
+        ]
+      },
+      {
+        id: "kesehatan_hidup_sehat",
+        cat: "kesehatan",
+        title: "Hidup Sehat",
+        sub: "Kesehatan · Segar Zamrud & Putih",
+        previewBg: "linear-gradient(155deg, #064E3B 0%, #0D9488 100%)",
+        badgePreview: { text: "KESEHATAN", bg: "#10B981", color: "#FFFFFF" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 84,
+        panX: 0,
+        panY: -2,
+        photoZIndex: 20,
+        bg: { mode: "color", blurLevel: 2, color: "#064E3B", gradient: "health_teal", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: false },
+        photoFrame: { shape: "rounded", borderColor: "#FFFFFF", borderWidth: 8, shadow: true },
+        shapes: [
+          { shapeType: "icon", iconKind: "heart", posX: 84, posY: 14, widthPct: 14, heightPct: 14, fillColor: "#10B981", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 99, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "badge", text: "HIDUP SEHAT", textColor: "#064E3B", posX: 28, posY: 13, widthPct: 34, heightPct: 6, fillColor: "#FFFFFF", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 24, opacity: 96, rotationDeg: 0, zIndex: 35 }
+        ],
+        texts: [
+          { text: "MULAI SEHAT", templateId: "default", posX: 50, posY: 88, scalePercent: 92, fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 28, color: "#FFFFFF", uppercase: true, letterSpacing: 2, textShadowBlur: 10, zIndex: 45 }
+        ]
+      },
+      {
+        id: "kegiatan_poster_acara",
+        cat: "kegiatan",
+        title: "Poster Acara",
+        sub: "Kegiatan · Full-Bleed & Tanggal",
+        previewBg: "linear-gradient(160deg, #0A192F 0%, #4F46E5 100%)",
+        badgePreview: { text: "12–14 NOV · JKT", bg: "#38BDF8", color: "#0A192F" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 98,
+        panX: 0,
+        panY: 0,
+        photoZIndex: 18,
+        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "event_indigo", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: false },
+        photoFrame: { shape: "asli", borderColor: "#FFFFFF", borderWidth: 0, shadow: false },
+        shapes: [
+          { shapeType: "icon", iconKind: "calendar", posX: 16, posY: 76, widthPct: 11, heightPct: 11, fillColor: "#38BDF8", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 12, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "badge", text: "12–14 NOV · JAKARTA", textColor: "#0A192F", posX: 52, posY: 76, widthPct: 48, heightPct: 6, fillColor: "#38BDF8", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 24, opacity: 100, rotationDeg: 0, zIndex: 36 }
+        ],
+        texts: [
+          { text: "FESTIVAL KREATIF 2026", templateId: "nook", posX: 50, posY: 88, scalePercent: 88, fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, color: "#FFFFFF", uppercase: true, letterSpacing: 2, textShadowBlur: 12, zIndex: 45 }
+        ]
+      },
+      {
+        id: "lingkungan_jaga_bumi",
+        cat: "lingkungan",
+        title: "Jaga Bumi",
+        sub: "Lingkungan · Hijau Hutan & Daun",
+        previewBg: "linear-gradient(155deg, #052E16 0%, #15803D 100%)",
+        badgePreview: { text: "LINGKUNGAN", bg: "#84CC16", color: "#052E16" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 94,
+        panX: 0,
+        panY: 0,
+        photoZIndex: 18,
+        bg: { mode: "color", blurLevel: 2, color: "#052E16", gradient: "earth_forest", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: true },
+        photoFrame: { shape: "asli", borderColor: "#84CC16", borderWidth: 0, shadow: false },
+        shapes: [
+          { shapeType: "icon", iconKind: "leaf", posX: 50, posY: 14, widthPct: 14, heightPct: 14, fillColor: "#22C55E", fillGradient: false, borderWidth: 2, borderColor: "#ECFCCB", cornerRadius: 99, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "line", posX: 50, posY: 80, widthPct: 30, heightPct: 2, fillColor: "#84CC16", fillGradient: false, borderWidth: 0, borderColor: "#84CC16", cornerRadius: 4, opacity: 100, rotationDeg: 0, zIndex: 35 }
+        ],
+        texts: [
+          { text: "HIJAUKAN BUMI KITA", templateId: "default", posX: 50, posY: 88, scalePercent: 88, fontFamily: "'Montserrat', sans-serif", fontSize: 25, color: "#ECFCCB", uppercase: true, letterSpacing: 1.5, textShadowBlur: 10, zIndex: 45 }
+        ]
+      },
+      {
+        id: "film_poster_sinematik",
+        cat: "film",
+        title: "Poster Sinematik",
+        sub: "Film · Vinyet Gelap & Spotlight",
+        previewBg: "linear-gradient(180deg, #020617 0%, #1E293B 100%)",
+        badgePreview: { text: "SEGERA TAYANG", bg: "#FACC15", color: "#020617" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 100,
+        panX: 0,
+        panY: 0,
+        photoZIndex: 18,
+        bg: { mode: "color", blurLevel: 2, color: "#020617", gradient: "cinema_noir", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: true, royalBlue: false, softVignette: true },
+        photoFrame: { shape: "asli", borderColor: "#FFFFFF", borderWidth: 0, shadow: false },
+        shapes: [
+          { shapeType: "icon", iconKind: "film", posX: 50, posY: 11, widthPct: 11, heightPct: 11, fillColor: "rgba(15,23,42,0.85)", fillGradient: false, borderWidth: 1, borderColor: "#FACC15", cornerRadius: 12, opacity: 95, rotationDeg: 0, zIndex: 35 },
+          { shapeType: "badge", text: "SEGERA TAYANG", textColor: "#FACC15", posX: 50, posY: 79, widthPct: 38, heightPct: 5, fillColor: "rgba(2,6,23,0.78)", fillGradient: false, borderWidth: 1, borderColor: "#FACC15", cornerRadius: 20, opacity: 95, rotationDeg: 0, zIndex: 35 }
+        ],
+        texts: [
+          { text: "JEJAK WAKTU", templateId: "default", posX: 50, posY: 89, scalePercent: 94, fontFamily: "'Playfair Display', serif", fontSize: 28, color: "#FFFFFF", uppercase: true, letterSpacing: 6, textShadowBlur: 16, zIndex: 45 }
+        ]
+      },
+      {
+        id: "seni_pameran_visual",
+        cat: "seni",
+        title: "Pameran Visual",
+        sub: "Seni · Bingkai Galeri Asimetris",
+        previewBg: "linear-gradient(160deg, #F8FAFC 0%, #CBD5E1 100%)",
+        badgePreview: { text: "GALERI SENI", bg: "#0F172A", color: "#FFFFFF" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 78,
+        panX: 4,
+        panY: -4,
+        photoZIndex: 20,
+        bg: { mode: "color", blurLevel: 2, color: "#F8FAFC", gradient: "art_gallery", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: false, topDark: false, royalBlue: false, softVignette: false },
+        photoFrame: { shape: "card", borderColor: "#0F172A", borderWidth: 4, shadow: true },
+        shapes: [
+          { shapeType: "circle", posX: 16, posY: 18, widthPct: 26, heightPct: 26, fillColor: "#2563EB", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 64, opacity: 92, rotationDeg: 0, zIndex: 12 },
+          { shapeType: "rect", posX: 84, posY: 72, widthPct: 24, heightPct: 18, fillColor: "#EF4444", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 0, opacity: 90, rotationDeg: 0, zIndex: 14 },
+          { shapeType: "icon", iconKind: "palette", posX: 84, posY: 14, widthPct: 12, heightPct: 12, fillColor: "#0F172A", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 12, opacity: 100, rotationDeg: 0, zIndex: 35 }
+        ],
+        texts: [
+          { text: "RUANG RUPA", templateId: "default", posX: 34, posY: 89, scalePercent: 92, fontFamily: "'Playfair Display', serif", fontSize: 28, color: "#0F172A", textAlign: "left", uppercase: true, letterSpacing: 2, zIndex: 45 }
+        ]
+      },
+      {
+        id: "propaganda_poster_ikonik",
+        cat: "propaganda",
+        title: "Poster Ikonik",
+        sub: "Propaganda · Duotone Merah & Navy",
+        previewBg: "linear-gradient(155deg, #7F1D1D 0%, #0A192F 100%)",
+        badgePreview: { text: "GERAKAN", bg: "#FEF3C7", color: "#7F1D1D" },
         aspectRatio: "4:5",
         fitMode: "crop",
         zoomPercent: 86,
         panX: 0,
-        panY: 8,
+        panY: 0,
         photoZIndex: 20,
-        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "navy_royal", imageUrl: "", imageBlur: 0 },
+        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "propaganda_duo", imageUrl: "", imageBlur: 0 },
+        gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: true },
+        photoFrame: { shape: "asli", borderColor: "#FEF3C7", borderWidth: 6, shadow: true },
+        shapes: [
+          { shapeType: "icon", iconKind: "star", posX: 16, posY: 14, widthPct: 13, heightPct: 13, fillColor: "#DC2626", fillGradient: false, borderWidth: 2, borderColor: "#FEF3C7", cornerRadius: 12, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "arrow", posX: 82, posY: 16, widthPct: 22, heightPct: 12, fillColor: "#FEF3C7", fillGradient: false, borderWidth: 2, borderColor: "#DC2626", cornerRadius: 0, opacity: 100, rotationDeg: -45, zIndex: 36 },
+          { shapeType: "rect", posX: 50, posY: 88, widthPct: 92, heightPct: 13, fillColor: "#DC2626", fillGradient: false, borderWidth: 2, borderColor: "#FEF3C7", cornerRadius: 8, opacity: 96, rotationDeg: 0, zIndex: 34 }
+        ],
+        texts: [
+          { text: "BANGKIT BERSAMA", templateId: "default", posX: 50, posY: 88, scalePercent: 90, fontFamily: "'Bebas Neue', sans-serif", fontSize: 32, color: "#FEF3C7", uppercase: true, letterSpacing: 2.5, textShadowBlur: 6, zIndex: 45 }
+        ]
+      },
+      {
+        id: "politik_kampanye_visi",
+        cat: "politik",
+        title: "Kampanye & Visi",
+        sub: "Politik · Potret Eksekutif & Pita",
+        previewBg: "linear-gradient(155deg, #0A192F 0%, #1E3A8A 65%, #991B1B 100%)",
+        badgePreview: { text: "VISI 2026", bg: "#DC2626", color: "#FFFFFF" },
+        aspectRatio: "4:5",
+        fitMode: "crop",
+        zoomPercent: 86,
+        panX: 0,
+        panY: -2,
+        photoZIndex: 20,
+        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "politik_navy", imageUrl: "", imageBlur: 0 },
         gradOverlay: { bottomDark: true, topDark: false, royalBlue: false, softVignette: false },
         photoFrame: { shape: "rounded", borderColor: "#FFFFFF", borderWidth: 6, shadow: true },
         shapes: [
-          { shapeType: "circle", posX: 86, posY: 16, widthPct: 36, heightPct: 36, fillColor: "#2563EB", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 64, opacity: 32, rotationDeg: 0, zIndex: 8 },
-          { shapeType: "badge", text: "DISKON 50%", textColor: "#0A192F", posX: 78, posY: 20, widthPct: 34, heightPct: 9, fillColor: "#FACC15", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 32, opacity: 100, rotationDeg: -6, zIndex: 35 },
-          { shapeType: "rect", posX: 50, posY: 84, widthPct: 86, heightPct: 16, fillColor: "#0A192F", fillGradient: true, fillColor2: "#1E3A8A", borderWidth: 2, borderColor: "#38BDF8", cornerRadius: 16, opacity: 92, rotationDeg: 0, zIndex: 32 }
+          { shapeType: "rect", posX: 50, posY: 82, widthPct: 90, heightPct: 3, fillColor: "#DC2626", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 0, opacity: 100, rotationDeg: 0, zIndex: 34 },
+          { shapeType: "icon", iconKind: "shield", posX: 16, posY: 13, widthPct: 12, heightPct: 12, fillColor: "#DC2626", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 14, opacity: 100, rotationDeg: 0, zIndex: 36 },
+          { shapeType: "badge", text: "KAMPANYE VISI", textColor: "#FFFFFF", posX: 46, posY: 13, widthPct: 38, heightPct: 6, fillColor: "#DC2626", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 24, opacity: 100, rotationDeg: 0, zIndex: 36 }
         ],
         texts: [
-          { text: "FLASH SALE", subLabel: "HARI INI SAJA", templateId: "red_tag_box", posX: 30, posY: 14, scalePercent: 84, fontFamily: "'Montserrat', sans-serif", fontSize: 20, color: "#0F172A", uppercase: true, letterSpacing: 1, zIndex: 42 },
-          { text: "SERBU PROMO SPESIAL", templateId: "nook", posX: 50, posY: 82, scalePercent: 82, fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, color: "#FFFFFF", uppercase: true, letterSpacing: 2, textShadowBlur: 10, zIndex: 45 },
-          { text: "Pesan sekarang sebelum kehabisan stok!", templateId: "default", posX: 50, posY: 90, scalePercent: 72, fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 15, color: "#FACC15", uppercase: false, bgColor: "transparent", zIndex: 46 }
-        ]
-      },
-      {
-        id: "webinar_executive",
-        cat: "webinar",
-        title: "Poster Webinar / Seminar",
-        sub: "4:5 Feed IG · Bingkai Pembicara",
-        previewBg: "linear-gradient(155deg, #0F172A 0%, #1E293B 60%, #2563EB 100%)",
-        badgePreview: { text: "WEBINAR LIVE", bg: "#2563EB", color: "#FFFFFF" },
-        aspectRatio: "4:5",
-        fitMode: "crop",
-        zoomPercent: 68,
-        panX: 20,
-        panY: 4,
-        photoZIndex: 20,
-        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "navy_royal", imageUrl: "", imageBlur: 0 },
-        gradOverlay: { bottomDark: true, topDark: true, royalBlue: false, softVignette: false },
-        photoFrame: { shape: "circle", borderColor: "#38BDF8", borderWidth: 6, shadow: true },
-        shapes: [
-          { shapeType: "rect", posX: 29, posY: 54, widthPct: 48, heightPct: 58, fillColor: "#0F172A", fillGradient: false, borderWidth: 2, borderColor: "#2563EB", cornerRadius: 20, opacity: 88, rotationDeg: 0, zIndex: 12 },
-          { shapeType: "badge", text: "SABTU · 19:00 WIB", textColor: "#0A192F", posX: 28, posY: 16, widthPct: 42, heightPct: 7, fillColor: "#FACC15", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 24, opacity: 100, rotationDeg: 0, zIndex: 35 },
-          { shapeType: "line", posX: 26, posY: 66, widthPct: 36, heightPct: 2, fillColor: "#38BDF8", fillGradient: false, borderWidth: 0, borderColor: "#38BDF8", cornerRadius: 4, opacity: 100, rotationDeg: 0, zIndex: 34 }
-        ],
-        texts: [
-          { text: "STRATEGI KONTEN VIRAL 2026", templateId: "default", posX: 29, posY: 44, scalePercent: 78, fontFamily: "'Montserrat', sans-serif", fontSize: 22, color: "#FFFFFF", textAlign: "left", uppercase: true, lineHeight: 1.15, textShadowBlur: 12, zIndex: 44 },
-          { text: "Budi Santoso", subLabel: "Pembicara Tamu", templateId: "ryan_young", posX: 50, posY: 86, scalePercent: 88, fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, color: "#0A192F", zIndex: 45 },
-          { text: "Gratis E-Sertifikat · Daftar Link Bio", templateId: "default", posX: 28, posY: 73, scalePercent: 68, fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: "#CBD5E1", textAlign: "left", zIndex: 46 }
-        ]
-      },
-      {
-        id: "saham_kripto",
-        cat: "saham_kripto",
-        title: "Analisa Saham & Kripto",
-        sub: "1:1 Square · Gaya Berita Finansial",
-        previewBg: "linear-gradient(135deg, #064E3B 0%, #0A192F 100%)",
-        badgePreview: { text: "+18.4% BREAKOUT", bg: "#10B981", color: "#FFFFFF" },
-        aspectRatio: "1:1",
-        fitMode: "fit",
-        zoomPercent: 80,
-        panX: 0,
-        panY: 12,
-        photoZIndex: 18,
-        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "emerald", imageUrl: "", imageBlur: 0 },
-        gradOverlay: { bottomDark: true, topDark: true, royalBlue: false, softVignette: true },
-        photoFrame: { shape: "card", borderColor: "#10B981", borderWidth: 4, shadow: true },
-        shapes: [
-          { shapeType: "badge", text: "+18.4% BREAKOUT", textColor: "#FFFFFF", posX: 27, posY: 13, widthPct: 40, heightPct: 7, fillColor: "#10B981", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 12, opacity: 100, rotationDeg: 0, zIndex: 35 },
-          { shapeType: "arrow", posX: 78, posY: 22, widthPct: 20, heightPct: 10, fillColor: "#FACC15", fillGradient: false, borderWidth: 0, borderColor: "#0A192F", cornerRadius: 0, opacity: 100, rotationDeg: -24, zIndex: 36 },
-          { shapeType: "line", posX: 50, posY: 31, widthPct: 84, heightPct: 2, fillColor: "#10B981", fillGradient: false, borderWidth: 0, borderColor: "#10B981", cornerRadius: 4, opacity: 85, rotationDeg: 0, zIndex: 34 }
-        ],
-        texts: [
-          { text: "SINYAL KUAT PEKAN INI", templateId: "modern_titles", posX: 50, posY: 24, scalePercent: 86, fontFamily: "'Roboto Condensed', sans-serif", fontSize: 24, color: "#FFFFFF", uppercase: true, letterSpacing: 1.5, zIndex: 44 },
-          { text: "Level support bertahan di area kunci", templateId: "default", posX: 50, posY: 88, scalePercent: 78, fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 16, color: "#F8FAFC", bgColor: "rgba(10,25,47,0.88)", bgRadius: 10, bgPadding: 10, zIndex: 45 }
-        ]
-      },
-      {
-        id: "yt_high_contrast",
-        cat: "thumbnail_yt",
-        title: "Thumbnail YouTube Kontras Tinggi",
-        sub: "16:9 YouTube · Teks Besar & Panah",
-        previewBg: "linear-gradient(135deg, #0A192F 0%, #DC2626 100%)",
-        badgePreview: { text: "RAHASIA!", bg: "#DC2626", color: "#FFFFFF" },
-        aspectRatio: "16:9",
-        fitMode: "crop",
-        zoomPercent: 94,
-        panX: 18,
-        panY: 0,
-        photoZIndex: 18,
-        bg: { mode: "color", blurLevel: 2, color: "#0A192F", gradient: "navy_royal", imageUrl: "", imageBlur: 0 },
-        gradOverlay: { bottomDark: false, topDark: false, royalBlue: true, softVignette: true },
-        photoFrame: { shape: "asli", borderColor: "#FFFFFF", borderWidth: 0, shadow: true },
-        shapes: [
-          { shapeType: "rect", posX: 25, posY: 50, widthPct: 48, heightPct: 92, fillColor: "#0A192F", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 14, opacity: 82, rotationDeg: 0, zIndex: 24 },
-          { shapeType: "arrow", posX: 54, posY: 46, widthPct: 16, heightPct: 10, fillColor: "#FACC15", fillGradient: false, borderWidth: 2, borderColor: "#0A192F", cornerRadius: 0, opacity: 100, rotationDeg: -10, zIndex: 36 },
-          { shapeType: "badge", text: "WAJIB TONTON", textColor: "#FFFFFF", posX: 24, posY: 18, widthPct: 30, heightPct: 10, fillColor: "#DC2626", fillGradient: false, borderWidth: 2, borderColor: "#FFFFFF", cornerRadius: 10, opacity: 100, rotationDeg: -3, zIndex: 38 }
-        ],
-        texts: [
-          { text: "MODAL KECIL JADI BESAR", templateId: "nook", posX: 26, posY: 50, scalePercent: 92, fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, color: "#FACC15", textAlign: "left", uppercase: true, lineHeight: 1.05, textShadowBlur: 12, zIndex: 45 },
-          { text: "Cara realistis dalam 30 hari", templateId: "default", posX: 26, posY: 78, scalePercent: 78, fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, color: "#FFFFFF", textAlign: "left", zIndex: 46 }
-        ]
-      },
-      {
-        id: "kutipan_editorial",
-        cat: "kutipan",
-        title: "Poster Kutipan Editorial",
-        sub: "9:16 Story · Tipografi Serif Minimalis",
-        previewBg: "linear-gradient(160deg, #0F172A 0%, #334155 100%)",
-        badgePreview: { text: "KUTIPAN", bg: "#FFFFFF", color: "#0F172A" },
-        aspectRatio: "9:16",
-        fitMode: "crop",
-        zoomPercent: 74,
-        panX: 0,
-        panY: -8,
-        photoZIndex: 18,
-        bg: { mode: "color", blurLevel: 2, color: "#0F172A", gradient: "midnight_slate", imageUrl: "", imageBlur: 0 },
-        gradOverlay: { bottomDark: true, topDark: true, royalBlue: false, softVignette: true },
-        photoFrame: { shape: "card", borderColor: "#E2E8F0", borderWidth: 8, shadow: true },
-        shapes: [
-          { shapeType: "line", posX: 50, posY: 66, widthPct: 26, heightPct: 2, fillColor: "#FACC15", fillGradient: false, borderWidth: 0, borderColor: "#FACC15", cornerRadius: 4, opacity: 100, rotationDeg: 0, zIndex: 34 },
-          { shapeType: "badge", text: "CATATAN HARIAN", textColor: "#0F172A", posX: 50, posY: 11, widthPct: 44, heightPct: 6, fillColor: "#FFFFFF", fillGradient: false, borderWidth: 0, borderColor: "#FFFFFF", cornerRadius: 24, opacity: 92, rotationDeg: 0, zIndex: 35 }
-        ],
-        texts: [
-          { text: "Konsistensi kecil setiap hari mengalahkan niat besar yang ditunda.", templateId: "slow_rainy_day", posX: 50, posY: 76, scalePercent: 86, fontFamily: "'Playfair Display', serif", fontSize: 20, color: "#FFFFFF", uppercase: false, lineHeight: 1.35, letterSpacing: 0.5, textShadowBlur: 8, zIndex: 44 },
-          { text: "@clipastudio.id", templateId: "default", posX: 50, posY: 89, scalePercent: 72, fontFamily: "'DM Sans', sans-serif", fontSize: 14, color: "#CBD5E1", letterSpacing: 2, zIndex: 45 }
+          { text: "UNTUK MASA DEPAN", templateId: "default", posX: 50, posY: 90, scalePercent: 88, fontFamily: "'Montserrat', sans-serif", fontSize: 25, color: "#FFFFFF", uppercase: true, letterSpacing: 1.5, textShadowBlur: 10, zIndex: 45 }
         ]
       }
     ];
@@ -27862,7 +28106,7 @@
       selectedPhotoTextId = null;
       selectedPhotoOverlayId = null;
       selectedPhotoShapeId = null;
-      applyPhotoPosterTemplate("promo_flash_sale", true);
+      applyPhotoPosterTemplate("pendidikan_edukasi_visual", true);
       photoUndoStack = [clonePhotoSnapshot()];
       photoRedoStack = [];
       updatePhotoUndoRedoButtons();
@@ -27956,13 +28200,14 @@
       });
       gridEl.innerHTML = filtered.map(function (tpl) {
         const isAct = activeId === tpl.id;
+        const headlineTxt = (tpl.texts && tpl.texts[0] && tpl.texts[0].text) || tpl.title;
         return '<button type="button" class="poster-tpl-card ' + (isAct ? "active" : "") + '" onclick="applyPhotoPosterTemplate(\'' + tpl.id + '\')">' +
           '<div class="poster-tpl-preview" style="background:' + tpl.previewBg + ';">' +
-            '<span class="align-self-start px-2 py-0 rounded-pill fw-bold" style="font-size:0.54rem;background:' + tpl.badgePreview.bg + ';color:' + tpl.badgePreview.color + ';">' + escapeHtml(tpl.badgePreview.text) + '</span>' +
-            '<div class="d-flex align-items-end justify-content-between gap-1">' +
-              '<div class="text-white fw-bold" style="font-size:0.62rem;line-height:1.15;text-shadow:0 1px 4px rgba(0,0,0,0.6);">' + escapeHtml(tpl.title) + '</div>' +
-              '<span class="rounded-circle border border-white flex-shrink-0" style="width:20px;height:20px;background:rgba(255,255,255,0.22);"></span>' +
+            '<span class="align-self-start px-2 py-0 rounded-pill fw-bold" style="font-size:0.52rem;background:' + tpl.badgePreview.bg + ';color:' + tpl.badgePreview.color + ';z-index:2;">' + escapeHtml(tpl.badgePreview.text) + '</span>' +
+            '<div class="mx-auto my-1 rounded-2 border border-white border-opacity-50 d-flex align-items-center justify-content-center" style="width:68%;height:48%;background:rgba(255,255,255,0.14);">' +
+              '<i class="bi bi-image text-white opacity-75" style="font-size:0.9rem;"></i>' +
             '</div>' +
+            '<div class="text-white fw-bold text-truncate w-100" style="font-size:0.58rem;line-height:1.1;text-shadow:0 1px 4px rgba(0,0,0,0.75);">' + escapeHtml(headlineTxt) + '</div>' +
           '</div>' +
           '<span class="poster-tpl-title">' + escapeHtml(tpl.title) + '</span>' +
           '<span class="poster-tpl-sub">' + escapeHtml(tpl.sub) + '</span>' +
@@ -28210,17 +28455,46 @@
         }
       }
 
-      // 2. Main Photo Sizing, Pan, Zoom, Flip, Frame Mask & Z-Index
+      // 2. Main Photo Sizing, Pan, Zoom, Flip, Frame Mask & Z-Index (with Hero Placeholder Frame when no photo yet)
+      const placeholderFrame = document.getElementById("photoHeroPlaceholderFrame");
       if (mainImg && panStage && stageBox && frameBox) {
         const hasPhoto = Boolean(p.imageUrl);
         frameBox.classList.toggle("d-none", !hasPhoto);
         frameBox.classList.toggle("is-locked", Boolean(p.photoLocked));
+        if (placeholderFrame) placeholderFrame.classList.toggle("d-none", hasPhoto);
         panStage.style.zIndex = String(Number(p.photoZIndex) || 20);
+
+        const boxW = Math.max(100, stageBox.clientWidth || 300);
+        const boxH = Math.max(100, stageBox.clientHeight || 300);
+        const fr = p.photoFrame || { shape: "asli", borderColor: "#FFFFFF", borderWidth: 0, shadow: false };
+        const bw = Math.max(0, Math.min(16, Number(fr.borderWidth) || 0));
+        const borderDom = bw > 0 ? Math.max(1, Math.round(bw * (boxW / 320))) : 0;
+
+        const applyFrameDecor = function (el, targetW, targetH) {
+          el.style.width = targetW + "px";
+          el.style.height = targetH + "px";
+          el.style.border = borderDom > 0 ? (borderDom + "px solid " + (fr.borderColor || "#FFFFFF")) : "2px dashed rgba(255, 255, 255, 0.55)";
+          if (fr.shape === "circle") {
+            el.style.borderRadius = "9999px";
+          } else if (fr.shape === "rounded") {
+            el.style.borderRadius = Math.max(14, Math.round(boxW * 0.065)) + "px";
+          } else if (fr.shape === "card") {
+            el.style.borderRadius = Math.max(10, Math.round(boxW * 0.045)) + "px";
+          } else {
+            el.style.borderRadius = hasPhoto ? "0px" : "12px";
+          }
+          el.style.boxShadow = fr.shadow
+            ? "0 14px 32px rgba(2, 6, 23, 0.45)"
+            : (fr.shape === "card" ? "0 8px 20px rgba(2, 6, 23, 0.25)" : "none");
+        };
+
+        const zoomScale = Math.max(0.2, Math.min(3.5, (Number(p.zoomPercent) || 100) / 100));
+        const tx = ((Number(p.panX) || 0) / 100) * boxW;
+        const ty = ((Number(p.panY) || 0) / 100) * boxH;
+        const rot = Number(p.rotationDeg) || 0;
 
         if (hasPhoto) {
           if (mainImg.getAttribute("src") !== p.imageUrl) mainImg.src = p.imageUrl;
-          const boxW = Math.max(100, stageBox.clientWidth || 300);
-          const boxH = Math.max(100, stageBox.clientHeight || 300);
           const natRatio = (Number(p.nativeWidth) || 1080) / Math.max(1, Number(p.nativeHeight) || 1080);
           const boxRatio = boxW / boxH;
 
@@ -28244,47 +28518,22 @@
             }
           }
 
-          const fr = p.photoFrame || { shape: "asli", borderColor: "#FFFFFF", borderWidth: 0, shadow: false };
           let frameW = dispW;
           let frameH = dispH;
-          if (fr.shape === "circle" || fr.shape === "card") {
-            const side = Math.min(dispW, dispH);
-            if (fr.shape === "circle") {
-              frameW = side;
-              frameH = side;
-            }
-          }
-          frameBox.style.width = frameW + "px";
-          frameBox.style.height = frameH + "px";
-          frameBox.style.overflow = fr.shape === "asli" && !(Number(fr.borderWidth) > 0) ? "visible" : "hidden";
-
-          const bw = Math.max(0, Math.min(16, Number(fr.borderWidth) || 0));
-          const borderDom = bw > 0 ? Math.max(1, Math.round(bw * (boxW / 320))) : 0;
-          frameBox.style.border = borderDom > 0 ? (borderDom + "px solid " + (fr.borderColor || "#FFFFFF")) : "none";
-
           if (fr.shape === "circle") {
-            frameBox.style.borderRadius = "9999px";
-          } else if (fr.shape === "rounded") {
-            frameBox.style.borderRadius = Math.max(14, Math.round(boxW * 0.065)) + "px";
-          } else if (fr.shape === "card") {
-            frameBox.style.borderRadius = Math.max(10, Math.round(boxW * 0.045)) + "px";
-          } else {
-            frameBox.style.borderRadius = "0px";
+            const side = Math.min(dispW, dispH);
+            frameW = side;
+            frameH = side;
           }
-
-          frameBox.style.boxShadow = fr.shadow
-            ? "0 14px 32px rgba(2, 6, 23, 0.45)"
-            : (fr.shape === "card" ? "0 8px 20px rgba(2, 6, 23, 0.25)" : "none");
+          applyFrameDecor(frameBox, frameW, frameH);
+          frameBox.style.overflow = fr.shape === "asli" && !(Number(fr.borderWidth) > 0) ? "visible" : "hidden";
+          frameBox.style.border = borderDom > 0 ? (borderDom + "px solid " + (fr.borderColor || "#FFFFFF")) : "none";
 
           mainImg.style.width = dispW + "px";
           mainImg.style.height = dispH + "px";
           mainImg.style.objectFit = fr.shape === "circle" ? "cover" : "fill";
           mainImg.style.filter = computeCombinedPhotoCssFilter(p);
 
-          const zoomScale = Math.max(0.2, Math.min(3.5, (Number(p.zoomPercent) || 100) / 100));
-          const tx = ((Number(p.panX) || 0) / 100) * boxW;
-          const ty = ((Number(p.panY) || 0) / 100) * boxH;
-          const rot = Number(p.rotationDeg) || 0;
           const scX = p.flipX ? -zoomScale : zoomScale;
           panStage.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) rotate(" + rot + "deg) scale(" + scX.toFixed(3) + "," + zoomScale.toFixed(3) + ")";
 
@@ -28299,6 +28548,16 @@
             bbox.style.transform = "translate(-50%, -50%)";
             bbox.classList.toggle("active", !p.photoLocked && activePhotoToolTab === "crop" && !selectedPhotoTextId && !selectedPhotoOverlayId && !selectedPhotoShapeId);
           }
+        } else if (placeholderFrame) {
+          let phW = Math.round(boxW * 0.88);
+          let phH = Math.round(boxH * 0.88);
+          if (fr.shape === "circle") {
+            const side = Math.min(phW, phH);
+            phW = side;
+            phH = side;
+          }
+          applyFrameDecor(placeholderFrame, phW, phH);
+          panStage.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) rotate(" + rot + "deg) scale(" + zoomScale.toFixed(3) + ")";
         }
       }
 
@@ -28341,6 +28600,22 @@
       renderPhotoTextLayersDom();
     }
 
+    function getPosterIconSvgPath(iconKind) {
+      const paths = {
+        book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+        tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/>',
+        warning: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r="0.8"/>',
+        heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+        calendar: '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+        leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+        film: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>',
+        palette: '<circle cx="13.5" cy="6.5" r="1.2"/><circle cx="17.5" cy="10.5" r="1.2"/><circle cx="8.5" cy="7.5" r="1.2"/><circle cx="6.5" cy="12.5" r="1.2"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+        star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+      };
+      return paths[iconKind] || paths.star;
+    }
+
     function renderPhotoShapeLayersDom() {
       const container = document.getElementById("photoShapesContainer");
       const stageBox = document.getElementById("photoStageBox");
@@ -28357,10 +28632,11 @@
         wrap.style.left = (shp.posX !== undefined ? shp.posX : 50) + "%";
         wrap.style.top = (shp.posY !== undefined ? shp.posY : 50) + "%";
         wrap.style.width = Math.max(4, Number(shp.widthPct) || 28) + "%";
+        const isSquare = shp.shapeType === "circle" || shp.shapeType === "icon";
         wrap.style.height = shp.shapeType === "line"
           ? Math.max(2, Math.round((Number(shp.heightPct) || 2) * scaleRatio * 2.4)) + "px"
-          : (shp.shapeType === "circle" ? "" : Math.max(4, Number(shp.heightPct) || 14) + "%");
-        if (shp.shapeType === "circle") {
+          : (isSquare ? "" : Math.max(4, Number(shp.heightPct) || 14) + "%");
+        if (isSquare) {
           wrap.style.aspectRatio = "1 / 1";
         }
         wrap.style.zIndex = String(shp.zIndex !== undefined ? shp.zIndex : (12 + idx));
@@ -28394,15 +28670,21 @@
           body.style.pointerEvents = "none";
           body.style.background = fillBg;
           body.style.border = borderPx > 0 ? (borderPx + "px solid " + (shp.borderColor || "#FFFFFF")) : "none";
-          if (shp.shapeType === "circle") {
-            body.style.borderRadius = "9999px";
-          } else if (shp.shapeType === "line") {
+          if (shp.shapeType === "circle" || shp.shapeType === "line") {
             body.style.borderRadius = "9999px";
           } else {
-            const rad = Math.max(0, Math.min(64, Number(shp.cornerRadius !== undefined ? shp.cornerRadius : 16)));
-            body.style.borderRadius = Math.round(rad * scaleRatio) + "px";
+            const rad = Math.max(0, Math.min(99, Number(shp.cornerRadius !== undefined ? shp.cornerRadius : 16)));
+            body.style.borderRadius = rad >= 90 ? "9999px" : (Math.round(rad * scaleRatio) + "px");
           }
-          if (shp.shapeType === "badge") {
+          if (shp.shapeType === "icon") {
+            body.style.display = "flex";
+            body.style.alignItems = "center";
+            body.style.justifyContent = "center";
+            body.style.padding = "22%";
+            body.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="' + escapeHtml(shp.textColor || "#FFFFFF") + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="width:100%;height:100%;display:block;">' +
+              getPosterIconSvgPath(shp.iconKind || "star") +
+            '</svg>';
+          } else if (shp.shapeType === "badge") {
             body.style.display = "flex";
             body.style.alignItems = "center";
             body.style.justifyContent = "center";
@@ -29170,7 +29452,7 @@
       if (!list.some(function (s) { return s.id === selectedPhotoShapeId; })) {
         selectedPhotoShapeId = list[list.length - 1].id;
       }
-      const shapeLabels = { rect: "Kotak", circle: "Lingkaran", line: "Garis", arrow: "Panah", badge: "Lencana" };
+      const shapeLabels = { rect: "Kotak", circle: "Lingkaran", line: "Garis", arrow: "Panah", badge: "Lencana", icon: "Ikon" };
       pills.innerHTML = list.map(function (s, i) {
         const isAct = s.id === selectedPhotoShapeId;
         const lbl = s.shapeType === "badge" && s.text ? s.text.slice(0, 12) : (shapeLabels[s.shapeType] || "Bentuk");
@@ -29247,7 +29529,7 @@
           active: activePhotoToolTab === "crop" && !selectedPhotoTextId && !selectedPhotoShapeId && !selectedPhotoOverlayId
         });
       }
-      const shapeLabels = { rect: "Kotak", circle: "Lingkaran", line: "Garis", arrow: "Panah", badge: "Lencana" };
+      const shapeLabels = { rect: "Kotak", circle: "Lingkaran", line: "Garis", arrow: "Panah", badge: "Lencana", icon: "Ikon" };
       (p.shapeLayers || []).forEach(function (s, idx) {
         items.push({
           uid: "shape:" + s.id,
@@ -30152,7 +30434,7 @@
       const cy = canvas.height * ((shp.posY !== undefined ? Number(shp.posY) : 50) / 100);
       const w = canvas.width * (Math.max(4, Number(shp.widthPct) || 28) / 100);
       let h = canvas.height * (Math.max(4, Number(shp.heightPct) || 14) / 100);
-      if (shp.shapeType === "circle") h = w;
+      if (shp.shapeType === "circle" || shp.shapeType === "icon") h = w;
       else if (shp.shapeType === "line") h = Math.max(2 * scaleRatio, (Number(shp.heightPct) || 2) * scaleRatio * 2.4);
 
       const rotRad = ((Number(shp.rotationDeg) || 0) * Math.PI) / 180;
@@ -30197,9 +30479,10 @@
           ctx.stroke();
         }
       } else {
-        const rad = (shp.shapeType === "circle" || shp.shapeType === "line")
+        const rawRad = shp.cornerRadius !== undefined ? Number(shp.cornerRadius) : 16;
+        const rad = (shp.shapeType === "circle" || shp.shapeType === "line" || rawRad >= 90)
           ? Math.min(w, h) / 2
-          : Math.max(0, Math.min(64, Number(shp.cornerRadius !== undefined ? shp.cornerRadius : 16))) * scaleRatio;
+          : Math.max(0, Math.min(64, rawRad)) * scaleRatio;
         traceCanvasRoundedRectPath(ctx, -w / 2, -h / 2, w, h, rad);
         if (!isTrans) {
           ctx.fillStyle = fillStyle;
@@ -30217,6 +30500,113 @@
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillText(String(shp.text || "DISKON 50%"), 0, 1, Math.max(20, w - 12 * scaleRatio));
+        } else if (shp.shapeType === "icon") {
+          const iconCol = shp.textColor || "#FFFFFF";
+          const iScale = (w * 0.54) / 24;
+          ctx.save();
+          ctx.translate(-12 * iScale, -12 * iScale);
+          ctx.scale(iScale, iScale);
+          ctx.strokeStyle = iconCol;
+          ctx.fillStyle = iconCol;
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          const ik = shp.iconKind || "star";
+          if (ik === "heart") {
+            ctx.beginPath();
+            ctx.moveTo(12, 21);
+            ctx.bezierCurveTo(4, 15, 2, 10, 4.5, 6.5);
+            ctx.bezierCurveTo(6.8, 3.5, 10.5, 4.5, 12, 7.2);
+            ctx.bezierCurveTo(13.5, 4.5, 17.2, 3.5, 19.5, 6.5);
+            ctx.bezierCurveTo(22, 10, 20, 15, 12, 21);
+            ctx.stroke();
+          } else if (ik === "warning") {
+            ctx.beginPath();
+            ctx.moveTo(12, 3);
+            ctx.lineTo(21, 19);
+            ctx.lineTo(3, 19);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(12, 9);
+            ctx.lineTo(12, 14);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(12, 16.8, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (ik === "leaf") {
+            ctx.beginPath();
+            ctx.moveTo(19, 4);
+            ctx.quadraticCurveTo(6, 5, 6, 16);
+            ctx.quadraticCurveTo(17, 19, 19, 4);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(4, 20);
+            ctx.quadraticCurveTo(10, 14, 15, 10);
+            ctx.stroke();
+          } else if (ik === "book") {
+            ctx.strokeRect(5, 3, 14, 18);
+            ctx.beginPath();
+            ctx.moveTo(9, 3);
+            ctx.lineTo(9, 21);
+            ctx.stroke();
+          } else if (ik === "calendar") {
+            ctx.strokeRect(3, 5, 18, 16);
+            ctx.beginPath();
+            ctx.moveTo(3, 10);
+            ctx.lineTo(21, 10);
+            ctx.moveTo(8, 3);
+            ctx.lineTo(8, 6);
+            ctx.moveTo(16, 3);
+            ctx.lineTo(16, 6);
+            ctx.stroke();
+          } else if (ik === "film") {
+            ctx.strokeRect(3, 3, 18, 18);
+            ctx.beginPath();
+            ctx.moveTo(7, 3);
+            ctx.lineTo(7, 21);
+            ctx.moveTo(17, 3);
+            ctx.lineTo(17, 21);
+            ctx.moveTo(3, 12);
+            ctx.lineTo(21, 12);
+            ctx.stroke();
+          } else if (ik === "shield") {
+            ctx.beginPath();
+            ctx.moveTo(12, 21);
+            ctx.quadraticCurveTo(20, 17, 20, 11);
+            ctx.lineTo(20, 5);
+            ctx.lineTo(12, 2);
+            ctx.lineTo(4, 5);
+            ctx.lineTo(4, 11);
+            ctx.quadraticCurveTo(4, 17, 12, 21);
+            ctx.stroke();
+          } else if (ik === "tag") {
+            ctx.beginPath();
+            ctx.moveTo(3, 3);
+            ctx.lineTo(12, 3);
+            ctx.lineTo(21, 12);
+            ctx.lineTo(12, 21);
+            ctx.lineTo(3, 12);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(7.5, 7.5, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // star or palette emblem
+            ctx.beginPath();
+            for (let si = 0; si < 10; si++) {
+              const radS = si % 2 === 0 ? 9.5 : 4.2;
+              const ang = (si * Math.PI) / 5 - Math.PI / 2;
+              const sxP = 12 + Math.cos(ang) * radS;
+              const syP = 12 + Math.sin(ang) * radS;
+              if (si === 0) ctx.moveTo(sxP, syP);
+              else ctx.lineTo(sxP, syP);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+          ctx.restore();
         }
       }
       ctx.restore();
