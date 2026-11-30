@@ -236,6 +236,9 @@ app.get("/api/pixabay-search", async (req, res) => {
     const q = String(req.query.q || "modern workspace").trim();
     const topicStr = String(req.query.topic || "").trim();
     const reqType = String(req.query.type || "all").toLowerCase();
+    const rawImgType = String(req.query.image_type || "photo").toLowerCase();
+    const imgType = ["photo", "illustration", "vector", "all"].includes(rawImgType) ? rawImgType : "photo";
+    const colorsFilter = String(req.query.colors || "").trim().toLowerCase();
     const perPage = Math.max(1, Math.min(12, Number(req.query.per_page) || 6));
     const strictMatch = String(req.query.strict || "1") !== "0";
     const headerKey = typeof req.headers["x-pixabay-key"] === "string" ? req.headers["x-pixabay-key"] : "";
@@ -267,7 +270,7 @@ app.get("/api/pixabay-search", async (req, res) => {
 
     const scoreTagRelevance = (tagsStr: string, hitUrl: string, currentQuery: string): number => {
       const combined = `${tagsStr} ${hitUrl}`.toLowerCase();
-      if (/\b(black and white|b&w|monochrome|grayscale|greyscale|sepia|vintage|historical|archive|retro|antique|etching|engraving|daguerreotype)\b/i.test(combined)) {
+      if (imgType === "photo" && /\b(black and white|b&w|monochrome|grayscale|greyscale|sepia|vintage|historical|archive|retro|antique|etching|engraving|daguerreotype)\b/i.test(combined)) {
         return -50;
       }
       const tagWords = tokenizeWords(tagsStr);
@@ -280,7 +283,7 @@ app.get("/api/pixabay-search", async (req, res) => {
           genericPenalty += 1;
         }
       }
-      if (genericPenalty >= 2 && tagWords.every((tw) => BANNED_GENERIC_NATURE.has(tw) || !allowedSet.has(tw))) {
+      if (imgType === "photo" && genericPenalty >= 2 && tagWords.every((tw) => BANNED_GENERIC_NATURE.has(tw) || !allowedSet.has(tw))) {
         return -20;
       }
 
@@ -340,7 +343,8 @@ app.get("/api/pixabay-search", async (req, res) => {
 
     const fetchPhotosForQuery = async (queryText: string) => {
       const fetchCount = Math.max(10, perPage * 2);
-      const imgUrl = `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(queryText)}&image_type=photo&order=popular&per_page=${fetchCount}&safesearch=true`;
+      const colorsQs = colorsFilter ? `&colors=${encodeURIComponent(colorsFilter)}` : "";
+      const imgUrl = `https://pixabay.com/api/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(queryText)}&image_type=${encodeURIComponent(imgType)}${colorsQs}&order=popular&per_page=${fetchCount}&safesearch=true`;
       const imgRes = await fetch(imgUrl);
       if (!imgRes.ok) return [];
       const imgData: any = await imgRes.json();
@@ -359,13 +363,15 @@ app.get("/api/pixabay-search", async (req, res) => {
             fullUrl,
             duration: 0,
             tags,
-            source: "Pixabay Foto",
+            source: imgType === "illustration" || colorsFilter === "transparent" ? "Pixabay PNG" : "Pixabay Foto",
             _relScore: relScore,
           };
         })
         .filter(Boolean);
       const verified = mapped.filter((m: any) => m._relScore >= 1).sort((a: any, b: any) => b._relScore - a._relScore);
-      const finalHits = strictMatch ? verified : (verified.length > 0 ? verified : mapped.filter((m: any) => m._relScore >= 0));
+      const finalHits = strictMatch && imgType === "photo"
+        ? verified
+        : (verified.length > 0 ? verified : mapped.filter((m: any) => m._relScore >= (imgType === "photo" ? 0 : -10)));
       return finalHits.slice(0, perPage).map(({ _relScore, ...rest }: any) => rest);
     };
 
@@ -445,7 +451,7 @@ app.get("/api/media-proxy", async (req, res) => {
   }
 });
 
-// Analyze up to 3 frames (or video metadata fallback) of a reference video via Gemini 2.5 Flash
+// Analyze up to 4 frames (or video metadata fallback) of a reference video via Gemini 2.5 Flash
 app.post("/api/analyze-reference-style", async (req, res) => {
   try {
     const { name = "Gaya Kustom", frames = [], videoMetadata = null } = req.body || {};
@@ -459,7 +465,7 @@ app.post("/api/analyze-reference-style", async (req, res) => {
 
     const parts: any[] = [];
     if (Array.isArray(frames)) {
-      frames.slice(0, 3).forEach((f: any) => {
+      frames.slice(0, 4).forEach((f: any) => {
         const raw = typeof f === "string" ? f : f?.data;
         if (raw && typeof raw === "string") {
           const b64 = raw.includes(",") ? raw.split(",")[1] : raw;
@@ -480,36 +486,64 @@ app.post("/api/analyze-reference-style", async (req, res) => {
     }
 
     parts.push({
-      text: `Anda adalah direktur kreatif video pendek vertikal (TikTok/Reels/Shorts).
+      text: `Anda adalah direktur kreatif & analis anatomi visual video pendek vertikal (TikTok/Reels/Shorts).
 ${hasFrames
-  ? `Amati ${parts.length} frame video referensi "${name}" ini secara cermat.`
+  ? `Amati ${parts.length} frame video referensi "${name}" ini (diambil pada ~10%, 35%, 60%, 85% durasi) secara sangat presisi.`
   : `Video referensi "${name}" tidak dapat didekode frame-nya di browser (${metaDesc}). Analisislah karakter gaya editing yang paling cocok berdasarkan judul, nama file, dan metadata video tersebut.`}
 
-ATURAN PEMISAHAN KETAT:
-- ABAIKAN logo watermark kecil di pojok layar, stiker nama channel, lencana merah/kuning sudut, atau handle sosial media kecil. Itu BUKAN subtitle maupun hook!
+ATURAN PEMISAHAN & REPLIKASI VISUAL KETAT:
 - Pisahkan secara tegas antara:
-  (1) KOTAK JUDUL HOOK PEMBUKA (overlay judul statis yang muncul di awal video), dan
-  (2) TEKS SUBTITLE UCAPAN PEMBICARA (caption dinamis per kata/kalimat saat pembicara berbicara).
+  (1) KOTAK JUDUL HOOK POPUP BESAR (kotak putih/kapsul besar di atas/tengah/bawah yang menampilkan headline pembuka).
+  (2) TEKS SUBTITLE UCAPAN PEMBICARA (caption dinamis per kata/frasa saat pembicara berbicara).
+  (3) LENCANA / TAG SUDUT KECIL (jika ada teks/kode/watermark kecil di pojok layar, catat di cornerBadgeText; jika tidak ada, isi "").
+- hasHookPopup: WAJIB bernilai false apabila video referensi TIDAK menampilkan kotak judul/quote popup besar! Jangan pernah mengarang kotak Hook putih jika di frame referensi hanya ada subtitle bersih.
+- wordsPerCue: Perhatikan jumlah kata yang tampil sekaligus pada subtitle ucapan di tiap frame:
+  * Isi 1 jika subtitle menampilkan TEPAT 1 KATA per ketukan/frame.
+  * Isi 2, 3, atau 4 sesuai jumlah kata per blok pada video referensi.
+- matchesExistingPreset: Daftar preset bawaan adalah ["single_word_clean", "mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"].
+  * JIKA gaya visual referensi hampir identik 100% dengan salah satu preset di atas, isi matchesExistingPreset dengan ID preset tersebut.
+  * JIKA video referensi memiliki gaya unik tersendiri (kombinasi font, background pill/box/gradient-bar, warna, ketebalan stroke, posisi Y, ukuran, atau animasi yang berbeda dari preset bawaan), WAJIB isi matchesExistingPreset dengan "none" agar sistem membuatkan template kustom baru 1:1!
 
-Ekstrak resep gaya editannya ke JSON murni:
-- fontFamily: nama font paling mirip (misal "Montserrat", "Plus Jakarta Sans", "Bebas Neue", "DM Sans", "Roboto Condensed").
-- primaryColor: hex warna teks utama subtitle ucapan pembicara (default "#FFFFFF").
-- accentColor: hex warna kata aktif/sorotan (misal "#FACC15", "#38BDF8", "#10B981", "#FFFFFF").
-- backgroundStyle: deskripsi singkat gaya latar/overlay (misal "Gelap Kontras + Vinyet Halus", "Bersih Terang", "Neon Gradient").
-- subtitleTemplate: pilih paling cocok di antara ["mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"].
-- hookTemplate: pilih ["white_box", "dark_pill", "none"].
+Ekstrak anatomi lengkap customStyleConfig & parameter gaya ke JSON murni:
+- matchesExistingPreset: ID preset bawaan yang sangat cocok, atau "none" jika gaya referensi unik/berbeda.
+- customTemplateName: nama singkat gaya kustom (misal "Gaya ${String(name || "Referensi").replace(/"/g, "").trim()}").
+- fontFamily: Google Font paling mirip (pilih antara "Montserrat", "Poppins", "Anton", "Bebas Neue", "Oswald", "Inter", "Playfair Display", "Plus Jakarta Sans", "Roboto Condensed", "DM Sans", "Rubik").
+- fontWeight: integer ketebalan huruf (600, 700, 800, atau 900).
+- fontSizeScale: angka skala ukuran subtitle relatif standar (rentang 0.85 - 1.4; default 1.0).
+- wordsPerCue: integer (1, 2, 3, atau 4) jumlah kata per cue subtitle pada video referensi.
+- textTransform: salah satu dari ["uppercase", "capitalize", "none"].
+- primaryTextColor: hex warna teks utama subtitle (misal "#FFFFFF").
+- highlightWordColor: hex warna kata aktif/sorotan (jika satu warna bersih isi sama dengan primaryTextColor; jika ada sorotan warna isi hex-nya misal "#FACC15", "#38BDF8").
+- highlightColor: sama dengan highlightWordColor.
+- strokeColor: hex warna outline/garis tepi teks (misal "#000000").
+- strokeWidth: angka ketebalan outline dalam px (rentang 0 - 8).
+- hasDropShadow: boolean (true jika teks memiliki drop-shadow di belakang huruf).
+- shadowColor: string warna bayangan (misal "rgba(0,0,0,0.85)" atau "#000000").
+- backgroundShape: salah satu dari ["none", "pill", "box", "gradient-bar"].
+- backgroundColor: hex atau rgba warna latar belakang subtitle (isi "transparent" jika backgroundShape="none").
+- backgroundRadius: integer kelengkungan sudut latar dalam px (rentang 0 - 24).
+- animationStyle: salah satu dari ["pop", "slide-up", "fade", "karaoke", "none"].
+- subtitleY: integer persentase posisi vertikal subtitle pada layar 9:16 (rentang 45 - 82; tengah-bawah standar = 56).
+- hasHookPopup: boolean (false jika TIDAK ada kotak judul/quote popup besar pada video referensi, true jika memang ada kotak hook besar).
+- hookCardStyle: objek { bgColor, textColor, borderColor, yPosition } untuk kotak hook jika hasHookPopup=true (yPosition rentang 10 - 85).
+- cornerBadgeText: string teks tag/kode sudut kecil jika terlihat pada referensi (atau "" jika tidak ada).
+- primaryColor: sama dengan primaryTextColor.
+- accentColor: sama dengan highlightWordColor.
+- backgroundStyle: deskripsi singkat gaya latar/overlay (misal "Bersih Tanpa Kotak", "Kapsul Gelap Gradasi").
+- subtitleTemplate: preset fallback paling mendekati dari 12 preset bawaan di atas.
+- hookTemplate: jika hasHookPopup=false WAJIB isi "none"; jika true pilih ["white_box", "dark_pill"].
 - pacingNotes: ringkasan singkat ritme pemotongan, zoom, dan visual B-roll.
-- hook_style: sama dengan hookTemplate (["white_box", "dark_pill", "none"]).
-- hook_position: pilih ["top", "bottom"] sesuai posisi Hook pada frame.
+- hook_style: sama dengan hookTemplate ("none" jika hasHookPopup=false).
+- hook_position: pilih ["top", "bottom"] sesuai posisi Hook (default "top").
 - hook_duration_sec: angka durasi tampil Hook dalam detik (umumnya 3.0; rentang 1.5 - 5.0).
 - subtitle_style: sama dengan subtitleTemplate.
-- emphasis_mode: pilih ["kinetic_scale", "color_highlight"]. Pilih "kinetic_scale" jika subtitle ucapan berwarna putih bersih dengan penekanan kata aktif berupa ukuran font lebih besar/tebal (tanpa mengubah warna menjadi merah/kuning). Pilih "color_highlight" HANYA jika teks ucapan pembicara sendiri benar-benar berganti warna (misalnya kuning/hijau) per kata aktif.
-- primary_color: sama dengan primaryColor.
-- highlight_color: sama dengan accentColor (jika emphasis_mode = "kinetic_scale", isi "#FFFFFF").
-- font_size_px: integer ukuran font subtitle ideal (15-26).
+- emphasis_mode: pilih ["kinetic_scale", "color_highlight"]. Pilih "kinetic_scale" jika subtitle ucapan satu warna bersih tanpa berganti warna menjadi kuning/merah. Pilih "color_highlight" HANYA jika kata aktif berganti warna berbeda.
+- primary_color: sama dengan primaryTextColor.
+- highlight_color: sama dengan highlightWordColor.
+- font_size_px: integer ukuran font subtitle ideal (15-28).
 - zoom_intensity: salah satu dari ["none", "subtle", "dynamic"].
 - broll_frequency: salah satu dari ["none", "moderate", "frequent"].
-- editing_rules: ringkasan 1-2 kalimat bahasa Indonesia tentang gaya kotak Hook, ritme pemotongan, tata letak subtitle, dan visual B-roll dari video referensi ini.`,
+- editing_rules: ringkasan 1-2 kalimat bahasa Indonesia tentang jumlah kata per cue, gaya tipografi subtitle, background, ada/tidaknya kotak Hook, ritme pemotongan, dan visual B-roll dari video referensi ini.`,
     });
 
     const resp = await generateContentWithRetry(ai, {
@@ -520,7 +554,37 @@ Ekstrak resep gaya editannya ke JSON murni:
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            matchesExistingPreset: { type: Type.STRING },
+            customTemplateName: { type: Type.STRING },
             fontFamily: { type: Type.STRING },
+            fontWeight: { type: Type.INTEGER },
+            fontSizeScale: { type: Type.NUMBER },
+            wordsPerCue: { type: Type.INTEGER },
+            textTransform: { type: Type.STRING },
+            primaryTextColor: { type: Type.STRING },
+            highlightWordColor: { type: Type.STRING },
+            highlightColor: { type: Type.STRING },
+            strokeColor: { type: Type.STRING },
+            strokeWidth: { type: Type.NUMBER },
+            hasDropShadow: { type: Type.BOOLEAN },
+            shadowColor: { type: Type.STRING },
+            backgroundShape: { type: Type.STRING },
+            backgroundColor: { type: Type.STRING },
+            backgroundRadius: { type: Type.INTEGER },
+            animationStyle: { type: Type.STRING },
+            subtitleY: { type: Type.INTEGER },
+            hasHookPopup: { type: Type.BOOLEAN },
+            hookCardStyle: {
+              type: Type.OBJECT,
+              properties: {
+                bgColor: { type: Type.STRING },
+                textColor: { type: Type.STRING },
+                borderColor: { type: Type.STRING },
+                yPosition: { type: Type.INTEGER },
+              },
+              required: ["bgColor", "textColor", "borderColor", "yPosition"],
+            },
+            cornerBadgeText: { type: Type.STRING },
             primaryColor: { type: Type.STRING },
             accentColor: { type: Type.STRING },
             backgroundStyle: { type: Type.STRING },
@@ -540,7 +604,28 @@ Ekstrak resep gaya editannya ke JSON murni:
             editing_rules: { type: Type.STRING },
           },
           required: [
+            "matchesExistingPreset",
+            "customTemplateName",
             "fontFamily",
+            "fontWeight",
+            "fontSizeScale",
+            "wordsPerCue",
+            "textTransform",
+            "primaryTextColor",
+            "highlightWordColor",
+            "highlightColor",
+            "strokeColor",
+            "strokeWidth",
+            "hasDropShadow",
+            "shadowColor",
+            "backgroundShape",
+            "backgroundColor",
+            "backgroundRadius",
+            "animationStyle",
+            "subtitleY",
+            "hasHookPopup",
+            "hookCardStyle",
+            "cornerBadgeText",
             "primaryColor",
             "accentColor",
             "backgroundStyle",
@@ -564,7 +649,128 @@ Ekstrak resep gaya editannya ke JSON murni:
     });
 
     const parsed = JSON.parse(resp.text || "{}");
-    return res.json({ success: true, usedMetadataFallback: !hasFrames, recipe: parsed });
+    const hasHookPopup = parsed.hasHookPopup === true && parsed.hook_style !== "none" && parsed.hookTemplate !== "none";
+    const wordsPerCue = Math.max(1, Math.min(4, Math.round(Number(parsed.wordsPerCue) || 2)));
+    const subtitleY = Math.max(45, Math.min(82, Math.round(Number(parsed.subtitleY) || 56)));
+    const textTransform = ["uppercase", "capitalize", "none"].includes(String(parsed.textTransform || "").toLowerCase())
+      ? String(parsed.textTransform).toLowerCase()
+      : "uppercase";
+    const priHex = /^#[0-9A-Fa-f]{6}$/.test(parsed.primaryTextColor || parsed.primary_color || "")
+      ? (parsed.primaryTextColor || parsed.primary_color)
+      : "#FFFFFF";
+    const rawHlCandidate = parsed.highlightWordColor || parsed.highlightColor || parsed.highlight_color || "";
+    const hlHex = /^#[0-9A-Fa-f]{6}$/.test(rawHlCandidate) ? rawHlCandidate : priHex;
+    const strokeHex = /^#[0-9A-Fa-f]{6}$/.test(parsed.strokeColor || "") ? parsed.strokeColor : "#000000";
+    const strokeWidth = Math.max(0, Math.min(8, Math.round((Number(parsed.strokeWidth) ?? 2) * 10) / 10));
+    const allowedWeights = [600, 700, 800, 900];
+    const rawW = Number(parsed.fontWeight) || 800;
+    const fontWeight = allowedWeights.reduce((best, cur) => (Math.abs(cur - rawW) < Math.abs(best - rawW) ? cur : best), 800);
+    const fontSizeScale = Math.max(0.85, Math.min(1.4, Math.round((Number(parsed.fontSizeScale) || 1.0) * 100) / 100));
+    const backgroundShape = ["none", "pill", "box", "gradient-bar"].includes(String(parsed.backgroundShape || "").toLowerCase())
+      ? String(parsed.backgroundShape).toLowerCase()
+      : "none";
+    const backgroundColor =
+      backgroundShape === "none"
+        ? "transparent"
+        : String(parsed.backgroundColor || "rgba(10, 25, 47, 0.85)").trim() || "rgba(10, 25, 47, 0.85)";
+    const backgroundRadius = backgroundShape === "none"
+      ? 0
+      : Math.max(0, Math.min(24, Math.round(Number(parsed.backgroundRadius) ?? (backgroundShape === "pill" ? 20 : 8))));
+    const animationStyle = ["pop", "slide-up", "fade", "karaoke", "none"].includes(String(parsed.animationStyle || "").toLowerCase())
+      ? String(parsed.animationStyle).toLowerCase()
+      : "pop";
+    const shadowColor = String(parsed.shadowColor || "rgba(0, 0, 0, 0.85)").trim() || "rgba(0, 0, 0, 0.85)";
+    const rawHookCard = parsed.hookCardStyle && typeof parsed.hookCardStyle === "object" ? parsed.hookCardStyle : {};
+    const hookCardStyle = {
+      bgColor: String(rawHookCard.bgColor || "#FFFFFF").trim() || "#FFFFFF",
+      textColor: String(rawHookCard.textColor || "#0F172A").trim() || "#0F172A",
+      borderColor: String(rawHookCard.borderColor || "#E2E8F0").trim() || "#E2E8F0",
+      yPosition: Math.max(10, Math.min(85, Math.round(Number(rawHookCard.yPosition) || 16))),
+    };
+
+    const validSubTemplates = [
+      "single_word_clean",
+      "mozi_pop",
+      "simple_clean",
+      "handwritten_glow",
+      "karaoke_pill",
+      "cyan_kinetic",
+      "chrome_glow",
+      "stacked_coral",
+      "gold_word_reveal",
+      "single_yellow_pop",
+      "lime_outline",
+      "blue_pill_highlight",
+    ];
+    const rawMatchStr = String(parsed.matchesExistingPreset || "").trim();
+    const matchedPreset = validSubTemplates.includes(rawMatchStr) ? rawMatchStr : null;
+    const subTpl = matchedPreset
+      || (validSubTemplates.includes(parsed.subtitle_style)
+        ? parsed.subtitle_style
+        : (validSubTemplates.includes(parsed.subtitleTemplate) ? parsed.subtitleTemplate : "mozi_pop"));
+    const customTemplateName = String(parsed.customTemplateName || `Gaya ${String(name || "Referensi").trim()}`).trim().slice(0, 48);
+    const fontFamilyClean = String(parsed.fontFamily || "Montserrat").replace(/['"]/g, "").trim() || "Montserrat";
+
+    const customStyleConfig = {
+      matchesExistingPreset: matchedPreset,
+      customTemplateName,
+      wordsPerCue,
+      fontFamily: fontFamilyClean,
+      fontWeight,
+      fontSizeScale,
+      textTransform,
+      primaryTextColor: priHex,
+      highlightWordColor: hlHex,
+      strokeColor: strokeHex,
+      strokeWidth,
+      hasDropShadow: parsed.hasDropShadow !== false,
+      shadowColor,
+      backgroundShape,
+      backgroundColor,
+      backgroundRadius,
+      animationStyle,
+      subtitleY,
+      hasHookPopup,
+      hookCardStyle,
+    };
+
+    const normalizedRecipe = {
+      ...parsed,
+      matchesExistingPreset: matchedPreset,
+      isCustomReferencePreset: !matchedPreset,
+      customTemplateName,
+      fontFamily: fontFamilyClean,
+      fontWeight,
+      fontSizeScale,
+      wordsPerCue,
+      textTransform,
+      primaryTextColor: priHex,
+      highlightWordColor: hlHex,
+      highlightColor: hlHex,
+      strokeColor: strokeHex,
+      strokeWidth,
+      hasDropShadow: parsed.hasDropShadow !== false,
+      shadowColor,
+      backgroundShape,
+      backgroundColor,
+      backgroundRadius,
+      animationStyle,
+      subtitleY,
+      hasHookPopup,
+      hookCardStyle,
+      cornerBadgeText: String(parsed.cornerBadgeText || "").trim().slice(0, 40),
+      subtitleTemplate: subTpl,
+      subtitle_style: subTpl,
+      hookTemplate: hasHookPopup ? (parsed.hookTemplate === "white_box" ? "white_box" : "dark_pill") : "none",
+      hook_style: hasHookPopup ? (parsed.hook_style === "white_box" ? "white_box" : "dark_pill") : "none",
+      primaryColor: priHex,
+      primary_color: priHex,
+      accentColor: hlHex,
+      highlight_color: hlHex,
+      customStyleConfig,
+    };
+
+    return res.json({ success: true, usedMetadataFallback: !hasFrames, recipe: normalizedRecipe });
   } catch (err: any) {
     const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal menganalisis video referensi.");
     return res.status(friendly.status).json({ success: false, error: friendly.message });
@@ -791,10 +997,17 @@ app.post("/api/auto-clip", async (req, res) => {
       sourceEndSeconds,
       targetDuration,
       momentPrompt,
+      customAiPrompt,
       referenceInstructions,
       videoTitle: clientVideoTitle,
       authorName: clientAuthorName,
     } = req.body || {};
+
+    const effectiveCustomAiPrompt = String(
+      typeof customAiPrompt === "string" && customAiPrompt.trim()
+        ? customAiPrompt
+        : (typeof momentPrompt === "string" ? momentPrompt : "")
+    ).trim();
 
     const ai = getGenAI();
     if (!ai) {
@@ -1182,8 +1395,25 @@ KONFIGURASI PENGGUNA:
 - Target Durasi Klip: ${durationPrefLabel}
 - Rasio Output: ${resolvedRatio}
 - Gaya Subtitle: ${resolvedStyle}
-${momentPrompt ? `- Fokus Momen Pengguna: ${momentPrompt}` : ""}
 ${referenceInstructions ? `- Resep Referensi Gaya Aktif: ${referenceInstructions}` : ""}
+${effectiveCustomAiPrompt ? `
+PERINTAH TAMBAHAN AI PENGGUNA (WAJIB DIEKSEKUSI SEMUA POIN A, B, DAN C):
+"${effectiveCustomAiPrompt}"
+
+INSTRUKSI EKSEKUSI MULTI-PERINTAH:
+A. FILTER & PRIORITAS KONTEN (MOMENT SELECTION):
+   - Prioritaskan, saring, atau kecualikan segmen di \`fullTranscript\` sesuai topik, cerita, sesi Q&A, tips, atau momen spesifik yang diminta pengguna.
+   - Jika pengguna meminta membuang basa-basi/intro/opening bertele-tele, mulai klip tepat pada inti pembahasan bernilai tinggi.
+B. HOOK & RITME (HOOK & PACING):
+   - Adaptasikan gaya \`hook_headline\` sesuai permintaan pengguna (mis. jika diminta "hook pertanyaan", buat \`hook_headline\` berbentuk kalimat tanya yang tajam & memancing rasa ingin tahu; jika diminta pernyataan kontroversial/tegas, sesuaikan nadanya; jika diminta tanpa hook, tandai \`overrideHasHookPopup: false\`).
+C. OVERRIDE GAYA & EFEK OTOMATIS (\`promptOverrides\`):
+   - Isi \`promptOverrides\` HANYA jika pengguna secara eksplisit meminta perubahan visual/subtitle/audio dalam perintahnya (isi \`null\` jika aspek tersebut tidak diminta):
+     * \`overrideWordsPerCue\`: integer 1..4 (isi \`1\` jika diminta "1 kata per muncul" / "subtitle per kata", 2..4 jika diminta jumlah tertentu, atau \`null\`).
+     * \`overrideHighlightColor\`: hex warna \`#RRGGBB\` jika diminta warna subtitle/highlight tertentu (mis. kuning tegas = \`"#FACC15"\`, biru cyan = \`"#38BDF8"\`, merah = \`"#EF4444"\`, hijau = \`"#22C55E"\`, putih = \`"#FFFFFF"\`, emas = \`"#F59E0B"\`), atau \`null\`.
+     * \`overrideSubtitleTemplate\`: salah satu ID preset ["mozi_pop","simple_clean","handwritten_glow","karaoke_pill","cyan_kinetic","chrome_glow","stacked_coral","gold_word_reveal","single_yellow_pop","lime_outline","blue_pill_highlight","single_word_clean"] jika diminta gaya tertentu, atau \`null\`.
+     * \`overrideHasHookPopup\`: \`false\` jika diminta tanpa hook/judul pembuka, \`true\` jika diminta menampilkan hook di awal, atau \`null\`.
+     * \`enableBRoll\`: \`true\` jika diminta menambahkan B-Roll/gambar pendukung, \`false\` jika diminta tanpa B-Roll, atau \`null\`.
+     * \`enableSfx\`: \`true\` jika diminta efek suara/SFX, \`false\` jika diminta tanpa SFX, atau \`null\`.` : ""}
 
 ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
 1. ATURAN PIKIRAN UTUH & DURASI MINIMAL 12 DETIK:
@@ -1204,6 +1434,18 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
     const stage2Schema = {
       type: Type.OBJECT,
       properties: {
+        promptOverrides: {
+          type: Type.OBJECT,
+          nullable: true,
+          properties: {
+            overrideWordsPerCue: { type: Type.INTEGER, nullable: true },
+            overrideHighlightColor: { type: Type.STRING, nullable: true },
+            overrideSubtitleTemplate: { type: Type.STRING, nullable: true },
+            overrideHasHookPopup: { type: Type.BOOLEAN, nullable: true },
+            enableBRoll: { type: Type.BOOLEAN, nullable: true },
+            enableSfx: { type: Type.BOOLEAN, nullable: true },
+          },
+        },
         clips: {
           type: Type.ARRAY,
           items: {
@@ -1391,6 +1633,49 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       return best;
     };
 
+    const VALID_SUBTITLE_TEMPLATES = [
+      "mozi_pop",
+      "simple_clean",
+      "handwritten_glow",
+      "karaoke_pill",
+      "cyan_kinetic",
+      "chrome_glow",
+      "stacked_coral",
+      "gold_word_reveal",
+      "single_yellow_pop",
+      "lime_outline",
+      "blue_pill_highlight",
+      "single_word_clean",
+    ];
+    const rawPromptOverrides = effectiveCustomAiPrompt && parsedStage2?.promptOverrides && typeof parsedStage2.promptOverrides === "object"
+      ? parsedStage2.promptOverrides
+      : {};
+    const rawOverrideWpc = Number(rawPromptOverrides.overrideWordsPerCue);
+    const rawOverrideHl = String(rawPromptOverrides.overrideHighlightColor || "").trim();
+    const rawOverrideTpl = String(rawPromptOverrides.overrideSubtitleTemplate || "").trim();
+    const promptOverrides = {
+      overrideWordsPerCue: Number.isFinite(rawOverrideWpc) && rawOverrideWpc >= 1 && rawOverrideWpc <= 4
+        ? Math.round(rawOverrideWpc)
+        : null,
+      overrideHighlightColor: /^#[0-9A-Fa-f]{6}$/.test(rawOverrideHl) ? rawOverrideHl.toUpperCase() : null,
+      overrideSubtitleTemplate: VALID_SUBTITLE_TEMPLATES.includes(rawOverrideTpl) ? rawOverrideTpl : null,
+      overrideHasHookPopup: typeof rawPromptOverrides.overrideHasHookPopup === "boolean" ? rawPromptOverrides.overrideHasHookPopup : null,
+      enableBRoll: typeof rawPromptOverrides.enableBRoll === "boolean" ? rawPromptOverrides.enableBRoll : null,
+      enableSfx: typeof rawPromptOverrides.enableSfx === "boolean" ? rawPromptOverrides.enableSfx : null,
+    };
+
+    const baseRecipeWordsPerCue = recipe && Number(recipe.wordsPerCue) >= 1
+      ? Math.max(1, Math.min(4, Math.round(Number(recipe.wordsPerCue))))
+      : 0;
+    const recipeWordsPerCue = promptOverrides.overrideWordsPerCue ?? baseRecipeWordsPerCue;
+    const recipeSubtitleY = recipe && Number.isFinite(Number(recipe.subtitleY))
+      ? Math.max(45, Math.min(82, Math.round(Number(recipe.subtitleY))))
+      : 56;
+    const baseHasHookPopup = recipe ? (recipe.hasHookPopup !== false && recipe.hook_style !== "none") : true;
+    const recipeHasHookPopup = promptOverrides.overrideHasHookPopup !== null
+      ? promptOverrides.overrideHasHookPopup
+      : baseHasHookPopup;
+
     const sliceTranscriptToKineticBlocks = (clipStartSec: number, clipEndSec: number, clipIdx: number) => {
       const segDur = Math.max(0.5, clipEndSec - clipStartSec);
       const allWordsInRange: Array<{ word: string; relStart: number; relEnd: number; endsSentence: boolean }> = [];
@@ -1412,40 +1697,54 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
 
       if (allWordsInRange.length === 0) return [];
 
-      // Group words into tight 2-4 word kinetic blocks respecting sentence boundaries & pauses > 0.35s
-      const rawBlocks: Array<typeof allWordsInRange> = [];
-      let curGroup: typeof allWordsInRange = [];
+      let balancedBlocks: Array<typeof allWordsInRange> = [];
+      if (recipeWordsPerCue === 1) {
+        // 1-word-per-cue pacing matching exact word-level spoken beat timestamps
+        balancedBlocks = allWordsInRange.map((w) => [w]);
+      } else {
+        const maxGroupLen = recipeWordsPerCue >= 2 ? recipeWordsPerCue : 4;
+        const minPauseBreakLen = recipeWordsPerCue === 2 ? 1 : 2;
+        const rawBlocks: Array<typeof allWordsInRange> = [];
+        let curGroup: typeof allWordsInRange = [];
 
-      for (let wi = 0; wi < allWordsInRange.length; wi++) {
-        const w = allWordsInRange[wi];
-        const prev = curGroup.length > 0 ? curGroup[curGroup.length - 1] : null;
-        const pauseGap = prev ? w.relStart - prev.relEnd : 0;
+        for (let wi = 0; wi < allWordsInRange.length; wi++) {
+          const w = allWordsInRange[wi];
+          const prev = curGroup.length > 0 ? curGroup[curGroup.length - 1] : null;
+          const pauseGap = prev ? w.relStart - prev.relEnd : 0;
 
-        if (curGroup.length >= 4 || (curGroup.length >= 2 && (pauseGap > 0.35 || prev?.endsSentence))) {
+          if (curGroup.length >= maxGroupLen || (curGroup.length >= minPauseBreakLen && (pauseGap > 0.35 || prev?.endsSentence))) {
+            rawBlocks.push(curGroup);
+            curGroup = [];
+          }
+          curGroup.push(w);
+        }
+        if (curGroup.length > 0) {
           rawBlocks.push(curGroup);
-          curGroup = [];
         }
-        curGroup.push(w);
-      }
-      if (curGroup.length > 0) {
-        rawBlocks.push(curGroup);
+
+        if (recipeWordsPerCue >= 2) {
+          balancedBlocks = rawBlocks;
+        } else {
+          // Merge any trailing 1-word orphan into previous block if <= 3 words
+          for (const blk of rawBlocks) {
+            if (balancedBlocks.length > 0 && blk.length === 1 && balancedBlocks[balancedBlocks.length - 1].length <= 3) {
+              balancedBlocks[balancedBlocks.length - 1] = [...balancedBlocks[balancedBlocks.length - 1], ...blk];
+            } else if (balancedBlocks.length > 0 && balancedBlocks[balancedBlocks.length - 1].length === 1 && blk.length <= 3) {
+              balancedBlocks[balancedBlocks.length - 1] = [...balancedBlocks[balancedBlocks.length - 1], ...blk];
+            } else {
+              balancedBlocks.push(blk);
+            }
+          }
+        }
       }
 
-      // Merge any trailing 1-word orphan into previous block if <= 3 words
-      const balancedBlocks: Array<typeof allWordsInRange> = [];
-      for (const blk of rawBlocks) {
-        if (balancedBlocks.length > 0 && blk.length === 1 && balancedBlocks[balancedBlocks.length - 1].length <= 3) {
-          balancedBlocks[balancedBlocks.length - 1] = [...balancedBlocks[balancedBlocks.length - 1], ...blk];
-        } else if (balancedBlocks.length > 0 && balancedBlocks[balancedBlocks.length - 1].length === 1 && blk.length <= 3) {
-          balancedBlocks[balancedBlocks.length - 1] = [...balancedBlocks[balancedBlocks.length - 1], ...blk];
-        } else {
-          balancedBlocks.push(blk);
-        }
-      }
+      const isSingleWordCue = recipeWordsPerCue === 1;
+      const minBlockDur = isSingleWordCue ? 0.08 : 0.14;
+      const minAntiSquashDur = isSingleWordCue ? 0.07 : 0.35;
 
       const result = balancedBlocks.map((grp, bIdx) => {
         const relStart = Math.round(grp[0].relStart * 1000) / 1000;
-        const relEnd = Math.round(Math.max(relStart + 0.14, grp[grp.length - 1].relEnd) * 1000) / 1000;
+        const relEnd = Math.round(Math.max(relStart + minBlockDur, grp[grp.length - 1].relEnd) * 1000) / 1000;
         const wordsText = grp.map((g) => g.word);
         return {
           id: `sub-${clipIdx + 1}-${bIdx + 1}`,
@@ -1454,18 +1753,18 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
           start_sec: Math.round((clipStartSec + relStart) * 1000) / 1000,
           end_sec: Math.round((clipStartSec + relEnd) * 1000) / 1000,
           posX: 50,
-          posY: 56,
+          posY: recipeSubtitleY,
           text: wordsText.join(" "),
           highlightWord: pickBestHighlightWord(wordsText),
         };
       });
 
-      // Anti-Squash validation: distribute proportionally by phrase length if any block is < 0.35s, bunched near 0, overlapping, or covering < 45% of segDur
+      // Anti-Squash validation: distribute proportionally by phrase length if any block collapsed, bunched near 0, overlapping, or covering < 45% of segDur
       let needsDistribution = false;
       let nearZeroCount = 0;
       for (let i = 0; i < result.length; i++) {
         const cur = result[i];
-        if (cur.end - cur.start < 0.35) {
+        if (cur.end - cur.start < minAntiSquashDur) {
           needsDistribution = true;
           break;
         }
@@ -1480,7 +1779,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       }
       if (!needsDistribution && result.length >= 3) {
         const spanCovered = result[result.length - 1].end - result[0].start;
-        if (spanCovered < segDur * 0.45) {
+        if (spanCovered < segDur * (isSingleWordCue ? 0.32 : 0.45)) {
           needsDistribution = true;
         }
       }
@@ -1497,7 +1796,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
               ? Math.round(segDur * 100) / 100
               : Math.round(Math.min(segDur, cursor + blockDur) * 100) / 100;
           result[i].start = relStart;
-          result[i].end = Math.max(Math.min(segDur, relStart + 0.35), relEnd);
+          result[i].end = Math.max(Math.min(segDur, relStart + minAntiSquashDur), relEnd);
           result[i].start_sec = Math.round((clipStartSec + result[i].start) * 100) / 100;
           result[i].end_sec = Math.round((clipStartSec + result[i].end) * 100) / 100;
           cursor += blockDur;
@@ -1555,8 +1854,9 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
 
       const cleanSubs = sliceTranscriptToKineticBlocks(startSec, endSec, idx);
 
-      const cleanBrolls = Array.isArray(c.broll_moments)
-        ? c.broll_moments
+      const cleanBrolls = (promptOverrides.enableBRoll === false || !Array.isArray(c.broll_moments))
+        ? []
+        : c.broll_moments
             .map((b: any, bIdx: number) => {
               let bStart = Number(b.start_sec ?? b.start);
               let bEnd = Number(b.end_sec ?? b.end);
@@ -1617,8 +1917,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
                 caption: b.caption,
               };
             })
-            .slice(0, 2)
-        : [];
+            .slice(0, 2);
 
       const ytFrameSlot = (() => {
         if (isLocalMode || !resolvedVideoId) return "";
@@ -1634,7 +1933,10 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
         coverImage: ytFrameSlot,
         thumbnailUrl: ytFrameSlot,
         title: clipTitle,
-        hook_headline: hookHeadline,
+        hook_headline: recipeHasHookPopup ? hookHeadline : "",
+        hasHookPopup: recipeHasHookPopup,
+        customStyleConfig: recipe?.customStyleConfig || null,
+        promptOverrides,
         full_transcript: clipTranscriptText,
         viral_score: calibratedScore,
         score: calibratedScore,
@@ -1672,6 +1974,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       videoId: resolvedVideoId,
       videoTitle: parsedStage1?.video_title || videoTitle || fileName || "Video Analisis AI",
       videoDurationSec: Math.round(safeTotalDuration * 100) / 100,
+      promptOverrides,
       fullTranscript: normalizedFullTranscript,
       clips: normalizedClips,
     });
@@ -1786,17 +2089,19 @@ app.post("/api/transcribe-script", async (req, res) => {
       audioMimeType = "audio/wav",
       youtubeUrl,
       videoId,
-      format = "paragraph",
+      format = "timestamped",
       language = "auto",
       customVocab = "",
       fileName = "Video",
     } = req.body || {};
 
+    const normalizedFormat = format === "paragraph" ? "paragraph" : "timestamped";
     const ai = getGenAI();
     if (!ai) {
       return res.status(500).json({
         success: false,
-        error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
+        code: "NO_API_KEY",
+        error: "API Key Gemini belum diisi di Settings > Secrets.",
       });
     }
 
@@ -1828,7 +2133,7 @@ app.post("/api/transcribe-script", async (req, res) => {
         : "Ikuti bahasa asli yang diucapkan pembicara (termasuk code-switching Bahasa Indonesia & Inggris) secara akurat kata demi kata.";
 
     // STAGE 1: Verbatim Acoustic Pass (temperature: 0.0)
-    const stage1TimestampInstruction = format === "timestamped"
+    const stage1TimestampInstruction = normalizedFormat === "timestamped"
       ? "Sertakan penanda waktu [MM:SS] akurat di setiap awal kalimat/pergantian napas."
       : "Tulis berurutan dari detik pertama hingga detik terakhir tanpa melewatkan satu kalimat pun.";
 
@@ -1879,30 +2184,14 @@ Keluarkan HANYA hasil transkrip mentah verbatim tanpa komentar pembuka/penutup.`
     }
 
     // STAGE 2: Orthography, Vocabulary & Punctuation Proofread Pass (temperature: 0.0)
-    let formatRuleStage2 = "";
-    if (format === "timestamped") {
-      formatRuleStage2 = `Format keluaran AKHIR WAJIB berupa Transkrip + Timestamp per kalimat/frasa dengan format [MM:SS] di awal baris:
+    const formatRuleStage2 = normalizedFormat === "timestamped"
+      ? `Format keluaran AKHIR WAJIB berupa Transkrip + Timestamp per kalimat/frasa dengan format [MM:SS] di awal baris:
 [00:00] Kalimat pembuka yang diucapkan...
 [00:04] Kalimat berikutnya...
-Pastikan setiap timestamp [MM:SS] dipertahankan akurat dan setiap kata tetap 100% verbatim.`;
-    } else if (format === "repurpose") {
-      formatRuleStage2 = `Format keluaran AKHIR WAJIB berupa Script Konten Ulang berbasis fakta ucapan asli dari transkrip Stage 1:
-### HOOK PEMBUKA
-(1-2 kalimat pancingan paling kuat yang tetap setia pada inti ucapan asli)
-
-### ISI UTAMA
-- Poin 1: ...
-- Poin 2: ...
-- Poin 3: ...
-(Sertakan naskah siap baca yang rapi tanpa mengubah fakta atau angka pembicara)
-
-### PENUTUP & CTA
-(Kalimat penutup & ajakan bertindak yang relevan dengan isi video)`;
-    } else {
-      formatRuleStage2 = `Format keluaran AKHIR WAJIB berupa Naskah Paragraf Rapi:
+Pastikan setiap timestamp [MM:SS] dipertahankan akurat dan setiap kata tetap 100% verbatim.`
+      : `Format keluaran AKHIR WAJIB berupa Naskah Paragraf Rapi:
 - Pertahankan 100% kata-kata asli pembicara dari Stage 1 (JANGAN membuang kalimat atau mengganti makna).
 - Rapikan pembagian paragraf, huruf kapital, angka, serta tanda baca (titik, koma, tanda tanya) agar nyaman dibaca.`;
-    }
 
     const stage2Prompt = `Anda adalah editor ortografi & proofreader naskah profesional.
 Berikut adalah hasil transkrip verbatim Stage 1 dari audio "${fileName || "Video"}":
@@ -1914,7 +2203,7 @@ ${stage1Transcript}
 Tugas STAGE 2 (Orthography & Punctuation Proofread):
 1. Perbaiki kesalahan ejaan akronim, nama diri, angka, maupun istilah Inggris-Indonesia (code-switching) agar akurat 99%-100%.${vocabRule}
 2. ${langRule}
-3. JANGAN menambah informasi fiktif atau membuang kata yang memang diucapkan pembicara (kecuali penataan format jika memilih mode Script Konten Ulang).
+3. JANGAN menambah informasi fiktif atau membuang kata yang memang diucapkan pembicara.
 4. ${formatRuleStage2}
 
 Keluarkan HANYA naskah final yang sudah bersih dan siap salin tanpa kata pengantar apa pun.`;
@@ -1935,7 +2224,7 @@ Keluarkan HANYA naskah final yang sudah bersih dan siap salin tanpa kata pengant
 
     return res.json({
       success: true,
-      format,
+      format: normalizedFormat,
       transcript: finalTranscript,
       stage1Preview: stage1Transcript.slice(0, 140),
       stagesCompleted: 2,
@@ -2166,6 +2455,174 @@ Return pure JSON with:
     return res.status(meta.isRateLimit ? 429 : friendly.status).json({
       success: false,
       error: cleanError,
+    });
+  }
+});
+
+// Endpoint AI Photo Tools Studio (Gemini 2.5 Flash & Gemini 2.5 Flash Image)
+app.post("/api/ai-photo-tool", async (req, res) => {
+  try {
+    const {
+      action = "enhance_analyze",
+      imageBase64 = "",
+      maskBase64 = "",
+      mimeType = "image/jpeg",
+      prompt = "",
+      aspectRatio = "1:1",
+    } = req.body || {};
+
+    const ai = getGenAI();
+    if (!ai) {
+      return res.status(500).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
+      });
+    }
+
+    const cleanImgB64 = typeof imageBase64 === "string"
+      ? (imageBase64.includes(",") ? imageBase64.split(",")[1] : imageBase64).trim()
+      : "";
+    const cleanMaskB64 = typeof maskBase64 === "string"
+      ? (maskBase64.includes(",") ? maskBase64.split(",")[1] : maskBase64).trim()
+      : "";
+
+    if (action === "enhance_analyze") {
+      if (!cleanImgB64 || cleanImgB64.length < 40) {
+        return res.status(400).json({ success: false, error: "Gambar diperlukan untuk analisis peningkatan AI." });
+      }
+      const resp = await generateContentWithRetry(
+        ai,
+        {
+          model: "gemini-2.5-flash",
+          contents: [
+            { inlineData: { mimeType: mimeType || "image/jpeg", data: cleanImgB64 } },
+            {
+              text: `Analyze lighting, exposure, contrast, white balance, and sharpness of this photo for a professional poster/social media enhancement.
+Return pure JSON with recommended adjustments:
+- brightness: integer 85-125 (100 = neutral)
+- contrast: integer 95-135 (100 = neutral)
+- saturation: integer 95-135 (100 = neutral)
+- warmth: integer -25 to +25 (0 = neutral)
+- sharpBlur: integer -35 to 0 (negative = sharper)
+- note: short Indonesian summary of what was enhanced.`,
+            },
+          ],
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                brightness: { type: Type.INTEGER },
+                contrast: { type: Type.INTEGER },
+                saturation: { type: Type.INTEGER },
+                warmth: { type: Type.INTEGER },
+                sharpBlur: { type: Type.INTEGER },
+                note: { type: Type.STRING },
+              },
+              required: ["brightness", "contrast", "saturation", "warmth", "sharpBlur", "note"],
+            },
+          },
+        },
+        { maxRetries: 1, fallbackTextModel: "gemini-3.1-flash-lite" }
+      );
+      const parsed = JSON.parse((resp.text || "{}").trim());
+      return res.json({ success: true, mode: "gemini_vision", adjustments: parsed });
+    }
+
+    // Image generation / editing via gemini-2.5-flash-image with graceful fallback
+    const allowedAr = ["1:1", "3:4", "4:3", "9:16", "16:9"].includes(String(aspectRatio))
+      ? String(aspectRatio)
+      : "1:1";
+    const parts: any[] = [];
+
+    if (action === "generate_background") {
+      const scenePrompt = String(prompt || "Minimalist photography studio backdrop with warm soft lighting").trim();
+      parts.push({
+        text: `Generate a clean, photorealistic, high-aesthetic background scene ONLY (no text, no watermark, no people unless requested): ${scenePrompt}. Studio lighting, balanced depth of field, ready to place a product or portrait subject in front.`,
+      });
+    } else if (action === "remove_object") {
+      if (!cleanImgB64) return res.status(400).json({ success: false, error: "Gambar diperlukan." });
+      parts.push({ inlineData: { mimeType: mimeType || "image/jpeg", data: cleanImgB64 } });
+      if (cleanMaskB64) {
+        parts.push({ inlineData: { mimeType: "image/png", data: cleanMaskB64 } });
+      }
+      parts.push({
+        text: cleanMaskB64
+          ? "Image 1 is the original photo. Image 2 is a black-and-white selection mask where the WHITE region marks the object to erase. Cleanly remove everything inside the WHITE masked area and fill it seamlessly with natural surrounding background textures, shadows, and lighting. Keep all areas outside the white mask completely untouched."
+          : "Cleanly remove the prominent foreground/unwanted clutter object using natural surrounding background textures and lighting while keeping the main scene intact.",
+      });
+    } else if (action === "replace_object") {
+      if (!cleanImgB64) return res.status(400).json({ success: false, error: "Gambar diperlukan." });
+      const repPrompt = String(prompt || "clean minimalist object").trim();
+      parts.push({ inlineData: { mimeType: mimeType || "image/jpeg", data: cleanImgB64 } });
+      if (cleanMaskB64) {
+        parts.push({ inlineData: { mimeType: "image/png", data: cleanMaskB64 } });
+      }
+      parts.push({
+        text: cleanMaskB64
+          ? `Image 1 is the original photo. Image 2 is a black-and-white selection mask where the WHITE region marks the area to edit. Replace ONLY the WHITE masked region in Image 1 with: ${repPrompt}. Match lighting, shadows, scale, perspective, and photorealism seamlessly while keeping everything outside the white region identical.`
+          : `Replace the central subject/object in this photo with: ${repPrompt}. Match lighting, shadows, perspective, and photorealism seamlessly.`,
+      });
+    } else if (action === "outpaint") {
+      if (!cleanImgB64) return res.status(400).json({ success: false, error: "Gambar diperlukan." });
+      parts.push({ inlineData: { mimeType: mimeType || "image/jpeg", data: cleanImgB64 } });
+      parts.push({
+        text: `Seamlessly expand and outpaint the outer edges of this image to fill a ${allowedAr} composition without cropping or distorting the original content. Continue natural scenery, studio background, lighting, and textures smoothly out to the borders.`,
+      });
+    } else {
+      return res.status(400).json({ success: false, error: "Aksi AI Foto tidak dikenal." });
+    }
+
+    const imageModelsToTry = ["gemini-2.5-flash-image", "gemini-3.1-flash-lite-image"];
+    let lastImgErr: any = null;
+    for (let mi = 0; mi < imageModelsToTry.length; mi++) {
+      const modelName = imageModelsToTry[mi];
+      try {
+        const imgResp = await generateContentWithRetry(
+          ai,
+          {
+            model: modelName,
+            contents: { parts },
+            config: {
+              imageConfig: { aspectRatio: allowedAr },
+            },
+          },
+          { maxRetries: 1 }
+        );
+        const outParts = imgResp?.candidates?.[0]?.content?.parts || [];
+        for (const part of outParts) {
+          if (part?.inlineData?.data) {
+            const outMime = part.inlineData.mimeType || "image/png";
+            return res.json({
+              success: true,
+              mode: "gemini_image",
+              model: modelName,
+              imageDataUrl: `data:${outMime};base64,${part.inlineData.data}`,
+            });
+          }
+        }
+      } catch (mErr: any) {
+        lastImgErr = mErr;
+        const mMeta = extractGeminiErrorMeta(mErr);
+        // Only stop immediately on auth errors; on 404/unsupported/rate-limit try fallback model
+        if (mMeta.isAuthError) throw mErr;
+      }
+    }
+
+    if (lastImgErr) throw lastImgErr;
+
+    return res.status(502).json({
+      success: false,
+      error: "Model gambar tidak mengembalikan output gambar.",
+    });
+  } catch (err: any) {
+    const meta = extractGeminiErrorMeta(err);
+    const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal memproses AI Foto.");
+    return res.status(meta.isRateLimit ? 429 : friendly.status).json({
+      success: false,
+      code: meta.isRateLimit ? "QUOTA_EXCEEDED" : meta.isAuthError ? "AUTH_ERROR" : "AI_ERROR",
+      error: friendly.message,
     });
   }
 });
