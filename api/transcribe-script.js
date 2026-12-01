@@ -16,6 +16,7 @@ export default async function handler(req, res) {
       audioMimeType = "audio/wav",
       youtubeUrl,
       videoId,
+      transcriptSegments = [],
       format = "timestamped",
       language = "auto",
       customVocab = "",
@@ -42,8 +43,16 @@ export default async function handler(req, res) {
       /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
     );
     const resolvedYtId = videoId || (ytMatch ? ytMatch[1] : "");
+    const preResolvedSegs = Array.isArray(transcriptSegments)
+      ? transcriptSegments
+          .map((s) => ({
+            start: Math.max(0, Number(s?.start ?? s?.start_sec) || 0),
+            text: String(s?.text || "").replace(/\s+/g, " ").trim(),
+          }))
+          .filter((s) => s.text.length > 0)
+      : [];
 
-    if (!hasAudio && !resolvedYtId) {
+    if (!hasAudio && !resolvedYtId && preResolvedSegs.length === 0) {
       return res.status(400).json({
         success: false,
         error: "Kirimkan audio/video lokal atau tautan YouTube yang valid untuk disalin menjadi teks.",
@@ -77,34 +86,46 @@ ATURAN KETAT:
 
 Keluarkan HANYA hasil transkrip mentah verbatim tanpa komentar pembuka/penutup.`;
 
-    const mediaParts = [];
-    if (hasAudio) {
-      mediaParts.push({
-        inlineData: {
-          mimeType: audioMimeType || "audio/wav",
-          data: cleanAudioB64,
-        },
-      });
-    } else if (resolvedYtId && /^[A-Za-z0-9_-]{11}$/.test(resolvedYtId)) {
-      mediaParts.push({
-        fileData: {
-          fileUri: `https://www.youtube.com/watch?v=${resolvedYtId}`,
-        },
-      });
-    }
-
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: { headers: { "User-Agent": "aistudio-build" } },
     });
 
-    const stage1Resp = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [...mediaParts, { text: stage1Prompt }],
-      config: { temperature: 0.0 },
-    });
+    let stage1Transcript = "";
 
-    const stage1Transcript = (stage1Resp.text || "").trim();
+    if (!hasAudio && preResolvedSegs.length > 0) {
+      const fmtMMSS = (sec) => {
+        const s = Math.max(0, Math.floor(sec));
+        return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      };
+      stage1Transcript = preResolvedSegs
+        .map((seg) => (normalizedFormat === "timestamped" ? `[${fmtMMSS(seg.start)}] ${seg.text}` : seg.text))
+        .join(normalizedFormat === "timestamped" ? "\n" : " ");
+    } else {
+      const mediaParts = [];
+      if (hasAudio) {
+        mediaParts.push({
+          inlineData: {
+            mimeType: audioMimeType || "audio/wav",
+            data: cleanAudioB64,
+          },
+        });
+      } else if (resolvedYtId && /^[A-Za-z0-9_-]{11}$/.test(resolvedYtId)) {
+        mediaParts.push({
+          fileData: {
+            fileUri: `https://www.youtube.com/watch?v=${resolvedYtId}`,
+          },
+        });
+      }
+
+      const stage1Resp = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [...mediaParts, { text: stage1Prompt }],
+        config: { temperature: 0.0 },
+      });
+
+      stage1Transcript = (stage1Resp.text || "").trim();
+    }
     if (!stage1Transcript) {
       return res.status(502).json({
         success: false,

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ClipItem, AspectRatioType, CaptionStyleType } from '../types';
 import { SAMPLE_VIDEO_STREAM, CLIP_THUMBNAILS } from '../data/sampleData';
+import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
 import {
   Play,
   Pause,
@@ -33,6 +34,7 @@ interface VideoPlayerVerticalProps {
 
 export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   clip,
+  videoId,
   videoSrc,
   thumbnailUrl,
   captionStyle,
@@ -49,11 +51,58 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [isMuted, setIsMuted] = useState(false);
   const [activeCaptionIndex, setActiveCaptionIndex] = useState(0);
   const videoElementRef = useRef<HTMLVideoElement | null>(null);
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
 
-  const effectiveDirectSrc =
-    clip.mp4Url || clip.videoSrc || videoSrc || SAMPLE_VIDEO_STREAM;
+  const directCandidate = clip.mp4Url || clip.videoSrc || videoSrc || '';
+  const hasDirectVideo = isDirectPlayableMediaUrl(directCandidate);
+  const ytId = !hasDirectVideo
+    ? extractYouTubeVideoId(clip.youtubeVideoId || videoId || clip.thumbnailUrl || '')
+    : null;
+  const isYoutubeMode = Boolean(ytId && !hasDirectVideo);
+
+  const effectiveDirectSrc = hasDirectVideo ? directCandidate : SAMPLE_VIDEO_STREAM;
   const effectivePoster =
-    clip.thumbnailUrl || thumbnailUrl || CLIP_THUMBNAILS[0];
+    clip.thumbnailUrl ||
+    thumbnailUrl ||
+    (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : CLIP_THUMBNAILS[0]);
+
+  const sendYtCommand = (func: string, args: any[] = []) => {
+    const win = ytIframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch {
+      // ignore cross-origin postMessage startup timing
+    }
+  };
+
+  useEffect(() => {
+    if (!isYoutubeMode) return;
+    const handleMessage = (ev: MessageEvent) => {
+      if (typeof ev.origin !== 'string' || !ev.origin.includes('youtube')) return;
+      try {
+        const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        if (msg?.event === 'onReady') {
+          sendYtCommand('seekTo', [Math.max(0, clip.startTime + currentTime), true]);
+          sendYtCommand(isMuted ? 'mute' : 'unMute');
+          if (isPlaying) sendYtCommand('playVideo');
+        } else if (msg?.event === 'infoDelivery' && msg?.info && typeof msg.info.currentTime === 'number') {
+          const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
+          const rel = msg.info.currentTime - clip.startTime;
+          if (isPlaying && rel >= clipDurationSeconds) {
+            sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
+            setCurrentTime(0);
+          } else if (isPlaying && rel >= 0 && Math.abs(rel - currentTime) > 0.45) {
+            setCurrentTime(rel);
+          }
+        }
+      } catch {
+        // ignore non-JSON messages
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [isYoutubeMode, clip.startTime, clip.endTime, isPlaying, isMuted]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -62,7 +111,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
 
     const step = (now: number) => {
-      const video = videoElementRef.current;
+      const video = !isYoutubeMode ? videoElementRef.current : null;
       if (video && !video.paused && !video.seeking && video.readyState >= 2) {
         const live = video.currentTime;
         if (live >= clipDurationSeconds) {
@@ -72,11 +121,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           setCurrentTime(live);
         }
         lastStamp = now;
-      } else if (!video || video.readyState < 2) {
+      } else {
         const dt = Math.min(0.1, Math.max(0, (now - lastStamp) / 1000));
         lastStamp = now;
         if (dt > 0) {
-          setCurrentTime((prev) => (prev + dt >= clipDurationSeconds ? 0 : prev + dt));
+          setCurrentTime((prev) => {
+            const next = prev + dt;
+            if (next >= clipDurationSeconds) {
+              if (isYoutubeMode) sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
+              return 0;
+            }
+            return next;
+          });
         }
       }
       rafId = requestAnimationFrame(step);
@@ -84,9 +140,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [isPlaying, clip, setCurrentTime]);
+  }, [isPlaying, isYoutubeMode, clip, setCurrentTime]);
 
   useEffect(() => {
+    if (isYoutubeMode) {
+      if (isPlaying) {
+        sendYtCommand('seekTo', [Math.max(0, clip.startTime + currentTime), true]);
+        sendYtCommand('playVideo');
+      } else {
+        sendYtCommand('pauseVideo');
+      }
+      return;
+    }
     if (videoElementRef.current) {
       if (isPlaying) {
         videoElementRef.current.play().catch(() => {});
@@ -94,14 +159,21 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         videoElementRef.current.pause();
       }
     }
-  }, [isPlaying]);
+  }, [isPlaying, isYoutubeMode]);
 
   useEffect(() => {
+    if (isYoutubeMode) {
+      sendYtCommand(isMuted ? 'mute' : 'unMute');
+    }
+  }, [isMuted, isYoutubeMode]);
+
+  useEffect(() => {
+    if (isYoutubeMode) return;
     const video = videoElementRef.current;
     if (video && Math.abs(video.currentTime - currentTime) > 0.35) {
       video.currentTime = currentTime;
     }
-  }, [currentTime]);
+  }, [currentTime, isYoutubeMode]);
 
   useEffect(() => {
     if (clip.captions && clip.captions.length > 0) {
@@ -238,17 +310,69 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         <div
           className={`relative ${getAspectRatioDimensions()} rounded-2xl overflow-hidden bg-black border border-gray-800 shadow-lg flex flex-col items-center justify-center group`}
         >
-          <video
-            ref={videoElementRef}
-            src={effectiveDirectSrc}
-            poster={effectivePoster}
-            playsInline
-            muted={isMuted}
-            loop
-            className={`absolute inset-0 w-full h-full bg-black ${aspectRatio === '9:16' ? 'object-cover' : 'object-contain'}`}
-          />
+          {isYoutubeMode && ytId ? (
+            <div className="absolute inset-0 bg-black overflow-hidden">
+              <iframe
+                ref={ytIframeRef}
+                onLoad={() => {
+                  try {
+                    ytIframeRef.current?.contentWindow?.postMessage(
+                      JSON.stringify({ event: 'listening', id: 'clipa-yt-player' }),
+                      '*'
+                    );
+                  } catch {
+                    // ignore
+                  }
+                }}
+                src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(clip.startTime))}&enablejsapi=1&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&mute=${isMuted ? 1 : 0}`}
+                title={clip.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                className={`w-full h-full border-0 pointer-events-none ${
+                  aspectRatio === '9:16' ? 'scale-[1.85]' : aspectRatio === '1:1' ? 'scale-[1.35]' : 'scale-100'
+                }`}
+              />
+            </div>
+          ) : (
+            <video
+              ref={videoElementRef}
+              src={effectiveDirectSrc}
+              poster={effectivePoster}
+              playsInline
+              muted={isMuted}
+              loop
+              className={`absolute inset-0 w-full h-full bg-black ${aspectRatio === '9:16' ? 'object-cover' : 'object-contain'}`}
+            />
+          )}
 
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20 pointer-events-none" />
+
+          {/* Corner Badge dari Gudang Referensi */}
+          {clip.styleRecipe?.cornerBadge?.enabled && (
+            <div
+              className={`absolute top-3 z-20 pointer-events-none ${
+                clip.styleRecipe.cornerBadge.position === 'top-right' ? 'right-3' : 'left-3'
+              }`}
+            >
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1 bg-[#0A192F]/85 backdrop-blur-sm"
+                style={{
+                  borderLeft: clip.styleRecipe.cornerBadge.hasLeftBracket
+                    ? `3px solid ${clip.styleRecipe.cornerBadge.accentColor || '#DC2626'}`
+                    : undefined,
+                  borderTop: clip.styleRecipe.cornerBadge.hasLeftBracket
+                    ? `2px solid ${clip.styleRecipe.cornerBadge.accentColor || '#DC2626'}`
+                    : undefined,
+                  borderBottom: clip.styleRecipe.cornerBadge.hasLeftBracket
+                    ? `2px solid ${clip.styleRecipe.cornerBadge.accentColor || '#DC2626'}`
+                    : undefined,
+                }}
+              >
+                <span className="text-[10px] font-black tracking-wider uppercase text-white">
+                  {clip.styleRecipe.cornerBadge.text}
+                </span>
+              </div>
+            </div>
+          )}
 
           {currentCaption && (
             <div className="absolute top-[56%] -translate-y-1/2 inset-x-4 z-20 flex flex-col items-center justify-center pointer-events-none">
@@ -263,12 +387,37 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             </div>
           )}
 
-          {clip.hook && clip.hook.trim().length > 0 && (
-            <div className="absolute top-[76%] -translate-y-1/2 left-1/2 -translate-x-1/2 max-w-[88%] max-h-[36%] overflow-hidden w-max z-20 pointer-events-none text-center">
-              <div className="bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden">
-                {clip.hook}
+          {clip.styleRecipe?.hasEditorialCard && clip.styleRecipe.editorialCard ? (
+            <div className="absolute bottom-3 inset-x-3 z-20 pointer-events-none">
+              <div className="relative pt-2.5">
+                <span
+                  className="absolute top-0 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold text-white shadow-sm"
+                  style={{ backgroundColor: clip.styleRecipe.editorialCard.badgeBgColor || '#991B1B' }}
+                >
+                  {clip.styleRecipe.editorialCard.channelBadge || '@Insight_Cuan'}
+                </span>
+                <div
+                  className="rounded-xl px-3 pt-3.5 pb-2.5 shadow-xl"
+                  style={{
+                    backgroundColor: clip.styleRecipe.editorialCard.cardBgColor || '#FFFFFF',
+                    color: clip.styleRecipe.editorialCard.textColor || '#0A192F',
+                  }}
+                >
+                  <p className="text-xs font-extrabold leading-snug line-clamp-2">
+                    {clip.editorialHeadline || clip.title}
+                  </p>
+                </div>
               </div>
             </div>
+          ) : (
+            clip.hook &&
+            clip.hook.trim().length > 0 && (
+              <div className="absolute top-[76%] -translate-y-1/2 left-1/2 -translate-x-1/2 max-w-[88%] max-h-[36%] overflow-hidden w-max z-20 pointer-events-none text-center">
+                <div className="bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden">
+                  {clip.hook}
+                </div>
+              </div>
+            )
           )}
 
           <button
@@ -292,7 +441,10 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setCurrentTime(0)}
+            onClick={() => {
+              setCurrentTime(0);
+              if (isYoutubeMode) sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
+            }}
             className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 cursor-pointer"
             title="Ulang dari awal"
           >

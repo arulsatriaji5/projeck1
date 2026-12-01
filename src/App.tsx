@@ -33,6 +33,12 @@ import {
 import { ArrowLeft, CheckCircle2, Sparkles, Flame, Youtube } from 'lucide-react';
 import { extractLocalAudioWavBase64 } from './utils/audioExtractor';
 import { pickBestHighlightWordClient } from './utils/subtitleHelpers';
+import { AutoScriptView } from './components/AutoScriptView';
+import {
+  extractYouTubeVideoId,
+  isDirectPlayableMediaUrl,
+  resolveYouTubeTranscriptSmart,
+} from './utils/youtubeTranscript';
 
 type ActiveWorkspaceView =
   | 'home'
@@ -40,6 +46,7 @@ type ActiveWorkspaceView =
   | 'results'
   | 'editor'
   | 'projects'
+  | 'transcribe'
   | 'references'
   | 'settings';
 
@@ -121,6 +128,8 @@ export default function App() {
       setActiveView('projects');
     } else if (tab === 'edit-manual') {
       setActiveView('editor');
+    } else if (tab === 'transcribe') {
+      setActiveView('transcribe');
     } else if (tab === 'references') {
       setActiveView('references');
     } else if (tab === 'settings') {
@@ -163,6 +172,21 @@ export default function App() {
     const label = uploadedFile ? uploadedFile.name : videoUrl.trim();
     const localObjectUrl = uploadedFile ? URL.createObjectURL(uploadedFile) : null;
     const activeRef = references.find((r) => r.id === recipe.subtitleTemplateId);
+    const activeStyleRecipe = activeRef?.styleRecipe;
+
+    // Helper: Sematkan resep referensi & SFX/Transisi secara kondisional ke tiap klip
+    const enrichClipWithReferenceStyle = (clip: ClipItem): ClipItem => ({
+      ...clip,
+      styleRecipe: activeStyleRecipe,
+      editorialHeadline: clip.editorialHeadline || clip.title,
+      editorialHighlightWord:
+        clip.editorialHighlightWord ||
+        clip.captions?.[0]?.highlightWord ||
+        clip.title.split(' ').slice(-2).join(' '),
+      // SFX & Transisi Zoom HANYA aktif jika true pada video referensi
+      applySfx: Boolean(activeStyleRecipe?.hasSfx),
+      applyZoomTransitions: Boolean(activeStyleRecipe?.hasZoomTransitions),
+    });
 
     setProcessingLabel(label);
     setIsProcessing(true);
@@ -181,6 +205,11 @@ export default function App() {
 
     try {
       const extractedAudio = uploadedFile ? await extractLocalAudioWavBase64(uploadedFile) : null;
+      const ytResolved = !uploadedFile ? await resolveYouTubeTranscriptSmart(targetUrl) : null;
+      const resolvedSourceYtId = ytResolved?.videoId || extractYouTubeVideoId(targetUrl) || undefined;
+      if (ytResolved?.title) {
+        setProcessingLabel(ytResolved.title);
+      }
 
       const response = await fetch('/api/auto-clip', {
         method: 'POST',
@@ -189,13 +218,18 @@ export default function App() {
         },
         body: JSON.stringify({
           mode: uploadedFile ? 'local' : 'youtube',
-          sourceVideoUrl: uploadedFile ? '' : targetUrl,
+          sourceVideoUrl: uploadedFile ? '' : (ytResolved?.cleanUrl || targetUrl),
+          videoId: uploadedFile ? undefined : resolvedSourceYtId,
+          videoTitle: ytResolved?.title || undefined,
           fileName: uploadedFile?.name,
-          videoDuration: extractedAudio?.duration,
+          videoDuration: extractedAudio?.duration || ytResolved?.durationSeconds || undefined,
+          sourceEndSeconds: ytResolved?.durationSeconds || undefined,
+          transcriptSegments: ytResolved?.segments || undefined,
           audioBase64: extractedAudio?.audioBase64,
           audioMimeType: extractedAudio?.audioMimeType,
           audioOffsetSeconds: extractedAudio?.audioOffsetSeconds ?? 0,
           recipe,
+          styleRecipe: activeStyleRecipe,
           referenceInstructions,
         }),
       });
@@ -206,25 +240,47 @@ export default function App() {
         throw new Error(payload?.error || 'Gagal memproses klip otomatis.');
       }
 
+      const effectiveYtId =
+        !uploadedFile
+          ? (extractYouTubeVideoId(payload?.videoId || resolvedSourceYtId || targetUrl) || undefined)
+          : undefined;
+      const pickDirectMp4 = (cObj?: any) => {
+        if (localObjectUrl) return localObjectUrl;
+        const cand = cObj?.mp4Url || cObj?.videoSrc || payload?.mp4Url || payload?.mp4StreamUrl || '';
+        if (isDirectPlayableMediaUrl(cand)) return cand;
+        return effectiveYtId ? undefined : SAMPLE_VIDEO_STREAM;
+      };
+
       let resolvedVideoData: VideoData;
 
       if (payload.videoData && Array.isArray(payload.videoData.clips) && payload.videoData.clips.length > 0) {
         const mappedClips: ClipItem[] = payload.videoData.clips
-          .map((c: ClipItem, idx: number) => ({
-            ...c,
-            aspectRatio: c.aspectRatio || recipe.layout,
-            thumbnailUrl: c.thumbnailUrl || CLIP_THUMBNAILS[idx % CLIP_THUMBNAILS.length],
-            mp4Url: localObjectUrl || c.mp4Url || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-            videoSrc: localObjectUrl || c.videoSrc || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-          }))
+          .map((c: ClipItem, idx: number) => {
+            const directMedia = pickDirectMp4(c);
+            return enrichClipWithReferenceStyle({
+              ...c,
+              sourceMode: uploadedFile ? 'local' : 'youtube',
+              youtubeVideoId: c.youtubeVideoId || effectiveYtId,
+              aspectRatio: c.aspectRatio || recipe.layout,
+              thumbnailUrl:
+                c.thumbnailUrl ||
+                (effectiveYtId ? `https://i.ytimg.com/vi/${effectiveYtId}/hq${(idx % 3) + 1}.jpg` : CLIP_THUMBNAILS[idx % CLIP_THUMBNAILS.length]),
+              mp4Url: directMedia,
+              videoSrc: directMedia,
+            });
+          })
           .sort((a: ClipItem, b: ClipItem) => (Number(b.viralScore) || 0) - (Number(a.viralScore) || 0));
 
         resolvedVideoData = {
           ...payload.videoData,
-          thumbnailUrl: payload.videoData.thumbnailUrl || CLIP_THUMBNAILS[0],
+          videoId: payload.videoData.videoId || effectiveYtId || targetUrl,
+          videoTitle: payload.videoData.videoTitle || ytResolved?.title || 'Video Analisis AI',
+          thumbnailUrl: payload.videoData.thumbnailUrl || mappedClips[0]?.thumbnailUrl || CLIP_THUMBNAILS[0],
           fullTranscript: Array.isArray(payload.fullTranscript)
             ? payload.fullTranscript
-            : (Array.isArray(payload.videoData.fullTranscript) ? payload.videoData.fullTranscript : []),
+            : Array.isArray(payload.videoData.fullTranscript)
+            ? payload.videoData.fullTranscript
+            : [],
           clips: mappedClips,
         };
       } else if (Array.isArray(payload.clips) && payload.clips.length > 0) {
@@ -245,12 +301,21 @@ export default function App() {
             const captions: CaptionItem[] = rawSubs.map((s: any, sIdx: number) => {
               const rawS = Number(s.start_sec !== undefined ? s.start_sec : s.start);
               const rawE = Number(s.end_sec !== undefined ? s.end_sec : s.end);
-              let relStart = inputsAreAbs && Number.isFinite(rawS) ? Math.max(0, rawS - startSec) : Math.max(0, Number(s.start) || 0);
-              let relEnd = inputsAreAbs && Number.isFinite(rawE) ? Math.max(relStart, rawE - startSec) : Math.max(relStart, Number(s.end) || relStart);
+              let relStart =
+                inputsAreAbs && Number.isFinite(rawS)
+                  ? Math.max(0, rawS - startSec)
+                  : Math.max(0, Number(s.start) || 0);
+              let relEnd =
+                inputsAreAbs && Number.isFinite(rawE)
+                  ? Math.max(relStart, rawE - startSec)
+                  : Math.max(relStart, Number(s.end) || relStart);
               relStart = Math.min(clipDuration, relStart);
               relEnd = Math.min(clipDuration, relEnd);
               const subText = String(s.text || '').trim();
-              const hw = pickBestHighlightWordClient(subText, String(s.highlightWord || s.highlight || '').trim());
+              const hw = pickBestHighlightWordClient(
+                subText,
+                String(s.highlightWord || s.highlight || '').trim()
+              );
               return {
                 id: String(s.id || `sub-${idx + 1}-${sIdx + 1}`),
                 start: Math.round(relStart * 100) / 100,
@@ -265,10 +330,13 @@ export default function App() {
               captions.some(
                 (cap, ci) =>
                   cap.end - cap.start < 0.35 ||
-                  (ci > 0 && (cap.start < captions[ci - 1].end - 0.08 || cap.start < captions[ci - 1].start - 0.02))
+                  (ci > 0 &&
+                    (cap.start < captions[ci - 1].end - 0.08 ||
+                      cap.start < captions[ci - 1].start - 0.02))
               ) ||
               (captions.length >= 2 && nearZeroCnt >= 2) ||
-              (captions.length >= 3 && captions[captions.length - 1].end - captions[0].start < clipDuration * 0.45);
+              (captions.length >= 3 &&
+                captions[captions.length - 1].end - captions[0].start < clipDuration * 0.45);
             if (hasSquashedOrBad && captions.length > 0) {
               const weights = captions.map((cap) => Math.max(1, cap.text.replace(/\s+/g, '').length));
               const totalChars = Math.max(1, weights.reduce((a, b) => a + b, 0));
@@ -285,32 +353,47 @@ export default function App() {
               });
             }
 
-            return {
+            const clipYtId = extractYouTubeVideoId(c.videoId || effectiveYtId || '') || undefined;
+            const directMedia = pickDirectMp4(c);
+            return enrichClipWithReferenceStyle({
               id: String(c.id || `clip-${Date.now()}-${idx + 1}`),
+              sourceMode: uploadedFile ? 'local' : 'youtube',
+              youtubeVideoId: clipYtId,
               title: String(c.title || `Klip #${idx + 1}`),
               hook: String(c.hook_headline || c.hook || 'Momen terbaik pilihan AI.'),
               startTime: startSec,
               endTime: endSec,
               duration: String(c.duration || '00:30'),
               viralScore: Number(c.viral_score ?? c.score ?? c.viralScore) || 85,
-              scoreReason: String(c.alasan_viral || c.scoreReason || 'Dipilih otomatis oleh AI Auto-Clip Pipeline.'),
+              scoreReason: String(
+                c.alasan_viral || c.scoreReason || 'Dipilih otomatis oleh AI Auto-Clip Pipeline.'
+              ),
               aspectRatio: recipe.layout,
               category: 'Viral Hook',
               captions,
-              thumbnailUrl: c.thumbnailUrl || c.coverImage || CLIP_THUMBNAILS[idx % CLIP_THUMBNAILS.length],
-              mp4Url: localObjectUrl || c.mp4Url || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-              videoSrc: localObjectUrl || c.videoSrc || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-            };
+              thumbnailUrl:
+                c.thumbnailUrl ||
+                c.coverImage ||
+                (clipYtId ? `https://i.ytimg.com/vi/${clipYtId}/hq${(idx % 3) + 1}.jpg` : CLIP_THUMBNAILS[idx % CLIP_THUMBNAILS.length]),
+              mp4Url: directMedia,
+              videoSrc: directMedia,
+            });
           })
           .sort((a: ClipItem, b: ClipItem) => (Number(b.viralScore) || 0) - (Number(a.viralScore) || 0));
 
-        const totalSec = Math.max(1, Math.round(Number(payload.videoDurationSec) || extractedAudio?.duration || 60));
+        const totalSec = Math.max(
+          1,
+          Math.round(Number(payload.videoDurationSec) || extractedAudio?.duration || ytResolved?.durationSeconds || 60)
+        );
         const mins = Math.floor(totalSec / 60).toString().padStart(2, '0');
         const secs = Math.floor(totalSec % 60).toString().padStart(2, '0');
 
         resolvedVideoData = {
-          videoId: payload.videoId || targetUrl,
-          videoTitle: payload.videoTitle || (uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, '') : 'Video Analisis AI'),
+          videoId: payload.videoId || effectiveYtId || targetUrl,
+          videoTitle:
+            payload.videoTitle ||
+            ytResolved?.title ||
+            (uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, '') : 'Video Analisis AI'),
           channelName: uploadedFile ? 'File Video Lokal' : 'YouTube Source',
           totalDuration: `${mins}:${secs}`,
           thumbnailUrl: mappedClips[0]?.thumbnailUrl || CLIP_THUMBNAILS[0],
@@ -320,8 +403,11 @@ export default function App() {
       } else {
         // Map single blueprint response if returned
         const bp = payload.blueprint;
-        const singleClip: ClipItem = {
+        const directMedia = pickDirectMp4();
+        const singleClip: ClipItem = enrichClipWithReferenceStyle({
           id: `clip-${Date.now()}`,
+          sourceMode: uploadedFile ? 'local' : 'youtube',
+          youtubeVideoId: effectiveYtId,
           title: bp?.clip_title || 'Klip Sorotan AI',
           hook: bp?.hook_summary || 'Momen terbaik pilihan AI.',
           startTime: Number(bp?.start_time) || 0,
@@ -333,25 +419,38 @@ export default function App() {
           scoreReason: 'Dipilih otomatis oleh AI Auto-Clip Pipeline.',
           aspectRatio: recipe.layout,
           category: 'Viral Hook',
-          thumbnailUrl: CLIP_THUMBNAILS[0],
-          mp4Url: localObjectUrl || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-          videoSrc: localObjectUrl || payload.mp4Url || SAMPLE_VIDEO_STREAM,
-          captions: (bp?.subtitles || []).map((s: { text: string; start: number; end: number; highlightWord?: string; highlight?: string }, idx: number) => ({
-            id: `c-${idx}`,
-            start: s.start,
-            end: s.end,
-            text: s.text,
-            highlight: s.highlightWord || s.highlight,
-            highlightWord: s.highlightWord || s.highlight,
-          })),
-        };
+          thumbnailUrl: effectiveYtId ? `https://i.ytimg.com/vi/${effectiveYtId}/hq1.jpg` : CLIP_THUMBNAILS[0],
+          mp4Url: directMedia,
+          videoSrc: directMedia,
+          captions: (bp?.subtitles || []).map(
+            (
+              s: {
+                text: string;
+                start: number;
+                end: number;
+                highlightWord?: string;
+                highlight?: string;
+              },
+              idx: number
+            ) => ({
+              id: `c-${idx}`,
+              start: s.start,
+              end: s.end,
+              text: s.text,
+              highlight: s.highlightWord || s.highlight,
+              highlightWord: s.highlightWord || s.highlight,
+            })
+          ),
+        });
 
         resolvedVideoData = {
-          videoId: targetUrl,
-          videoTitle: uploadedFile ? uploadedFile.name.replace(/\.[^/.]+$/, '') : singleClip.title,
+          videoId: effectiveYtId || targetUrl,
+          videoTitle: uploadedFile
+            ? uploadedFile.name.replace(/\.[^/.]+$/, '')
+            : (ytResolved?.title || singleClip.title),
           channelName: uploadedFile ? 'File Video Lokal' : 'YouTube Source',
           totalDuration: singleClip.duration,
-          thumbnailUrl: CLIP_THUMBNAILS[0],
+          thumbnailUrl: singleClip.thumbnailUrl || CLIP_THUMBNAILS[0],
           clips: [singleClip],
         };
       }
@@ -437,8 +536,8 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen lg:flex bg-gray-900 text-white font-sans selection:bg-emerald-500 selection:text-gray-950">
-      {/* Collapsible Left Sidebar (Zero Top Navbar on Desktop) */}
+    <div className="min-h-screen lg:flex bg-[#E6ECF5] text-[#0A192F] font-sans selection:bg-[#2563EB] selection:text-white">
+      {/* Collapsible Left Sidebar */}
       <Sidebar
         activeTab={sidebarTab}
         onSelectTab={handleSelectSidebarTab}
@@ -502,6 +601,10 @@ export default function App() {
           />
         )}
 
+        {activeView === 'transcribe' && (
+          <AutoScriptView onToast={showToast} />
+        )}
+
         {activeView === 'references' && (
           <ReferenceVaultView
             references={references}
@@ -521,43 +624,47 @@ export default function App() {
         )}
 
         {activeView === 'editor' && (
-          <div className="min-h-screen bg-gray-900 px-4 sm:px-6 lg:px-8 py-6 pt-20 lg:pt-6">
+          <div className="min-h-screen bg-[#E6ECF5] px-4 sm:px-6 lg:px-8 py-6 pt-20 lg:pt-6">
             <div className="w-full max-w-[1440px] mx-auto space-y-6">
               {/* Editor Header */}
-              <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-gray-800">
+              <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-300/70">
                 <div>
                   <button
                     type="button"
                     onClick={() => setActiveView('results')}
                     title="Kembali ke Hasil"
                     aria-label="Kembali ke Hasil"
-                    className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-gray-950 hover:bg-gray-800 border border-gray-800 text-white transition-colors cursor-pointer mb-3"
+                    className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#E6ECF5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] text-[#0A192F] hover:text-[#2563EB] transition-colors cursor-pointer mb-3"
                   >
-                    <ArrowLeft className="w-4 h-4 text-emerald-400" />
+                    <ArrowLeft className="w-4 h-4 text-[#2563EB]" />
                   </button>
 
-                  <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-[#0A192F] tracking-tight">
                     Editor Video
                   </h1>
-                  <p className="text-xs sm:text-sm text-gray-400 mt-0.5">
-                    Mengedit: <strong className="text-emerald-400">{selectedClip.title}</strong>
+                  <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                    Mengedit: <strong className="text-[#2563EB]">{selectedClip.title}</strong>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 bg-gray-950 border border-gray-800 p-3 rounded-xl max-w-sm">
-                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-900 shrink-0">
+                <div className="flex items-center gap-3 bg-[#E6ECF5] shadow-[6px_6px_12px_#c5d0e0,-6px_-6px_12px_#ffffff] p-3 rounded-2xl max-w-sm">
+                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#0A192F] shrink-0">
                     <img
-                      src={selectedClip.thumbnailUrl || currentVideoData.thumbnailUrl || CLIP_THUMBNAILS[0]}
+                      src={
+                        selectedClip.thumbnailUrl ||
+                        currentVideoData.thumbnailUrl ||
+                        CLIP_THUMBNAILS[0]
+                      }
                       alt={currentVideoData.videoTitle}
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white line-clamp-1">
+                    <p className="text-xs font-bold text-[#0A192F] line-clamp-1">
                       {currentVideoData.videoTitle}
                     </p>
-                    <div className="flex items-center gap-2 text-[11px] text-gray-400 mt-0.5 font-mono tabular-nums">
-                      <span className="text-emerald-400 flex items-center gap-1 font-semibold truncate">
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+                      <span className="text-[#2563EB] flex items-center gap-1 font-semibold truncate">
                         <Youtube className="w-3 h-3 shrink-0" /> {currentVideoData.channelName}
                       </span>
                       <span>· {selectedClip.duration}</span>
@@ -568,21 +675,21 @@ export default function App() {
 
               {/* Editor Grid: Clip List + 9:16 Video Player */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <aside className="lg:col-span-4 bg-gray-950 border border-gray-800 rounded-2xl p-4 flex flex-col h-[560px]">
-                  <div className="flex items-center justify-between pb-3 border-b border-gray-800 mb-3 shrink-0">
+                <aside className="lg:col-span-4 bg-[#E6ECF5] shadow-[8px_8px_16px_#c5d0e0,-8px_-8px_16px_#ffffff] rounded-3xl p-4 flex flex-col h-[560px]">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-300/70 mb-3 shrink-0">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-emerald-400" />
-                      <h2 className="text-sm font-bold text-white">Daftar Klip</h2>
+                      <Sparkles className="w-4 h-4 text-[#2563EB]" />
+                      <h2 className="text-sm font-extrabold text-[#0A192F]">Daftar Klip</h2>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-gray-900 border border-gray-800 p-1 rounded-xl text-xs">
+                    <div className="flex items-center gap-1 bg-[#E6ECF5] shadow-[inset_3px_3px_6px_#c5d0e0,inset_-3px_-3px_6px_#ffffff] p-1 rounded-xl text-xs">
                       <button
                         type="button"
                         onClick={() => setFilterCategory('all')}
                         className={`px-2.5 py-1 rounded-lg cursor-pointer whitespace-nowrap ${
                           filterCategory === 'all'
-                            ? 'bg-emerald-500 text-gray-950 font-bold'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-[#2563EB] text-white font-bold'
+                            : 'text-slate-600 hover:text-[#0A192F]'
                         }`}
                       >
                         Semua ({currentVideoData.clips.length})
@@ -592,8 +699,8 @@ export default function App() {
                         onClick={() => setFilterCategory('high-score')}
                         className={`px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                           filterCategory === 'high-score'
-                            ? 'bg-emerald-500 text-gray-950 font-bold'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-[#2563EB] text-white font-bold'
+                            : 'text-slate-600 hover:text-[#0A192F]'
                         }`}
                       >
                         <Flame className="w-3 h-3" /> Top
@@ -618,7 +725,7 @@ export default function App() {
                   </div>
                 </aside>
 
-                <div className="lg:col-span-8 bg-gray-950 border border-gray-800 rounded-2xl p-4 h-[560px] flex flex-col justify-center items-center">
+                <div className="lg:col-span-8 bg-[#E6ECF5] shadow-[8px_8px_16px_#c5d0e0,-8px_-8px_16px_#ffffff] rounded-3xl p-4 h-[560px] flex flex-col justify-center items-center">
                   <VideoPlayerVertical
                     clip={selectedClip}
                     videoId={currentVideoData.videoId}
@@ -689,8 +796,8 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-gray-950 border border-emerald-500/40 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+        <div className="fixed bottom-6 right-6 z-50 bg-[#0A192F] text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 border border-[#2563EB]/40">
+          <CheckCircle2 className="w-5 h-5 text-[#3B82F6] shrink-0" />
           <p className="text-xs sm:text-sm font-semibold">{toastMessage}</p>
         </div>
       )}

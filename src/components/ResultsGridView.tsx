@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { VideoData, ClipItem } from '../types';
 import { CLIP_THUMBNAILS, SAMPLE_VIDEO_STREAM } from '../data/sampleData';
+import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
 
 interface ResultsGridViewProps {
   videoData: VideoData;
@@ -267,15 +268,34 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
             </div>
 
             <div className="relative w-full aspect-[9/16] max-h-[520px] bg-black rounded-xl overflow-hidden flex items-center justify-center">
-              <video
-                src={getClipVideoUrl(previewClip)}
-                poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
-                playsInline
-                autoPlay
-                controls
-                muted={isMuted}
-                className="w-full h-full object-cover"
-              />
+              {(() => {
+                const directUrl = previewClip.mp4Url || previewClip.videoSrc || '';
+                const hasDirect = isDirectPlayableMediaUrl(directUrl);
+                const ytId = !hasDirect
+                  ? extractYouTubeVideoId(previewClip.youtubeVideoId || videoData.videoId || previewClip.thumbnailUrl || '')
+                  : null;
+                if (ytId) {
+                  return (
+                    <iframe
+                      src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(previewClip.startTime))}&end=${Math.max(Math.floor(previewClip.startTime) + 1, Math.ceil(previewClip.endTime))}&autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`}
+                      title={previewClip.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      className="w-full h-full border-0 scale-[1.85]"
+                    />
+                  );
+                }
+                return (
+                  <video
+                    src={getClipVideoUrl(previewClip)}
+                    poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
+                    playsInline
+                    autoPlay
+                    controls
+                    muted={isMuted}
+                    className="w-full h-full object-cover"
+                  />
+                );
+              })()}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">

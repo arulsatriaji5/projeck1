@@ -4,7 +4,7 @@ export type CaptionStyleType = 'hormozi' | 'neon' | 'karaoke' | 'minimal' | 'cyb
 
 export interface CaptionItem {
   id: string;
-  start: number; // in seconds relative to clip start
+  start: number;
   end: number;
   text: string;
   highlight?: string;
@@ -25,14 +25,42 @@ export interface TranscriptSegment {
   words: TranscriptWord[];
 }
 
+export interface CornerBadgeConfig {
+  enabled: boolean;
+  text: string; // mis. "KODE: AJAIBKLIP"
+  position: 'top-left' | 'top-right';
+  accentColor: string; // mis. "#DC2626" untuk garis siku merah
+  hasLeftBracket: boolean;
+}
+
+export interface EditorialCardConfig {
+  channelBadge: string; // mis. "@Insight_Cuan"
+  badgeBgColor: string; // mis. "#991B1B" (merah tua)
+  cardBgColor: string; // mis. "#FFFFFF"
+  textColor: string; // mis. "#0A192F" / "#111827"
+  highlightColor: string; // mis. "#DC2626"
+}
+
+export interface ReferenceStyleRecipe {
+  cornerBadge: CornerBadgeConfig;
+  hasEditorialCard: boolean;
+  editorialCard?: EditorialCardConfig;
+  subtitleMode: 'single-word' | 'multi-word';
+  subtitleColor: '#FFFFFF'; // selalu putih solid 100%
+  subtitleStrokeColor: string;
+  hasSfx: boolean; // true HANYA jika audio referensi memakai whoosh/pop/riser
+  hasZoomTransitions: boolean; // true HANYA jika video referensi memakai zoom/punch-in
+  detectedSfxNotes?: string;
+}
+
 export interface ClipItem {
   id: string;
   title: string;
   hook: string;
-  startTime: number; // in seconds from full video
+  startTime: number;
   endTime: number;
   duration: string;
-  viralScore: number; // 0 - 100
+  viralScore: number;
   scoreReason: string;
   aspectRatio: AspectRatioType;
   category: string;
@@ -42,6 +70,14 @@ export interface ClipItem {
   videoSrc?: string;
   mp4Url?: string;
   thumbnailUrl?: string;
+  youtubeVideoId?: string;
+  sourceMode?: 'local' | 'youtube';
+  // Replikasi Gaya Referensi & Audio Kondisional
+  styleRecipe?: ReferenceStyleRecipe;
+  editorialHeadline?: string;
+  editorialHighlightWord?: string;
+  applySfx?: boolean;
+  applyZoomTransitions?: boolean;
 }
 
 export interface VideoData {
@@ -79,6 +115,7 @@ export interface ReferenceItem {
   category: string;
   notes: string;
   createdAt: string;
+  styleRecipe?: ReferenceStyleRecipe;
 }
 
 export interface RecipeStyleConfig {

@@ -2100,6 +2100,76 @@
       border-width: 0 2.5px 2.5px 0;
     }
 
+    .clipa-corner-bracket-badge {
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+      background: rgba(10, 15, 28, 0.72);
+      color: #FFFFFF;
+      font-family: 'Montserrat', 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 0.28em 0.55em 0.28em 0.62em;
+      border-radius: 3px;
+      border-left: 3px solid var(--cb-accent, #DC2626);
+      box-shadow: 0 3px 10px rgba(2, 6, 23, 0.45);
+      line-height: 1.15;
+    }
+
+    .clipa-corner-bracket-badge::before,
+    .clipa-corner-bracket-badge::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      width: 6px;
+      height: 2.5px;
+      background: var(--cb-accent, #DC2626);
+      pointer-events: none;
+    }
+
+    .clipa-corner-bracket-badge::before { top: 0; }
+    .clipa-corner-bracket-badge::after { bottom: 0; }
+
+    .rt-tpl-editorial-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: 100%;
+    }
+
+    .rt-tpl-editorial-pill {
+      display: inline-block;
+      background: #991B1B;
+      color: #FFFFFF;
+      font-size: 0.54em;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      padding: 0.2em 0.7em;
+      border-radius: 999px;
+      line-height: 1.15;
+      margin-left: 0.65em;
+      margin-bottom: -0.45em;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 3px 8px rgba(153, 27, 27, 0.42);
+    }
+
+    .rt-tpl-editorial-card {
+      background: #FFFFFF;
+      color: #0F172A;
+      padding: 0.72em 0.9em 0.58em;
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .rt-tpl-editorial-hl {
+      color: #DC2626;
+      font-weight: 900;
+    }
+
     /* Unified 5-Tab Rich Typography & Motion Studio */
     .text-studio-wrap {
       display: flex;
@@ -6532,6 +6602,21 @@
                           </div>
                         </div>
                       </div>
+
+                      <div class="col">
+                        <div class="card bg-white border rounded-3 p-1 h-100 auto-hook-tpl-card" data-hook-tpl="editorial_news_card" onclick="selectAutoHookTemplate('editorial_news_card')">
+                          <div class="auto-hook-mini-stage">
+                            <div class="d-flex flex-column align-items-start" style="max-width:92%;">
+                              <span style="background:#991B1B;color:#FFF;font-size:0.4rem;font-weight:800;padding:1px 5px;border-radius:999px;margin-left:5px;margin-bottom:-4px;position:relative;z-index:2;">@Insight</span>
+                              <span style="background:#FFF;color:#0F172A;font-size:0.46rem;font-weight:900;padding:5px 7px 4px;border-radius:6px;line-height:1.15;">FAKTA <span style="color:#DC2626;">VIRAL</span></span>
+                            </div>
+                          </div>
+                          <div class="d-flex justify-content-between align-items-center mt-1 px-1">
+                            <span class="fw-bold text-navy text-truncate" style="font-size: 0.64rem;">Editorial Card</span>
+                            <span class="badge bg-primary text-white hook-tpl-selected-badge d-none" style="font-size: 0.55rem;">Dipilih</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -7822,7 +7907,7 @@
 
                     <!-- Optional Reference Corner Badge / Watermark -->
                     <div id="editorCornerBadgeLayer" class="position-absolute top-0 start-0 m-2 d-none" style="pointer-events: none; z-index: 9;">
-                      <span id="editorCornerBadgeText" class="badge bg-dark bg-opacity-75 text-white border border-light border-opacity-25 px-2 py-1" style="font-size: 0.62rem; letter-spacing: 0.04em;"></span>
+                      <span id="editorCornerBadgeText" class="clipa-corner-bracket-badge" style="font-size: 0.62rem;"></span>
                     </div>
 
                     <!-- Dynamic Real-Time Subtitle Overlay (Freely Draggable 5-95% X/Y) -->
@@ -8374,6 +8459,7 @@
                         <div class="d-flex flex-wrap gap-1 mb-2">
                           <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('whoosh')">+ Whoosh</button>
                           <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('pop')">+ Pop</button>
+                          <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('cinematic-hit')">+ Hit</button>
                           <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('ding')">+ Ding</button>
                           <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('swoosh')">+ Swoosh</button>
                           <button type="button" class="btn btn-sm btn-capcut-ghost px-2 py-1" style="font-size: 0.68rem;" onclick="insertAndPlayEditorSfx('bass_drop')">+ Bass Drop</button>
@@ -8423,6 +8509,7 @@
                             <select id="propSfxTypeSelect" class="form-select form-select-sm" onchange="updateSelectedAudioProperties(); pushEditorHistorySnapshot();">
                               <option value="whoosh">Whoosh</option>
                               <option value="pop">Pop</option>
+                              <option value="cinematic-hit">Cinematic Hit</option>
                               <option value="ding">Ding</option>
                               <option value="swoosh">Swoosh</option>
                               <option value="bass_drop">Bass Drop</option>
@@ -9816,16 +9903,30 @@
               <label for="refNameInput" class="form-label small fw-bold text-navy">Nama Gaya Referensi</label>
               <input type="text" id="refNameInput" class="form-control" placeholder="Contoh: Gaya Hormozi Podcast Cepat" />
             </div>
-            <div class="mb-3">
+            <div class="mb-3" style="max-width: 100%; overflow: hidden;">
               <label for="refVideoInput" class="form-label small fw-bold text-navy">Pilih File Video Referensi (.MP4, 5–60 detik)</label>
-              <input type="file" id="refVideoInput" class="form-control" accept="video/mp4,video/webm,.mp4,.webm" />
-              <div class="form-text small text-secondary">
-                AI mengambil 3 cuplikan gambar dari video untuk meniru gaya teks, warna, dan efek otomatis.
+              <div class="neu-well rounded-3 p-2 p-sm-3 d-flex align-items-center gap-2 w-100" style="max-width: 100%; overflow: hidden;">
+                <input type="file" id="refVideoInput" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" class="d-none" />
+                <label for="refVideoInput" class="btn btn-sm neu-btn-secondary fw-bold text-navy rounded-3 px-3 py-2 flex-shrink-0 mb-0" style="cursor: pointer;">
+                  <i class="bi bi-folder2-open me-1 text-primary"></i>Pilih File
+                </label>
+                <span id="refVideoSelectedLabel" class="small text-secondary flex-grow-1 text-truncate" style="min-width: 0;">Belum ada file dipilih (.MP4 / .WEBM)</span>
+              </div>
+              <div class="form-text small text-secondary mt-2">
+                AI menganalisis 4 frame visual + trek audio untuk meniru teks, kartu, corner badge, zoom, dan SFX.
               </div>
             </div>
             <div id="refExtractProgress" class="d-none neu-well rounded-3 p-3 small fw-semibold text-navy">
-              <span class="spinner-border spinner-border-sm text-primary me-2"></span>
-              <span id="refExtractStatusText">Menyiapkan 3 cuplikan video...</span>
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="d-inline-flex align-items-center gap-2 text-truncate" style="min-width: 0;">
+                  <span class="spinner-border spinner-border-sm text-primary flex-shrink-0"></span>
+                  <span id="refExtractStatusText" class="text-truncate">Menyiapkan analisis referensi...</span>
+                </span>
+                <span id="refExtractPct" class="font-mono-tabular fw-bold text-primary flex-shrink-0">0%</span>
+              </div>
+              <div class="progress rounded-pill" style="height: 8px; background: rgba(163, 177, 198, 0.32);">
+                <div id="refExtractProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary rounded-pill" role="progressbar" style="width: 0%; transition: width 0.25s ease;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
             </div>
           </div>
           <div class="modal-footer border-0 px-4 pb-4 pt-0">
@@ -9861,6 +9962,7 @@
                 <label for="editRecipeHookStyle" class="form-label small fw-bold text-navy mb-1">Gaya Kotak Hook</label>
                 <select id="editRecipeHookStyle" class="form-select form-select-sm">
                   <option value="white_box">Kotak Putih Minimalis</option>
+                  <option value="editorial_news_card">Editorial News Card</option>
                   <option value="dark_pill">Kapsul Gelap</option>
                   <option value="none">Tanpa Hook</option>
                 </select>
@@ -9874,7 +9976,30 @@
               </div>
               <div class="col-3">
                 <label for="editRecipeHookDur" class="form-label small fw-bold text-navy mb-1">Durasi (s)</label>
-                <input type="number" id="editRecipeHookDur" step="0.5" min="1" max="10" value="3.0" class="form-control form-control-sm font-mono-tabular" />
+                <input type="number" id="editRecipeHookDur" step="0.5" min="1" max="60" value="3.0" class="form-control form-control-sm font-mono-tabular" />
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="editRecipeHookSubLabel" class="form-label small fw-bold text-navy mb-1">Tag Channel Kartu Hook</label>
+                <input type="text" id="editRecipeHookSubLabel" class="form-control form-control-sm" placeholder="Contoh: @Insight_Cuan" />
+              </div>
+              <div class="col-6">
+                <label for="editRecipeCornerText" class="form-label small fw-bold text-navy mb-1">Corner Badge (Pojok)</label>
+                <input type="text" id="editRecipeCornerText" class="form-control form-control-sm" placeholder="Contoh: PODCAST CLIP" />
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="editRecipeCornerPos" class="form-label small fw-bold text-navy mb-1">Posisi Badge Pojok</label>
+                <select id="editRecipeCornerPos" class="form-select form-select-sm">
+                  <option value="top-left">Kiri Atas</option>
+                  <option value="top-right">Kanan Atas</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="editRecipeCornerColor" class="form-label small fw-bold text-navy mb-1">Warna Braket Pojok</label>
+                <input type="color" id="editRecipeCornerColor" value="#DC2626" class="form-control form-control-color w-100 border-0" />
               </div>
             </div>
             <div class="row g-2 mb-2">
@@ -9932,6 +10057,25 @@
                   <option value="frequent">B-Roll Sering</option>
                   <option value="moderate">B-Roll Sedang</option>
                   <option value="none">Tanpa B-Roll</option>
+                </select>
+              </div>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <label for="editRecipeSfx" class="form-label small fw-bold text-navy mb-1">Efek Suara (SFX)</label>
+                <select id="editRecipeSfx" class="form-select form-select-sm">
+                  <option value="none">Tanpa SFX (Polos)</option>
+                  <option value="whoosh">Whoosh</option>
+                  <option value="pop">Pop</option>
+                  <option value="cinematic-hit">Cinematic Hit</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label for="editRecipeSfxTrigger" class="form-label small fw-bold text-navy mb-1">Momen Pemicu SFX</label>
+                <select id="editRecipeSfxTrigger" class="form-select form-select-sm">
+                  <option value="none">Tidak Ada</option>
+                  <option value="hook-and-transitions">Hook &amp; Transisi</option>
+                  <option value="every-cut">Setiap Potongan</option>
                 </select>
               </div>
             </div>
@@ -10603,6 +10747,31 @@
         accentType: "patrick_stella",
         hasSubLabel: true,
         defaultSubLabel: "CREATOR"
+      },
+      {
+        id: "editorial_news_card",
+        label: "Editorial Card",
+        cat: "kartu",
+        fontFamily: "'Montserrat', sans-serif",
+        fontSize: 17,
+        opacity: 100,
+        color: "#0F172A",
+        highlightColor: "#DC2626",
+        badgeColor: "#991B1B",
+        strokeColor: "#000000",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "#FFFFFF",
+        bgRadius: 10,
+        bgPadding: 11,
+        textEffect: "none",
+        animation: "none",
+        emphasisMode: "color_highlight",
+        uppercase: true,
+        accentType: "editorial_news_card",
+        hasSubLabel: true,
+        defaultSubLabel: "@Insight_Cuan"
       }
     ];
 
@@ -11175,8 +11344,66 @@
         curveDeg: curveDeg,
         subLabel: subLbl,
         hasSubLabel: Boolean(tpl && tpl.hasSubLabel),
+        badgeColor: String(obj.badgeColor || (tpl && tpl.badgeColor) || "#991B1B").trim(),
         highlightWord: String(obj.highlightWord || obj.highlight || "").trim()
       };
+    }
+
+    function pickEditorialHighlightWordIndices(words, highlightPhrase) {
+      const idxSet = {};
+      if (!Array.isArray(words) || words.length === 0) return idxSet;
+      const normalizeWord = function (w) {
+        return String(w || "").toLowerCase().replace(/[^a-z0-9\u00c0-\u024f]/gi, "");
+      };
+      const phrase = String(highlightPhrase || "").trim();
+      if (phrase) {
+        const hlTokens = phrase.split(/\s+/).map(normalizeWord).filter(Boolean);
+        if (hlTokens.length > 0) {
+          for (let i = 0; i <= words.length - hlTokens.length; i++) {
+            let allMatch = true;
+            for (let k = 0; k < hlTokens.length; k++) {
+              if (normalizeWord(words[i + k]) !== hlTokens[k]) {
+                allMatch = false;
+                break;
+              }
+            }
+            if (allMatch) {
+              for (let k = 0; k < hlTokens.length; k++) idxSet[i + k] = true;
+              return idxSet;
+            }
+          }
+          words.forEach(function (w, idx) {
+            if (hlTokens.indexOf(normalizeWord(w)) !== -1) idxSet[idx] = true;
+          });
+          if (Object.keys(idxSet).length > 0) return idxSet;
+        }
+      }
+      const tailCount = words.length >= 4 ? 2 : 1;
+      for (let i = Math.max(0, words.length - tailCount); i < words.length; i++) {
+        idxSet[i] = true;
+      }
+      return idxSet;
+    }
+
+    function autoEditorialHighlightPhrase(text) {
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return "";
+      if (words.length <= 2) return words[words.length - 1];
+      return words.slice(-2).join(" ");
+    }
+
+    function getClipCornerBadge(clipOrRecipe) {
+      if (!clipOrRecipe) return null;
+      const cb = clipOrRecipe.cornerBadge && typeof clipOrRecipe.cornerBadge === "object"
+        ? clipOrRecipe.cornerBadge
+        : null;
+      const text = String((cb && cb.text) || clipOrRecipe.cornerBadgeText || "").trim();
+      if ((cb && cb.enabled === false) || !text) return null;
+      const accent = /^#[0-9A-Fa-f]{6}$/.test(String((cb && cb.accentColor) || ""))
+        ? cb.accentColor
+        : "#DC2626";
+      const pos = (cb && cb.position === "top-right") ? "top-right" : "top-left";
+      return { enabled: true, text: text, accentColor: accent, position: pos };
     }
 
     function computeTextMotionState(animMode, relElapsed, totalDur) {
@@ -11189,38 +11416,38 @@
       let slideYDom = 0;
 
       if (animMode === "bounce_pop") {
-        const t = Math.min(1, e / 0.32);
+        const t = Math.min(1, e / 0.24);
         const c1 = 1.70158;
         const c3 = c1 + 1;
         const u = t - 1;
         const backOut = 1 + c3 * u * u * u + c1 * u * u;
-        scale = t < 1 ? (0.55 + 0.45 * backOut) : 1.0;
-        alpha = Math.min(1, e / 0.08);
+        scale = t < 1 ? (0.76 + 0.24 * backOut) : 1.0;
+        alpha = 1.0;
       } else if (animMode === "pop" || animMode === "single_yellow_pop") {
-        const t = Math.min(1, e / 0.16);
+        const t = Math.min(1, e / 0.14);
         const ease = 1 - Math.pow(1 - t, 3);
-        scale = 0.82 + 0.18 * ease;
-        alpha = Math.min(1, e / 0.08);
+        scale = 0.88 + 0.12 * ease;
+        alpha = 1.0;
       } else if (animMode === "zoom_out_pop") {
-        const t = Math.min(1, e / 0.24);
+        const t = Math.min(1, e / 0.20);
         const ease = 1 - Math.pow(1 - t, 3);
-        scale = 1.36 - 0.36 * ease;
-        alpha = Math.min(1, e / 0.10);
+        scale = 1.24 - 0.24 * ease;
+        alpha = 1.0;
       } else if (animMode === "zoom_in") {
-        const t = Math.min(1, e / 0.34);
+        const t = Math.min(1, e / 0.28);
         const ease = 1 - Math.pow(1 - t, 2);
-        scale = 0.78 + 0.22 * ease + 0.05 * durProg;
-        alpha = Math.min(1, e / 0.14);
+        scale = 0.86 + 0.14 * ease + 0.04 * durProg;
+        alpha = 1.0;
       } else if (animMode === "slide") {
-        const t = Math.min(1, e / 0.22);
+        const t = Math.min(1, e / 0.20);
         const ease = 1 - Math.pow(1 - t, 3);
-        alpha = Math.max(0.15, Math.min(1, e / 0.16));
-        slideYCanvas = (1 - ease) * 32;
-        slideYDom = (1 - ease) * 14;
+        alpha = Math.max(0.85, Math.min(1, 0.85 + 0.15 * ease));
+        slideYCanvas = (1 - ease) * 28;
+        slideYDom = (1 - ease) * 12;
       } else if (animMode === "fade") {
-        alpha = Math.max(0.12, Math.min(1, e / 0.24));
+        alpha = Math.max(0.15, Math.min(1, e / 0.22));
       } else if (KINETIC_SUBTITLE_ANIM_IDS.indexOf(animMode) !== -1) {
-        alpha = Math.min(1, e / 0.08);
+        alpha = 1.0;
       }
 
       return {
@@ -11494,6 +11721,41 @@
           gain.connect(destNode);
           src.start(startAt);
           src.stop(startAt + dur + 0.02);
+        } else if (sfxType === "cinematic-hit" || sfxType === "cinematic_hit") {
+          const subOsc = audioCtx.createOscillator();
+          const subGain = audioCtx.createGain();
+          subOsc.type = "sine";
+          subOsc.frequency.setValueAtTime(118, startAt);
+          subOsc.frequency.exponentialRampToValueAtTime(36, startAt + 0.42);
+          subGain.gain.setValueAtTime(0.001, startAt);
+          subGain.gain.linearRampToValueAtTime(0.46 * vol, startAt + 0.015);
+          subGain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.48);
+          subOsc.connect(subGain);
+          subGain.connect(destNode);
+          subOsc.start(startAt);
+          subOsc.stop(startAt + 0.50);
+
+          const dur = 0.28;
+          const sampleCount = Math.floor(audioCtx.sampleRate * dur);
+          const noiseBuf = audioCtx.createBuffer(1, sampleCount, audioCtx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.25));
+          }
+          const nSrc = audioCtx.createBufferSource();
+          nSrc.buffer = noiseBuf;
+          const nFilter = audioCtx.createBiquadFilter();
+          nFilter.type = "lowpass";
+          nFilter.frequency.setValueAtTime(1900, startAt);
+          nFilter.frequency.exponentialRampToValueAtTime(220, startAt + dur);
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.28 * vol, startAt);
+          nGain.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
+          nSrc.connect(nFilter);
+          nFilter.connect(nGain);
+          nGain.connect(destNode);
+          nSrc.start(startAt);
+          nSrc.stop(startAt + dur + 0.02);
         }
       } catch (e) {}
     }
@@ -12886,6 +13148,27 @@
         return '<span class="rt-tpl-quote-icon">“</span><span>' + buildRichTextAnimatedInnerHtml(displayStr, style, activeWordIdx, motion) + '</span>';
       }
 
+      if (style.accentType === "editorial_news_card") {
+        const sub = String(style.subLabel || "").trim();
+        const boxBg = style.bgColor && style.bgColor !== "transparent" ? style.bgColor : "#FFFFFF";
+        const badgeBg = /^#[0-9A-Fa-f]{6}$/.test(style.badgeColor || "") ? style.badgeColor : "#991B1B";
+        const hlCol = (style.highlightColor && style.highlightColor !== "none") ? style.highlightColor : "#DC2626";
+        const edWords = displayStr.split(/\s+/).filter(Boolean);
+        const hlSet = pickEditorialHighlightWordIndices(edWords, style.highlightWord);
+        const bodyHtml = edWords.map(function (w, idx) {
+          if (hlSet[idx]) {
+            return '<span class="rt-tpl-editorial-hl" style="color:' + escapeHtml(hlCol) + ';">' + escapeHtml(w) + '</span>';
+          }
+          return '<span style="color:' + escapeHtml(style.color || "#0F172A") + ';">' + escapeHtml(w) + '</span>';
+        }).join(" ");
+        return '<div class="rt-tpl-editorial-wrap" style="text-align:' + escapeHtml(style.textAlign || "center") + ';">' +
+          (sub ? '<span class="rt-tpl-editorial-pill" style="background:' + escapeHtml(badgeBg) + ';">' + escapeHtml(sub) + '</span>' : '') +
+          '<div class="rt-tpl-editorial-card" style="background:' + escapeHtml(boxBg) + ';border-radius:' + style.bgRadius + 'px;">' +
+            bodyHtml +
+          '</div>' +
+        '</div>';
+      }
+
       if (style.accentType === "red_tag_quote") {
         const sub = escapeHtml(style.subLabel || "Judul");
         const boxBg = style.bgColor && style.bgColor !== "transparent" ? style.bgColor : "#FFFFFF";
@@ -13146,6 +13429,7 @@
         style.accentType === "live_stream" ||
         style.accentType === "red_tag_quote" ||
         style.accentType === "red_tag_box" ||
+        style.accentType === "editorial_news_card" ||
         style.accentType === "have_a_question"
       );
 
@@ -13329,6 +13613,19 @@
         label.textContent = "Belum ada file dipilih (Maks. 500 MB)";
       }
     });
+
+    (function bindRefVideoInputLabel() {
+      const refInp = document.getElementById("refVideoInput");
+      if (!refInp) return;
+      refInp.addEventListener("change", function (e) {
+        const f = e.target.files && e.target.files[0];
+        const lbl = document.getElementById("refVideoSelectedLabel");
+        if (!lbl) return;
+        lbl.textContent = f
+          ? (f.name + " (" + (f.size / (1024 * 1024)).toFixed(1) + " MB)")
+          : "Belum ada file dipilih (.MP4 / .WEBM)";
+      });
+    })();
 
     document.getElementById("youtubeLinkInput").addEventListener("input", function () {
       if (this.value.trim()) {
@@ -13854,7 +14151,8 @@
       "simple_caption",
       "nook",
       "exclusive",
-      "slow_rainy_day"
+      "slow_rainy_day",
+      "editorial_news_card"
     ];
 
     const AUTO_HOOK_TEMPLATE_LABELS = {
@@ -13864,7 +14162,8 @@
       simple_caption: "Simple Caption",
       nook: "NOOK",
       exclusive: "EXCLUSIVE",
-      slow_rainy_day: "SLOW RAINY DAY"
+      slow_rainy_day: "SLOW RAINY DAY",
+      editorial_news_card: "Editorial Card"
     };
 
     function selectAutoHookTemplate(tplId) {
@@ -13919,6 +14218,65 @@
 
     function extractYoutubeVideoId(url) {
       return extractYouTubeId(url);
+    }
+
+    async function resolveYouTubeTranscriptSmart(rawUrl) {
+      const videoId = extractYouTubeId(rawUrl);
+      if (!videoId) {
+        throw new Error("Link YouTube tidak valid. Gunakan tautan youtube.com/watch?v=..., youtu.be/..., shorts/..., atau live/...");
+      }
+      const cleanUrl = "https://www.youtube.com/watch?v=" + videoId;
+
+      try {
+        const tier1Res = await fetch("/api/youtube-transcript?url=" + encodeURIComponent(cleanUrl));
+        const tier1Data = await tier1Res.json().catch(function () { return null; });
+        if (tier1Res.ok && tier1Data && tier1Data.ok === true && Array.isArray(tier1Data.segments) && tier1Data.segments.length > 0) {
+          return {
+            ok: true,
+            source: "captions",
+            videoId: String(tier1Data.videoId || videoId),
+            cleanUrl: String(tier1Data.cleanUrl || cleanUrl),
+            title: String(tier1Data.title || ("YouTube (" + videoId + ")")),
+            durationSeconds: Number(tier1Data.durationSeconds || 0),
+            segments: tier1Data.segments
+          };
+        }
+        if (tier1Res.status === 400 && tier1Data && tier1Data.error) {
+          throw new Error(String(tier1Data.error));
+        }
+      } catch (tier1Err) {
+        if (tier1Err && /Link YouTube tidak valid/i.test(String(tier1Err.message || ""))) {
+          throw tier1Err;
+        }
+      }
+
+      const tier2Res = await fetch("/api/youtube-transcript", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: cleanUrl, useGeminiFallback: true })
+      });
+      const tier2Data = await tier2Res.json().catch(function () { return null; });
+      if (!tier2Res.ok || !tier2Data || !tier2Data.ok) {
+        const code = String((tier2Data && tier2Data.code) || "");
+        const msg = String((tier2Data && tier2Data.error) || "");
+        if (code === "NO_API_KEY" || tier2Res.status === 401 || tier2Res.status === 403 || /API Key|GEMINI_API_KEY/i.test(msg)) {
+          throw new Error("API Key Gemini belum diisi di Settings > Secrets.");
+        }
+        if (code === "QUOTA_EXCEEDED" || tier2Res.status === 429 || /429|RESOURCE_EXHAUSTED|quota|habis/i.test(msg)) {
+          throw new Error("Kuota API Gemini habis, coba lagi nanti.");
+        }
+        throw new Error(msg || "Gagal membaca video YouTube. Pastikan tautan valid dan video bersifat publik.");
+      }
+
+      return {
+        ok: true,
+        source: "gemini_uri",
+        videoId: String(tier2Data.videoId || videoId),
+        cleanUrl: String(tier2Data.cleanUrl || cleanUrl),
+        title: String(tier2Data.title || ("YouTube (" + videoId + ")")),
+        durationSeconds: Number(tier2Data.durationSeconds || 0),
+        segments: Array.isArray(tier2Data.segments) ? tier2Data.segments : []
+      };
     }
 
     function showInputError(message) {
@@ -14656,7 +15014,19 @@
           newProject.sourceDuration = knownSourceDuration;
         } else {
           newProject.sourceDuration = endSec;
-          newProject.progress = Math.max(newProject.progress, 28);
+          newProject.progress = Math.max(newProject.progress, 24);
+          newProject.stageLabel = "Mengambil transkrip & audio YouTube...";
+          updateProjectCardProgressUI(newProject);
+
+          const ytResolved = await resolveYouTubeTranscriptSmart(newProject.videoUrl);
+          if (ytResolved.title) newProject.title = ytResolved.title;
+          if (ytResolved.videoId) newProject.videoId = ytResolved.videoId;
+          if (ytResolved.cleanUrl) newProject.videoUrl = ytResolved.cleanUrl;
+          const resolvedEndSec = ytResolved.durationSeconds > 0 ? ytResolved.durationSeconds : endSec;
+          if (resolvedEndSec > 0) newProject.sourceDuration = resolvedEndSec;
+
+          newProject.progress = Math.max(newProject.progress, 36);
+          newProject.stageLabel = "Menyusun & mengekstrak klip viral...";
           updateProjectCardProgressUI(newProject);
 
           requestPayload = {
@@ -14664,12 +15034,14 @@
             videoUrl: newProject.videoUrl,
             videoId: newProject.videoId,
             videoTitle: newProject.title,
+            videoDuration: resolvedEndSec > 0 ? resolvedEndSec : undefined,
             authorName: newProject.author,
+            transcriptSegments: ytResolved.segments,
             ratio: "9:16",
             style: selectedStyle,
             recipe: newProject.recipe || null,
             sourceStartSeconds: 0,
-            sourceEndSeconds: endSec,
+            sourceEndSeconds: resolvedEndSec,
             targetDuration: targetDuration,
             minSeconds: minSeconds,
             maxSeconds: maxSeconds,
@@ -17784,17 +18156,19 @@
       const padCanvas = Math.round(style.bgPadding * (isHook ? 2.0 : 2.85) * itemScalePct);
       const isLiveStream = style.accentType === "live_stream";
       const isHaveQuestion = style.accentType === "have_a_question";
+      const isEditorialCard = style.accentType === "editorial_news_card";
       const isCompositeSelfBox = (
         isLiveStream ||
         style.accentType === "red_tag_quote" ||
         style.accentType === "red_tag_box" ||
+        isEditorialCard ||
         isHaveQuestion
       );
       const hasBgBox = Boolean(style.bgGradient || (style.bgColor && style.bgColor !== "transparent"));
       const accentBarExtra = (style.accentType === "ryan_young" || style.accentType === "modern_titles")
         ? 20
         : (style.accentType === "modern_bars" ? 34 : 0);
-      const boxPadXTotal = (hasBgBox || style.accentType === "red_tag_quote" || style.accentType === "red_tag_box")
+      const boxPadXTotal = (hasBgBox || style.accentType === "red_tag_quote" || style.accentType === "red_tag_box" || isEditorialCard)
         ? Math.max(36, padCanvas * 2 + 24 + accentBarExtra)
         : (28 + accentBarExtra);
       const halfBoxPx = (widestLinePx + boxPadXTotal) / 2;
@@ -17831,14 +18205,14 @@
 
       const startY = -((lines.length - 1) * lineHeight) / 2;
       const padX = Math.max(22, padCanvas + 14);
-      const padY = Math.max(12, Math.round(padCanvas * 0.65) + 8);
-      const boxW = Math.min(canvas.width * (isHook ? 0.82 : 0.92), Math.max(widestLinePx + padX * 2 + accentBarExtra, 180));
+      const padY = Math.max(12, Math.round(padCanvas * 0.65) + 8) + (isEditorialCard ? 8 : 0);
+      const boxW = Math.min(canvas.width * (isHook ? 0.84 : 0.92), Math.max(widestLinePx + padX * 2 + accentBarExtra, 180));
       const boxH = totalHeight + padY * 2 + (style.accentType === "quote_card" ? Math.round(fontPx * 0.72) : 0);
       const radCanvas = Math.min(boxH / 2, Math.round(style.bgRadius * 2.6));
-      const textOffsetY = style.accentType === "quote_card" ? Math.round(fontPx * 0.34) : 0;
+      const textOffsetY = style.accentType === "quote_card" ? Math.round(fontPx * 0.34) : (isEditorialCard ? 6 : 0);
 
       // Backdrop & Template Chrome Drawing
-      if (!isLiveStream && !isHaveQuestion && (hasBgBox || style.accentType === "red_tag_quote" || style.accentType === "red_tag_box")) {
+      if (!isLiveStream && !isHaveQuestion && (hasBgBox || style.accentType === "red_tag_quote" || style.accentType === "red_tag_box" || isEditorialCard)) {
         ctx.save();
         if (style.accentType === "exclusive" || style.accentType === "exclusive_gold") {
           const exGrad = ctx.createLinearGradient(-boxW / 2, 0, boxW / 2, 0);
@@ -17913,6 +18287,22 @@
         ctx.fillStyle = "#0F172A";
         ctx.textAlign = "center";
         ctx.fillText("“", 0, -boxH / 2 + Math.round(fontPx * 0.62));
+        ctx.restore();
+      } else if (isEditorialCard && style.subLabel) {
+        const subTxt = style.subLabel;
+        ctx.save();
+        ctx.font = "800 " + subFontPx + "px " + style.fontFamily;
+        const bw = ctx.measureText(subTxt).width + 38;
+        const bh = subFontPx + 18;
+        ctx.fillStyle = /^#[0-9A-Fa-f]{6}$/.test(style.badgeColor || "") ? style.badgeColor : "#991B1B";
+        ctx.shadowColor = "rgba(153, 27, 27, 0.38)";
+        ctx.shadowBlur = 10;
+        drawCanvasRoundRect(ctx, -boxW / 2 + 22, -boxH / 2 - bh * 0.56, bw, bh, bh / 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.fillText(subTxt, -boxW / 2 + 22 + bw / 2, -boxH / 2 - bh * 0.06);
         ctx.restore();
       } else if (style.accentType === "red_tag_quote") {
         const subTxt = style.subLabel || "Judul";
@@ -18014,6 +18404,7 @@
       }
 
       const hasHl = !isHook && style.highlightColor && style.highlightColor !== "none";
+      const editorialHlSet = isEditorialCard ? pickEditorialHighlightWordIndices(words, style.highlightWord) : null;
       const isKinetic = !isHook && style.emphasisMode === "kinetic_scale";
       const strokeCanvasW = (!isHook && style.strokeWidth > 0) ? Math.round(style.strokeWidth * 4.2) : 0;
 
@@ -18178,7 +18569,11 @@
               ctx.shadowOffsetY = 5;
             }
 
-            if (isHaveQuestion) {
+            if (isEditorialCard) {
+              ctx.fillStyle = (editorialHlSet && editorialHlSet[curGlobalIdx])
+                ? (style.highlightColor && style.highlightColor !== "none" ? style.highlightColor : "#DC2626")
+                : (style.color || "#0F172A");
+            } else if (isHaveQuestion) {
               ctx.fillStyle = "#0F172A";
             } else if (isBluePillSub && isAccentWord) {
               ctx.fillStyle = "#FFFFFF";
@@ -23180,6 +23575,9 @@
         if (tpl.accentType === "patrick_stella") {
           return '<div class="d-flex flex-column align-items-center"><span class="kl-tpl-body" style="background:#FFF;color:#0A192F;font-size:0.56rem;font-weight:900;padding:1px 7px;border-radius:4px;">PATRICK</span><span class="kl-tpl-tag" style="background:#F97316;color:#FFF;font-size:0.44rem;font-weight:800;padding:1px 6px;border-radius:3px;margin-top:2px;">CREATOR</span></div>';
         }
+        if (tpl.accentType === "editorial_news_card") {
+          return '<div class="d-flex flex-column align-items-start"><span style="background:#991B1B;color:#FFF;font-size:0.42rem;font-weight:800;padding:1px 6px;border-radius:999px;margin-left:5px;margin-bottom:-4px;position:relative;z-index:2;">@Insight</span><span style="background:#FFF;color:#0F172A;font-size:0.52rem;font-weight:900;padding:4px 7px 3px;border-radius:5px;">FAKTA <span style="color:#DC2626;">VIRAL</span></span></div>';
+        }
         return '<span class="kl-tpl-default" style="color:#FFF;font-family:' + tpl.fontFamily + ';font-size:0.68rem;font-weight:800;">Default Teks</span>';
       }
 
@@ -27561,13 +27959,13 @@
           payload.fileName = transcribeLocalFile.name;
           transcribeLastSourceDuration = Math.max(5, Number(extracted.duration) || 30);
         } else {
-          const ytId = extractYoutubeVideoId(ytUrl);
-          if (!ytId) {
-            throw new Error("Link YouTube tidak valid. Pastikan link mengarah ke video YouTube.");
-          }
-          payload.youtubeUrl = ytUrl;
-          payload.videoId = ytId;
-          transcribeLastSourceDuration = 60;
+          const ytResolved = await resolveYouTubeTranscriptSmart(ytUrl);
+          payload.youtubeUrl = ytResolved.cleanUrl;
+          payload.videoId = ytResolved.videoId;
+          payload.fileName = ytResolved.title;
+          payload.transcriptSegments = ytResolved.segments;
+          if (ytResolved.title) transcribeLastSourceTitle = ytResolved.title;
+          transcribeLastSourceDuration = ytResolved.durationSeconds > 0 ? ytResolved.durationSeconds : 60;
         }
 
         setTranscribeLoadingStage(2, "Menyalin ucapan menjadi teks...");

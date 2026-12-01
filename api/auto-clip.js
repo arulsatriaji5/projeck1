@@ -2,12 +2,13 @@ import { GoogleGenAI } from "@google/genai";
 
 async function fetchYouTubeTimedTextHints(videoId) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
+  const timeout = setTimeout(() => controller.abort(), 4500);
   try {
     const watchRes = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=id`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ClipAStudio/1.0)",
-        "Accept-Language": "id,en;q=0.9",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
       },
       signal: controller.signal,
     });
@@ -42,14 +43,29 @@ async function fetchYouTubeTimedTextHints(videoId) {
       const startSec = Math.round((ev.tStartMs / 1000) * 100) / 100;
       const durSec = Math.max(0.4, Math.round(((Number(ev.dDurationMs) || 1800) / 1000) * 100) / 100);
       lines.push(`[${startSec.toFixed(2)}s-${(startSec + durSec).toFixed(2)}s] ${text}`);
-      if (lines.length >= 220) break;
+      if (lines.length >= 260) break;
     }
-    return lines.join("\n").slice(0, 9000);
+    return lines.join("\n").slice(0, 14000);
   } catch {
     return "";
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function formatSegmentsToHints(segments) {
+  if (!Array.isArray(segments) || segments.length === 0) return "";
+  return segments
+    .slice(0, 320)
+    .map((s) => {
+      const start = Math.max(0, Number(s?.start ?? s?.start_sec) || 0);
+      const end = Math.max(start + 0.2, Number(s?.end ?? s?.end_sec) || start + 2);
+      const text = String(s?.text || "").replace(/\s+/g, " ").trim();
+      return text ? `[${start.toFixed(2)}s-${end.toFixed(2)}s] ${text}` : "";
+    })
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 16000);
 }
 
 export default async function handler(req, res) {
@@ -68,8 +84,11 @@ export default async function handler(req, res) {
       videoUrl,
       sourceVideoUrl,
       videoId: clientVideoId,
+      videoTitle: clientVideoTitle,
       fileName,
       videoDuration,
+      sourceEndSeconds,
+      transcriptSegments,
       audioBase64,
       audioMimeType,
       frames,
@@ -78,6 +97,7 @@ export default async function handler(req, res) {
       styleNotes = "",
       referenceInstructions = "",
       momentPrompt = "",
+      customAiPrompt = "",
     } = body;
 
     const apiKey =
@@ -88,6 +108,7 @@ export default async function handler(req, res) {
     if (!apiKey) {
       return res.status(500).json({
         success: false,
+        code: "NO_API_KEY",
         error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
       });
     }
@@ -106,10 +127,18 @@ export default async function handler(req, res) {
       (Array.isArray(frames) && frames.length > 0) ||
       Boolean(fileName && !rawIncomingUrl);
 
-    let videoTitle = fileName ? String(fileName).replace(/\.[^/.]+$/, "") : "Video Klip";
-    let mp4StreamUrl = null;
-    let ytCaptionHints = "";
+    let videoTitle = fileName
+      ? String(fileName).replace(/\.[^/.]+$/, "")
+      : (typeof clientVideoTitle === "string" && clientVideoTitle.trim() ? clientVideoTitle.trim() : "Video Klip");
+    const mp4StreamUrl = null;
+    let ytCaptionHints = formatSegmentsToHints(transcriptSegments);
     let resolvedVideoId = null;
+
+    const clientDurationNum = Math.max(Number(videoDuration) || 0, Number(sourceEndSeconds) || 0);
+    const maxPreSegEnd = Array.isArray(transcriptSegments)
+      ? transcriptSegments.reduce((mx, s) => Math.max(mx, Number(s?.end ?? s?.end_sec) || 0), 0)
+      : 0;
+    const effectiveDurationNum = Math.max(clientDurationNum, maxPreSegEnd);
 
     const parts = [];
 
@@ -145,7 +174,9 @@ export default async function handler(req, res) {
         });
       }
     } else {
-      const match = rawIncomingUrl.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      const match = rawIncomingUrl.match(
+        /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
+      );
       resolvedVideoId = (typeof clientVideoId === "string" && /^[A-Za-z0-9_-]{11}$/.test(clientVideoId))
         ? clientVideoId
         : (match ? match[1] : null);
@@ -153,37 +184,45 @@ export default async function handler(req, res) {
       if (!resolvedVideoId) {
         return res.status(400).json({
           success: false,
-          error: "Tautan YouTube tidak valid atau kosong. Tempel link YouTube yang valid atau unggah file MP4 lokal.",
+          error: "Link YouTube tidak valid. Tempel link YouTube yang valid atau unggah file MP4 lokal.",
         });
       }
 
       const canonicalYoutubeUrl = `https://www.youtube.com/watch?v=${resolvedVideoId}`;
 
       try {
-        const [oembedRes, captionHints] = await Promise.all([
-          fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalYoutubeUrl)}&format=json`),
-          fetchYouTubeTimedTextHints(resolvedVideoId),
+        const [oembedRes, serverHints] = await Promise.all([
+          fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalYoutubeUrl)}&format=json`).catch(() => null),
+          ytCaptionHints ? Promise.resolve(ytCaptionHints) : fetchYouTubeTimedTextHints(resolvedVideoId),
         ]);
-        if (oembedRes.ok) {
-          const meta = await oembedRes.json();
-          if (meta?.title) videoTitle = meta.title;
+        if (oembedRes && oembedRes.ok) {
+          const meta = await oembedRes.json().catch(() => null);
+          if (meta?.title && (!clientVideoTitle || videoTitle === "Video Klip")) {
+            videoTitle = meta.title;
+          }
         }
-        ytCaptionHints = captionHints;
+        if (!ytCaptionHints && serverHints) {
+          ytCaptionHints = serverHints;
+        }
       } catch (_) {}
 
-      if (!ytCaptionHints) {
-        return res.status(400).json({
-          success: false,
-          error: "Transkrip otomatis YouTube tidak tersedia untuk video ini pada hosting statis. Silakan unduh/unggah file MP4 atau audio lokal agar dapat diproses dengan presisi 100%.",
-        });
-      }
+      // Jika transkrip belum tersedia atau sebagai jangkar multimodal, sertakan fileUri YouTube langsung untuk Gemini 2.5 Flash
+      parts.push({
+        fileData: {
+          fileUri: canonicalYoutubeUrl,
+        },
+      });
     }
 
-    const durLabel = Number(videoDuration) > 0 ? `${Number(videoDuration).toFixed(1)} detik` : "sesuai panjang audio/transkrip";
+    const durLabel = effectiveDurationNum > 0
+      ? `${effectiveDurationNum.toFixed(1)} detik`
+      : "sesuai panjang audio/transkrip";
+    const effectiveMomentPrompt = String(customAiPrompt || momentPrompt || "").trim();
+
     const pass1Prompt = `Anda adalah ahli transkripsi verbatim & kurator momen viral (PASS 1).
 Judul/Sumber: ${videoTitle} (${durLabel}).
 ${ytCaptionHints ? `Transkrip Timestamp YouTube:\n${ytCaptionHints}\n` : ""}
-Instruksi gaya: ${styleNotes || momentPrompt || "Podcast/edukasi viral dinamis"}.
+Instruksi gaya: ${styleNotes || effectiveMomentPrompt || "Podcast/edukasi viral dinamis"}.
 ${referenceInstructions ? `Resep Referensi Gaya Aktif: ${referenceInstructions}` : ""}
 
 ATURAN WAJIB:
@@ -194,6 +233,7 @@ ATURAN WAJIB:
 
 Kembalikan JSON murni:
 {
+  "video_duration_sec": 60,
   "clips": [
     {
       "candidate_id": "cand-1",
@@ -226,29 +266,81 @@ Kembalikan JSON murni:
 
     const rawPass1 = (pass1Resp.text || "{}").trim();
     const parsedPass1 = JSON.parse(rawPass1);
-    const candidates = (Array.isArray(parsedPass1.clips) ? parsedPass1.clips : []).map((c, idx) => ({
-      ...c,
-      candidate_id: String(c.candidate_id || `cand-${idx + 1}`),
-      viral_score: Math.min(98, Math.max(72, 94 - idx * 3)),
-      score_breakdown: {
-        hook: Math.max(70, 93 - idx * 3),
-        insight: Math.max(70, 91 - idx * 2),
-        flow: Math.max(70, 89 - idx * 2),
-        emotion: Math.max(70, 88 - idx * 3),
-      },
-      alasan_viral: String(c.alasan_viral || "Hook kuat dengan pemikiran lengkap dan alur retensi tinggi.").trim(),
-    }));
+    const candidates = (Array.isArray(parsedPass1.clips) ? parsedPass1.clips : []).map((c, idx) => {
+      const ytCover = !isLocalMode && resolvedVideoId
+        ? `https://i.ytimg.com/vi/${resolvedVideoId}/hq${(idx % 3) + 1}.jpg`
+        : "";
+      return {
+        ...c,
+        mode: isLocalMode ? "local" : "youtube",
+        videoId: resolvedVideoId,
+        coverImage: c.coverImage || ytCover,
+        thumbnailUrl: c.thumbnailUrl || ytCover,
+        candidate_id: String(c.candidate_id || `cand-${idx + 1}`),
+        viral_score: Math.min(98, Math.max(72, 94 - idx * 3)),
+        score_breakdown: {
+          hook: Math.max(70, 93 - idx * 3),
+          insight: Math.max(70, 91 - idx * 2),
+          flow: Math.max(70, 89 - idx * 2),
+          emotion: Math.max(70, 88 - idx * 3),
+        },
+        alasan_viral: String(c.alasan_viral || "Hook kuat dengan pemikiran lengkap dan alur retensi tinggi.").trim(),
+      };
+    });
 
     candidates.sort((a, b) => b.viral_score - a.viral_score);
 
+    const normalizedTranscript = Array.isArray(transcriptSegments)
+      ? transcriptSegments
+          .map((s) => ({
+            start: Number(s?.start ?? s?.start_sec) || 0,
+            end: Number(s?.end ?? s?.end_sec) || 0,
+            text: String(s?.text || "").trim(),
+            words: Array.isArray(s?.words) ? s.words : [],
+          }))
+          .filter((s) => s.text.length > 0)
+      : [];
+
+    const maxClipEnd = candidates.reduce((mx, c) => Math.max(mx, Number(c?.end_sec) || 0), 0);
+    const resolvedDurationSec = Math.max(effectiveDurationNum, Number(parsedPass1?.video_duration_sec) || 0, maxClipEnd, 15);
+
     return res.status(200).json({
       success: true,
+      mode: isLocalMode ? "local" : "youtube",
+      videoId: resolvedVideoId,
       videoTitle,
       title: videoTitle,
+      videoDurationSec: Math.round(resolvedDurationSec * 100) / 100,
       mp4StreamUrl,
+      fullTranscript: normalizedTranscript,
       clips: candidates,
     });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err?.message || "Gagal memproses video di server" });
+    const rawMsg = String(err?.message || err || "");
+    const status = Number(err?.status || err?.code) || (/429|RESOURCE_EXHAUSTED|quota/i.test(rawMsg) ? 429 : 500);
+    if (status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(rawMsg)) {
+      return res.status(429).json({
+        success: false,
+        code: "QUOTA_EXCEEDED",
+        error: "Kuota API Gemini habis, coba lagi nanti.",
+      });
+    }
+    if (status === 401 || status === 403 || /API_KEY_INVALID|API key/i.test(rawMsg)) {
+      return res.status(403).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "API Key Gemini belum diisi di Settings > Secrets atau tidak valid.",
+      });
+    }
+    if (/private|unavailable|restricted/i.test(rawMsg)) {
+      return res.status(400).json({
+        success: false,
+        error: "Video YouTube ini bersifat pribadi, dihapus, atau dibatasi sehingga tidak dapat diproses.",
+      });
+    }
+    return res.status(status >= 400 && status < 600 ? status : 500).json({
+      success: false,
+      error: rawMsg || "Gagal memproses video di server",
+    });
   }
 }

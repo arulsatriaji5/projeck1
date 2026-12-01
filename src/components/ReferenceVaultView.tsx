@@ -1,26 +1,25 @@
 import React, { useState, useRef } from 'react';
 import {
-  FolderArchive,
+  Upload,
   Plus,
-  FileVideo,
-  Image as ImageIcon,
-  FileText,
-  Link2,
   Trash2,
-  Copy,
   Check,
-  ExternalLink,
-  X,
-  UploadCloud,
+  Sparkles,
+  Volume2,
+  ZoomIn,
+  LayoutTemplate,
   Tag,
+  X,
+  Film,
 } from 'lucide-react';
-import { ReferenceItem, MediaType } from '../types';
+import { ReferenceItem } from '../types';
+import { extractReferenceMedia } from '../utils/referenceMediaExtractor';
 
 interface ReferenceVaultViewProps {
   references: ReferenceItem[];
   activeTemplateId: string;
   onSelectAsTemplate: (item: ReferenceItem) => void;
-  onAddReference: (item: ReferenceItem) => void;
+  onAddReference: (newRef: ReferenceItem) => void;
   onDeleteReference: (id: string) => void;
 }
 
@@ -31,358 +30,372 @@ export const ReferenceVaultView: React.FC<ReferenceVaultViewProps> = ({
   onAddReference,
   onDeleteReference,
 }) => {
-  const [filterType, setFilterType] = useState<'all' | MediaType>('all');
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Add Modal State
-  const [isAddOpen, setIsAddOpen] = useState(false);
-  const [mediaType, setMediaType] = useState<MediaType>('video');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Subtitle & Pacing');
-  const [url, setUrl] = useState('');
-  const [notes, setNotes] = useState('');
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [category, setCategory] = useState('Editorial Berita');
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+
+  // State Progress Persentase 0% - 100%
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisPercent, setAnalysisPercent] = useState(0);
+  const [analysisStage, setAnalysisStage] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const filtered = references.filter((r) =>
-    filterType === 'all' ? true : r.mediaType === filterType
-  );
+  const resetModal = () => {
+    if (isAnalyzing) return;
+    setTitle('');
+    setVideoFile(null);
+    setAnalysisPercent(0);
+    setAnalysisStage('');
+    setErrorMsg(null);
+    setIsUploadModalOpen(false);
+  };
 
-  const handleFileChange = (file: File) => {
-    setUploadedFile(file);
-    if (!title) setTitle(file.name.replace(/\.[^/.]+$/, ''));
-    if (file.type.startsWith('image/')) {
-      setFilePreview(URL.createObjectURL(file));
-    } else {
-      setFilePreview(null);
+  const handleAnalyzeAndSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!videoFile) {
+      setErrorMsg('Pilih file video referensi terlebih dahulu (.mp4 / .mov).');
+      return;
+    }
+
+    setErrorMsg(null);
+    setIsAnalyzing(true);
+    setAnalysisPercent(8);
+    setAnalysisStage('Mengambil cuplikan visual & audio...');
+
+    try {
+      // Tahap 1: 0% -> 30% (Ekstrak 4 frame 5%, 20%, 50%, 80% + audio 16kHz mono WAV)
+      const extracted = await extractReferenceMedia(videoFile, (pct) => {
+        setAnalysisPercent(Math.max(10, Math.min(30, pct)));
+      });
+      setAnalysisPercent(30);
+      setAnalysisStage('Menganalisis gaya teks, kartu & efek suara...');
+
+      // Simulasi progres halus 30% -> 68% sambil menunggu Gemini 2.5 Flash
+      const pulseTimer = window.setInterval(() => {
+        setAnalysisPercent((prev) => (prev < 68 ? prev + 3 : prev));
+      }, 350);
+
+      const response = await fetch('/api/analyze-reference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title.trim() || videoFile.name.replace(/\.[^/.]+$/, ''),
+          frames: extracted.frames,
+          audioWavBase64: extracted.audioWavBase64,
+          audioMimeType: extracted.audioMimeType,
+        }),
+      });
+
+      window.clearInterval(pulseTimer);
+      const payload = await response.json().catch(() => null);
+
+      if (!response.ok || !payload?.success) {
+        throw new Error(payload?.error || 'Analisis gaya referensi gagal.');
+      }
+
+      // Tahap 2 selesai -> 70%
+      setAnalysisPercent(70);
+      setAnalysisStage('Menyimpan resep gaya...');
+
+      await new Promise((r) => setTimeout(r, 380));
+      setAnalysisPercent(90);
+
+      const previewUrl = URL.createObjectURL(videoFile);
+      const newRef: ReferenceItem = {
+        id: `ref-${Date.now()}`,
+        title: title.trim() || videoFile.name.replace(/\.[^/.]+$/, ''),
+        mediaType: 'video',
+        category,
+        notes: payload.summaryNotes || 'Resep gaya diekstrak otomatis dari video referensi.',
+        createdAt: 'Baru saja',
+        fileData: {
+          name: videoFile.name,
+          size: `${(videoFile.size / (1024 * 1024)).toFixed(1)} MB`,
+          type: videoFile.type || 'video/mp4',
+          previewUrl,
+        },
+        styleRecipe: payload.styleRecipe,
+      };
+
+      setAnalysisPercent(100);
+      await new Promise((r) => setTimeout(r, 300));
+
+      onAddReference(newRef);
+      onSelectAsTemplate(newRef);
+      setIsAnalyzing(false);
+      setTitle('');
+      setVideoFile(null);
+      setAnalysisPercent(0);
+      setAnalysisStage('');
+      setIsUploadModalOpen(false);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Terjadi kesalahan saat menganalisis video.');
+      setIsAnalyzing(false);
+      setAnalysisPercent(0);
+      setAnalysisStage('');
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-
-    const newItem: ReferenceItem = {
-      id: `ref-${Date.now()}`,
-      title: title.trim(),
-      mediaType,
-      category: category.trim() || 'Gaya Kustom',
-      notes: notes.trim() || '• Ikuti gaya visual dan pacing cepat referensi ini.',
-      createdAt: 'Baru saja',
-      ...(mediaType === 'url' ? { url: url.trim(), platform: 'tiktok' } : {}),
-      ...(uploadedFile
-        ? {
-            fileData: {
-              name: uploadedFile.name,
-              size: `${(uploadedFile.size / (1024 * 1024)).toFixed(1)} MB`,
-              type: uploadedFile.type || mediaType,
-              previewUrl: filePreview || undefined,
-            },
-          }
-        : {}),
-    };
-
-    onAddReference(newItem);
-    setIsAddOpen(false);
-    setTitle('');
-    setUrl('');
-    setNotes('');
-    setUploadedFile(null);
-    setFilePreview(null);
-  };
-
-  const handleCopy = (item: ReferenceItem) => {
-    navigator.clipboard.writeText(`${item.title}\n${item.notes}`);
-    setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 1800);
-  };
-
   return (
-    <div className="min-h-screen bg-gray-900 text-white px-4 sm:px-8 py-8 pt-20 lg:pt-8">
+    <div className="min-h-screen bg-[#E6ECF5] text-[#0A192F] px-4 sm:px-6 lg:px-8 py-8 pt-20 lg:pt-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-800">
+        {/* Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">
-              Brand Kit &amp; Template Subtitle
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
-              Gudang Referensi
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A192F] tracking-tight">
+              Gudang Referensi Gaya
             </h1>
-            <p className="text-xs sm:text-sm text-gray-400 mt-1">
-              Simpan referensi visual, video contoh, dan gaya subtitle untuk dipakai di Resep Auto-Clip.
+            <p className="text-sm text-slate-600 mt-1">
+              Unggah video referensi untuk menyalin lencana sudut, kartu editorial, subtitle putih solid, SFX, dan transisi.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => setIsAddOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-extrabold text-xs cursor-pointer transition-colors self-start sm:self-auto whitespace-nowrap"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm shadow-[6px_6px_14px_#c3cde0,-4px_-4px_12px_#ffffff] transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Tambah Template</span>
+            <span>Unggah Video Referensi Gaya</span>
           </button>
         </header>
 
-        {/* Filter Chips */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {([
-            { id: 'all', label: `Semua (${references.length})` },
-            { id: 'video', label: 'Video' },
-            { id: 'image', label: 'Gambar' },
-            { id: 'document', label: 'Dokumen' },
-            { id: 'url', label: 'Tautan' },
-          ] as Array<{ id: 'all' | MediaType; label: string }>).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterType(tab.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                filterType === tab.id
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40'
-                  : 'bg-gray-950 text-gray-400 border border-gray-800 hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {/* Grid Daftar Referensi */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {references.map((item) => {
+            const isActive = item.id === activeTemplateId;
+            const recipe = item.styleRecipe;
 
-        {/* Templates Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {filtered.map((item) => {
-            const isSelected = activeTemplateId === item.id;
             return (
-              <article
+              <div
                 key={item.id}
-                className={`bg-gray-950 rounded-2xl p-5 border flex flex-col justify-between gap-4 transition-colors ${
-                  isSelected ? 'border-emerald-500/70' : 'border-gray-800 hover:border-gray-700'
+                className={`rounded-3xl p-5 bg-[#E6ECF5] transition-all flex flex-col justify-between ${
+                  isActive
+                    ? 'shadow-[inset_5px_5px_10px_#c5d0e0,inset_-5px_-5px_10px_#ffffff] ring-2 ring-[#2563EB]'
+                    : 'shadow-[8px_8px_16px_#c5d0e0,-8px_-8px_16px_#ffffff]'
                 }`}
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="font-mono uppercase text-[11px] font-bold text-emerald-400">
-                        {item.mediaType}
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#2563EB] mb-1">
+                        {item.category}
                       </span>
-                      <span className="text-gray-600">·</span>
-                      <span className="inline-flex items-center gap-1 text-gray-400">
-                        <Tag className="w-3 h-3" /> {item.category}
-                      </span>
+                      <h3 className="text-base font-extrabold text-[#0A192F] leading-snug">
+                        {item.title}
+                      </h3>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onDeleteReference(item.id)}
-                      className="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-gray-900 transition-colors cursor-pointer"
-                      title="Hapus referensi"
+                      className="p-2 rounded-xl text-slate-500 hover:text-rose-600 bg-[#E6ECF5] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] cursor-pointer"
+                      title="Hapus Referensi"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-gray-900 border border-gray-800 flex items-center justify-center shrink-0 overflow-hidden">
-                      {item.mediaType === 'image' && item.fileData?.previewUrl ? (
-                        <img
-                          src={item.fileData.previewUrl}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : item.mediaType === 'video' ? (
-                        <FileVideo className="w-5 h-5 text-emerald-400" />
-                      ) : item.mediaType === 'image' ? (
-                        <ImageIcon className="w-5 h-5 text-emerald-400" />
-                      ) : item.mediaType === 'document' ? (
-                        <FileText className="w-5 h-5 text-amber-400" />
-                      ) : (
-                        <Link2 className="w-5 h-5 text-sky-400" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-sm font-bold text-white line-clamp-1">{item.title}</h2>
-                      {item.fileData && (
-                        <p className="text-[11px] text-gray-400 mt-0.5 truncate font-mono">
-                          {item.fileData.name} ({item.fileData.size})
-                        </p>
-                      )}
-                      {item.url && (
-                        <a
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline mt-0.5 truncate max-w-full"
-                        >
-                          <span className="truncate">{item.url}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-xs text-gray-300 font-mono whitespace-pre-line leading-relaxed max-h-28 overflow-y-auto">
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                     {item.notes}
-                  </div>
+                  </p>
+
+                  {/* Badge Properti Resep Terdeteksi */}
+                  {recipe && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {recipe.cornerBadge?.enabled && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#0A192F] text-white">
+                          <Tag className="w-3 h-3 text-rose-400" />
+                          {recipe.cornerBadge.text || 'Lencana Sudut'}
+                        </span>
+                      )}
+                      {recipe.hasEditorialCard && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-white text-[#0A192F] shadow-sm">
+                          <LayoutTemplate className="w-3 h-3 text-[#991B1B]" />
+                          Kartu Editorial
+                        </span>
+                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold ${
+                          recipe.hasSfx
+                            ? 'bg-[#2563EB]/15 text-[#2563EB]'
+                            : 'bg-slate-200/80 text-slate-500'
+                        }`}
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        {recipe.hasSfx ? 'SFX Aktif' : 'Tanpa SFX'}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold ${
+                          recipe.hasZoomTransitions
+                            ? 'bg-[#2563EB]/15 text-[#2563EB]'
+                            : 'bg-slate-200/80 text-slate-500'
+                        }`}
+                      >
+                        <ZoomIn className="w-3 h-3" />
+                        {recipe.hasZoomTransitions ? 'Transisi Zoom' : 'Cut Polos'}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="pt-3 border-t border-gray-800 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-[11px] text-gray-500">Ditambahkan {item.createdAt}</span>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(item)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span>Tersalin</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Salin</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onSelectAsTemplate(item)}
-                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-emerald-500 text-gray-950'
-                          : 'bg-gray-900 hover:bg-gray-800 border border-gray-800 text-emerald-400'
-                      }`}
-                    >
-                      {isSelected ? (
-                        <>
-                          <Check className="w-3 h-3" />
-                          <span>Aktif di Resep</span>
-                        </>
-                      ) : (
-                        <span>Gunakan Gaya</span>
-                      )}
-                    </button>
-                  </div>
+                <div className="mt-5 pt-3 border-t border-slate-300/60 flex items-center justify-between">
+                  <span className="text-[11px] text-slate-500">{item.createdAt}</span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectAsTemplate(item)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0A192F] text-white'
+                        : 'bg-[#E6ECF5] text-[#2563EB] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] hover:bg-[#2563EB] hover:text-white'
+                    }`}
+                  >
+                    {isActive ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" /> Sedang Dipakai
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" /> Pakai Gaya Ini
+                      </>
+                    )}
+                  </button>
                 </div>
-              </article>
+              </div>
             );
           })}
         </div>
-
-        {filtered.length === 0 && (
-          <div className="bg-gray-950 border border-gray-800 rounded-2xl p-12 text-center space-y-3">
-            <FolderArchive className="w-10 h-10 text-gray-600 mx-auto" />
-            <p className="text-sm font-bold text-white">Belum ada template di kategori ini</p>
-          </div>
-        )}
       </div>
 
-      {/* Add Template Modal */}
-      {isAddOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="w-full max-w-lg bg-gray-950 border border-gray-800 rounded-2xl p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-800">
-              <h2 className="text-base font-bold text-white">Tambah Template Referensi Baru</h2>
+      {/* Modal Unggah Video Referensi Gaya */}
+      {isUploadModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#0A192F]/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-[#E6ECF5] p-6 sm:p-7 shadow-[12px_12px_28px_rgba(10,25,47,0.35),-6px_-6px_18px_rgba(255,255,255,0.65)] space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-[#0A192F] text-white flex items-center justify-center">
+                  <Film className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-extrabold text-[#0A192F]">
+                    Unggah Video Referensi Gaya
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Analisis 4 frame (5%, 20%, 50%, 80%) &amp; audio 16kHz mono WAV
+                  </p>
+                </div>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setIsAddOpen(false)}
-                className="p-2 rounded-lg bg-gray-900 text-gray-400 hover:text-white cursor-pointer"
+                onClick={resetModal}
+                disabled={isAnalyzing}
+                className="p-2 rounded-xl bg-[#E6ECF5] text-[#0A192F] shadow-[3px_3px_6px_#c5d0e0,-3px_-3px_6px_#ffffff] disabled:opacity-40 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-4 gap-2">
-                {(['video', 'image', 'document', 'url'] as MediaType[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setMediaType(t)}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold uppercase cursor-pointer border ${
-                      mediaType === t
-                        ? 'bg-emerald-500/15 border-emerald-400 text-emerald-400'
-                        : 'bg-gray-900 border-gray-800 text-gray-400'
-                    }`}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-
-              {mediaType === 'url' ? (
-                <input
-                  type="url"
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  placeholder="https://www.tiktok.com/@creator/video/..."
-                  required
-                  className="w-full bg-gray-900 border border-gray-800 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
-                />
-              ) : (
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
-                    }}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-full border border-dashed border-gray-700 hover:border-emerald-400 rounded-xl p-4 text-xs text-gray-300 flex flex-col items-center gap-2 bg-gray-900 cursor-pointer"
-                  >
-                    <UploadCloud className="w-5 h-5 text-emerald-400" />
-                    <span>{uploadedFile ? uploadedFile.name : 'Pilih berkas referensi (.mp4, .png, .pdf)'}</span>
-                  </button>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleAnalyzeAndSave} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-[#0A192F] mb-1.5">
+                  Nama Template Referensi
+                </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Nama template..."
-                  required
-                  className="w-full bg-gray-900 border border-gray-800 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Kategori..."
-                  className="w-full bg-gray-900 border border-gray-800 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                  disabled={isAnalyzing}
+                  placeholder="Contoh: Gaya Editorial @Insight_Cuan"
+                  className="w-full px-4 py-3 rounded-2xl bg-[#E6ECF5] text-sm text-[#0A192F] placeholder:text-slate-400 shadow-[inset_4px_4px_8px_#c5d0e0,inset_-4px_-4px_8px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
                 />
               </div>
 
-              <textarea
-                rows={3}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Instruksi gaya subtitle, pacing, atau hook untuk AI..."
-                className="w-full bg-gray-900 border border-gray-800 focus:border-emerald-400 rounded-xl p-3 text-xs text-white font-mono focus:outline-none resize-none"
-              />
-
-              <div className="flex justify-end gap-2 pt-2">
+              <div>
+                <label className="block text-xs font-bold text-[#0A192F] mb-1.5">
+                  File Video Referensi (MP4 / MOV)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  disabled={isAnalyzing}
+                  onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
                 <button
                   type="button"
-                  onClick={() => setIsAddOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-gray-900 text-gray-300 text-xs font-bold cursor-pointer"
+                  disabled={isAnalyzing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full p-5 rounded-2xl border-2 border-dashed border-[#2563EB]/40 bg-[#E6ECF5] shadow-[inset_3px_3px_7px_#c5d0e0,inset_-3px_-3px_7px_#ffffff] flex flex-col items-center justify-center gap-2 hover:border-[#2563EB] transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Upload className="w-6 h-6 text-[#2563EB]" />
+                  <span className="text-xs font-bold text-[#0A192F]">
+                    {videoFile ? videoFile.name : 'Klik untuk memilih video referensi'}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    {videoFile
+                      ? `${(videoFile.size / (1024 * 1024)).toFixed(1)} MB siap dianalisis`
+                      : 'Disarankan durasi 10–60 detik'}
+                  </span>
+                </button>
+              </div>
+
+              {/* Progress Bar Persentase 0% -> 100% */}
+              {isAnalyzing && (
+                <div className="p-4 rounded-2xl bg-[#E6ECF5] shadow-[inset_4px_4px_8px_#c5d0e0,inset_-4px_-4px_8px_#ffffff] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[#0A192F]">{analysisStage}</span>
+                    <span className="font-mono tabular-nums font-extrabold text-[#2563EB]">
+                      {analysisPercent}%
+                    </span>
+                  </div>
+
+                  <div className="w-full h-3 rounded-full bg-slate-300/70 overflow-hidden p-0.5">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#0A192F] via-[#2563EB] to-[#3B82F6] transition-all duration-300 ease-out"
+                      style={{ width: `${analysisPercent}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                    <span className={analysisPercent >= 30 ? 'text-[#2563EB]' : ''}>
+                      30% Visual &amp; Audio
+                    </span>
+                    <span className={analysisPercent >= 70 ? 'text-[#2563EB]' : ''}>
+                      70% Analisis Gemini
+                    </span>
+                    <span className={analysisPercent >= 100 ? 'text-[#2563EB]' : ''}>
+                      100% Resep Tersimpan
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {errorMsg && (
+                <p className="text-xs font-semibold text-rose-600 bg-rose-50 px-3.5 py-2.5 rounded-xl">
+                  {errorMsg}
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={resetModal}
+                  disabled={isAnalyzing}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#0A192F] bg-[#E6ECF5] shadow-[4px_4px_8px_#c5d0e0,-4px_-4px_8px_#ffffff] disabled:opacity-50 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-xs font-extrabold cursor-pointer"
+                  disabled={isAnalyzing || !videoFile}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-[4px_4px_10px_#b9c6db] disabled:opacity-50 cursor-pointer"
                 >
-                  Simpan Template
+                  {isAnalyzing ? `Menganalisis (${analysisPercent}%)...` : 'Analisis & Simpan Resep'}
                 </button>
               </div>
             </form>
