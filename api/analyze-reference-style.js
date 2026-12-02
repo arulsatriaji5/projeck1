@@ -57,9 +57,36 @@ export default async function handler(req, res) {
       }
     }
 
+    const validRatios = ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"];
+    const validFramings = ["full-bleed", "blur-backdrop-center", "split-screen"];
+    const computeMeasuredRatio = (w, h) => {
+      if (!w || !h || w <= 0 || h <= 0) return null;
+      const r = w / h;
+      const candidates = [
+        { k: "9:16", v: 9 / 16 },
+        { k: "3:4", v: 3 / 4 },
+        { k: "4:5", v: 4 / 5 },
+        { k: "1:1", v: 1 },
+        { k: "4:3", v: 4 / 3 },
+        { k: "16:9", v: 16 / 9 },
+      ];
+      let best = "9:16";
+      let diff = Infinity;
+      candidates.forEach((c) => {
+        const d = Math.abs(r - c.v);
+        if (d < diff) { diff = d; best = c.k; }
+      });
+      return best;
+    };
+    const metaW = Number(videoMetadata?.videoWidth) || 0;
+    const metaH = Number(videoMetadata?.videoHeight) || 0;
+    const measuredAspectRatio =
+      computeMeasuredRatio(metaW, metaH) ||
+      (validRatios.includes(videoMetadata?.detectedAspectRatio) ? videoMetadata.detectedAspectRatio : null);
+
     const hasFrames = frameCount > 0;
     const metaDesc = videoMetadata && typeof videoMetadata === "object"
-      ? `Metadata file video: nama="${videoMetadata.fileName || name}", tipe="${videoMetadata.mimeType || "video/mp4"}", ukuran=${videoMetadata.fileSizeMB || "?"}MB, durasi=${videoMetadata.durationSec || "?"}s.`
+      ? `Metadata file video: nama="${videoMetadata.fileName || name}", tipe="${videoMetadata.mimeType || "video/mp4"}", ukuran=${videoMetadata.fileSizeMB || "?"}MB, durasi=${videoMetadata.durationSec || "?"}s${metaW && metaH ? `, dimensi=${metaW}x${metaH} (${measuredAspectRatio})` : ""}.`
       : "";
 
     if (!hasFrames && !hasAudioTrack && !metaDesc && !String(name || "").trim()) {
@@ -67,13 +94,19 @@ export default async function handler(req, res) {
     }
 
     parts.push({
-      text: `Anda adalah direktur kreatif, sound designer & analis anatomi visual video pendek vertikal (TikTok/Reels/Shorts).
+      text: `Anda adalah direktur kreatif, sound designer & analis anatomi visual video pendek (TikTok/Reels/Shorts/Feed).
 ${hasFrames
-  ? `Amati ${frameCount} frame video referensi "${name}" ini (diambil pada ~5%, 20%, 50%, 80% durasi)${hasAudioTrack ? " DAN dengarkan trek audio yang dilampirkan" : ""} secara sangat presisi.`
+  ? `Amati ${frameCount} frame video referensi "${name}" ini (diambil pada ~5%, 25%, 55%, 85% durasi)${hasAudioTrack ? " DAN dengarkan trek audio yang dilampirkan" : ""} secara sangat presisi.`
   : `Video referensi "${name}" tidak dapat didekode frame-nya di browser (${metaDesc}). Analisislah karakter gaya editing yang paling cocok berdasarkan${hasAudioTrack ? " trek audio yang dilampirkan serta" : ""} judul, nama file, dan metadata video tersebut.`}
 
 ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
 - Pisahkan secara tegas SEMUA lapisan visual & audio:
+  (0) UKURAN FRAME & LAYOUT FRAMING (\`aspectRatio\` & \`framingLayout\`):
+      * \`aspectRatio\`: Salah satu dari ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"]${measuredAspectRatio ? ` (dimensi piksel terukur adalah ${metaW}x${metaH} -> "${measuredAspectRatio}")` : ""}.
+      * \`framingLayout\`:
+        - "blur-backdrop-center" jika video utama berada di tengah sementara latar atas/bawah berupa blur atau bar gelap.
+        - "split-screen" jika layar terbagi 2 panel atas-bawah (mis. pembicara + video/visual lain).
+        - "full-bleed" jika gambar video memenuhi seluruh kanvas.
   (1) LENCANA / TAG SUDUT (\`cornerBadge\`): Periksa sudut kiri-atas & kanan-atas layar! Jika ada tag/kode/lencana sudut seperti \`[ KODE: AJAIBKLIP\` dengan garis bracket kiri \`[\` berwarna merah/aksen di sudut, isi \`cornerBadge: { enabled: true, text: "KODE: AJAIBKLIP", accentColor: "#DC2626", position: "top-left" }\` (hilangkan karakter \`[\` terpisah dari \`text\`). Jika tidak ada, isi \`enabled: false, text: ""\`.
   (2) KARTU EDITORIAL / KOTAK HOOK POPUP (\`hasEditorialCard\` & \`hasHookPopup\`):
       * Jika ada **KARTU BERITA / EDITORIAL PUTIH** dengan **pill/badge nama channel berwarna** menempel di sisi kiri-atas kartu (contoh pill merah tua \`@Insight_Cuan\` di atas kotak putih berisi judul hitam + kata kunci berwarna merah/aksen di bagian bawah layar), WAJIB isi:
@@ -87,7 +120,8 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
       * \`preferredSfxType\`: salah satu dari \`["whoosh", "pop", "cinematic-hit"]\`.
       * \`hasZoomTransitions\`: \`true\` jika ada zoom punch-in / cut dinamis; \`false\` jika statis.
 - wordsPerCue: 1 jika tepat 1 kata per ketukan/frame; 2..4 sesuai video referensi.
-- matchesExistingPreset: ID dari ["single_word_clean", "mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"] atau "none" jika gaya unik kustom.`,
+- matchesExistingPreset: Cek terlebih dahulu apakah gaya subtitle cocok 1:1 dengan salah satu preset bawaan:
+  "mozi_pop" (Mozi Pop), "single_word_clean" (Single Word Clean), "simple_clean" (Simple Clean), "cyan_kinetic" (Cyan Kinetic), "single_yellow_pop" (Single Yellow Pop), "blue_pill_highlight" (Blue Pill Highlight), "neon_glow" (Neon Glow), "karaoke_highlight" (Karaoke Highlight), "karaoke_pill", "handwritten_glow", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", atau "none" jika gaya unik kustom.`,
     });
 
     const ai = new GoogleGenAI({
@@ -103,6 +137,8 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            aspectRatio: { type: Type.STRING, enum: validRatios },
+            framingLayout: { type: Type.STRING, enum: validFramings },
             matchesExistingPreset: { type: Type.STRING },
             customTemplateName: { type: Type.STRING },
             fontFamily: { type: Type.STRING },
@@ -171,6 +207,8 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
             editing_rules: { type: Type.STRING },
           },
           required: [
+            "aspectRatio",
+            "framingLayout",
             "matchesExistingPreset",
             "customTemplateName",
             "fontFamily",
@@ -225,10 +263,16 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
     });
 
     const parsed = JSON.parse(resp.text || "{}");
+    const resolvedAspectRatio =
+      measuredAspectRatio ||
+      (validRatios.includes(parsed.aspectRatio) ? parsed.aspectRatio : "9:16");
+    const resolvedFramingLayout = validFramings.includes(parsed.framingLayout)
+      ? parsed.framingLayout
+      : "full-bleed";
     const hasEditorialCard = parsed.hasEditorialCard === true || parsed.hookTemplate === "editorial_news_card" || parsed.hook_style === "editorial_news_card";
     const hasHookPopup = hasEditorialCard || (parsed.hasHookPopup === true && parsed.hook_style !== "none" && parsed.hookTemplate !== "none");
     const wordsPerCue = Math.max(1, Math.min(4, Math.round(Number(parsed.wordsPerCue) || 2)));
-    const subtitleY = Math.max(45, Math.min(82, Math.round(Number(parsed.subtitleY) || 56)));
+    const subtitleY = Math.max(15, Math.min(90, Math.round(Number(parsed.subtitleY) || 56)));
     const textTransform = ["uppercase", "capitalize", "none"].includes(String(parsed.textTransform || "").toLowerCase())
       ? String(parsed.textTransform).toLowerCase()
       : "uppercase";
@@ -319,6 +363,8 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
       "simple_clean",
       "handwritten_glow",
       "karaoke_pill",
+      "karaoke_highlight",
+      "neon_glow",
       "cyan_kinetic",
       "chrome_glow",
       "stacked_coral",
@@ -327,8 +373,22 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
       "lime_outline",
       "blue_pill_highlight",
     ];
+    const presetAliasToId = {
+      "mozi pop": "mozi_pop",
+      "single word clean": "single_word_clean",
+      "simple clean": "simple_clean",
+      "cyan kinetic": "cyan_kinetic",
+      "single yellow pop": "single_yellow_pop",
+      "blue pill highlight": "blue_pill_highlight",
+      "neon glow": "neon_glow",
+      "karaoke highlight": "karaoke_pill",
+      karaoke_highlight: "karaoke_pill",
+    };
     const rawMatchStr = String(parsed.matchesExistingPreset || "").trim();
-    const matchedPreset = validSubTemplates.includes(rawMatchStr) ? rawMatchStr : null;
+    const mappedMatch = presetAliasToId[rawMatchStr.toLowerCase()] || rawMatchStr;
+    const matchedPreset = validSubTemplates.includes(mappedMatch)
+      ? (mappedMatch === "karaoke_highlight" ? "karaoke_pill" : mappedMatch)
+      : null;
     const subTpl = matchedPreset
       || (validSubTemplates.includes(parsed.subtitle_style)
         ? parsed.subtitle_style
@@ -337,6 +397,10 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
     const fontFamilyClean = String(parsed.fontFamily || "Montserrat").replace(/['"]/g, "").trim() || "Montserrat";
 
     const customStyleConfig = {
+      aspectRatio: resolvedAspectRatio,
+      framingLayout: resolvedFramingLayout,
+      sourceWidth: metaW > 0 ? metaW : undefined,
+      sourceHeight: metaH > 0 ? metaH : undefined,
       matchesExistingPreset: matchedPreset,
       customTemplateName,
       wordsPerCue,
@@ -366,6 +430,10 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
 
     const normalizedRecipe = {
       ...parsed,
+      aspectRatio: resolvedAspectRatio,
+      framingLayout: resolvedFramingLayout,
+      sourceWidth: metaW > 0 ? metaW : undefined,
+      sourceHeight: metaH > 0 ? metaH : undefined,
       matchesExistingPreset: matchedPreset,
       isCustomReferencePreset: !matchedPreset,
       customTemplateName,

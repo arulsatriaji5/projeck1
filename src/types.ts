@@ -1,4 +1,6 @@
-export type AspectRatioType = '9:16' | '1:1' | '16:9';
+export type AspectRatioType = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | '4:3' | '5:8' | '2:1' | '2.35:1' | '1.85:1';
+
+export type FramingLayoutType = 'full-bleed' | 'blur-backdrop-center' | 'split-screen';
 
 export type CaptionStyleType = 'hormozi' | 'neon' | 'karaoke' | 'minimal' | 'cyberpunk';
 
@@ -42,15 +44,54 @@ export interface EditorialCardConfig {
 }
 
 export interface ReferenceStyleRecipe {
+  // Framing & Aspect Ratio terdeteksi dari video referensi
+  aspectRatio?: AspectRatioType;
+  framingLayout?: FramingLayoutType;
+  sourceWidth?: number;
+  sourceHeight?: number;
+
+  // Overlay & Lencana
   cornerBadge: CornerBadgeConfig;
   hasEditorialCard: boolean;
   editorialCard?: EditorialCardConfig;
+
+  // Anatomi Subtitle Lengkap (Preset Bawaan atau Gaya Kustom 1:1)
+  matchesExistingPreset?: string | null;
   subtitleMode: 'single-word' | 'multi-word';
-  subtitleColor: '#FFFFFF'; // selalu putih solid 100%
+  wordsPerCue?: number;
+  fontFamily?: string;
+  fontWeight?: number;
+  textTransform?: 'uppercase' | 'capitalize' | 'none';
+  subtitleColor: string;
+  primaryTextColor?: string;
+  highlightWordColor?: string;
   subtitleStrokeColor: string;
+  strokeColor?: string;
+  strokeWidth?: number;
+  hasDropShadow?: boolean;
+  backgroundShape?: 'none' | 'pill' | 'box';
+  backgroundColor?: string;
+  animationStyle?: 'pop' | 'slide-up' | 'fade' | 'karaoke' | 'none';
+  subtitleY?: number;
+
+  // Audio & Transisi Kondisional
   hasSfx: boolean; // true HANYA jika audio referensi memakai whoosh/pop/riser
   hasZoomTransitions: boolean; // true HANYA jika video referensi memakai zoom/punch-in
   detectedSfxNotes?: string;
+}
+
+export type MotionGraphicType = 'growth-chart' | 'lower-third' | 'callout-card' | 'counter-badge';
+
+export interface MotionGraphicItem {
+  id: string;
+  type: MotionGraphicType;
+  title: string;
+  subtitle: string;
+  startValue?: string;
+  endValue?: string;
+  accentColor: string;
+  startTime: number;
+  duration: number;
 }
 
 export interface ClipItem {
@@ -63,6 +104,7 @@ export interface ClipItem {
   viralScore: number;
   scoreReason: string;
   aspectRatio: AspectRatioType;
+  framingLayout?: FramingLayoutType;
   category: string;
   captions: CaptionItem[];
   viewsEstimate?: string;
@@ -78,6 +120,10 @@ export interface ClipItem {
   editorialHighlightWord?: string;
   applySfx?: boolean;
   applyZoomTransitions?: boolean;
+  motionGraphics?: MotionGraphicItem[];
+  sourceDuration?: number;
+  hookPosition?: 'top' | 'bottom';
+  hookDuration?: number;
 }
 
 export interface VideoData {
@@ -120,6 +166,7 @@ export interface ReferenceItem {
 
 export interface RecipeStyleConfig {
   layout: AspectRatioType;
+  framingLayout?: FramingLayoutType;
   autoHook: boolean;
   subtitleTemplateId: string;
   subtitleTemplateName: string;
@@ -133,6 +180,7 @@ export interface ProjectItem {
   sourceType: 'youtube' | 'local';
   createdAt: string;
   aspectRatio: AspectRatioType;
+  framingLayout?: FramingLayoutType;
   clipsCount: number;
   topScore: number;
   thumbnailUrl: string;

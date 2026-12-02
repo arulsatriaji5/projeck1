@@ -1,6 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import { AspectRatioType, FramingLayoutType } from '../types';
+import {
+  getAspectRatioNumeric,
+  getCanvasDimensionsForAspectRatio,
+} from '../utils/subtitleStyleMatcher';
 
 export interface SubtitleItem {
   start: number; // in seconds relative to clip start
@@ -14,6 +19,8 @@ export interface VideoBlueprint {
   start_time: number;
   end_time: number;
   duration?: number;
+  aspectRatio?: AspectRatioType;
+  framingLayout?: FramingLayoutType;
   crop_coordinates?: {
     x_offset_percent?: number;
     y_offset_percent?: number;
@@ -33,6 +40,31 @@ export interface FFmpegProcessResult {
   url: string;
   fileName: string;
   duration: number;
+}
+
+function buildFfmpegFramingFilter(
+  aspectRatio: AspectRatioType = '9:16',
+  framingLayout: FramingLayoutType = 'full-bleed',
+  customCropFilter?: string
+): { filter: string; width: number; height: number } {
+  const { width, height } = getCanvasDimensionsForAspectRatio(aspectRatio, 720);
+  const ratioVal = getAspectRatioNumeric(aspectRatio).toFixed(5);
+
+  if (framingLayout === 'blur-backdrop-center') {
+    const complex =
+      `split[bg][fg];` +
+      `[bg]scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height},boxblur=20:1[bgb];` +
+      `[fg]scale=${width}:${height}:force_original_aspect_ratio=decrease[fgb];` +
+      `[bgb][fgb]overlay=(W-w)/2:(H-h)/2`;
+    return { filter: complex, width, height };
+  }
+
+  if (customCropFilter) {
+    return { filter: `${customCropFilter},scale=${width}:${height}`, width, height };
+  }
+
+  const cropExpr = `crop='if(gt(iw/ih\\,${ratioVal})\\,ih*${ratioVal}\\,iw)':'if(gt(iw/ih\\,${ratioVal})\\,ih\\,iw/${ratioVal})':(iw-out_w)/2:(ih-out_h)/2,scale=${width}:${height}`;
+  return { filter: cropExpr, width, height };
 }
 
 export function useFFmpeg() {
@@ -58,7 +90,6 @@ export function useFFmpeg() {
       ffmpegRef.current = ffmpeg;
 
       ffmpeg.on('log', ({ message }) => {
-        // Log stream untuk pemantauan proses
         if (message.includes('time=')) {
           setStatusMessage(`Mengkodekan video: ${message.slice(0, 45)}...`);
         }
@@ -69,7 +100,6 @@ export function useFFmpeg() {
         setProgress(pct);
       });
 
-      // Menggunakan single-threaded core (0.12.6) agar kompatibel di semua browser tanpa COOP/COEP blocker
       const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
       await ffmpeg.load({
         coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
@@ -108,7 +138,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: HormoziYellow,Arial,${Math.round(videoHeight * 0.045)},&H0015CCFA,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3.5,2.0,2,20,20,${Math.round(videoHeight * 0.18)},1
+Style: HormoziYellow,Arial,${Math.round(Math.min(videoWidth, videoHeight) * 0.065)},&H0015CCFA,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3.5,2.0,2,20,20,${Math.round(videoHeight * 0.18)},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -125,11 +155,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
   };
 
   /**
-   * Eksekusi pemrosesan klip video di memori browser:
-   * 1. Subclip: -ss <start> -to <end>
-   * 2. Crop vertikal 9:16
-   * 3. Burn subtitle
-   * 4. Output final_clip.mp4
+   * Eksekusi pemrosesan klip video di memori browser sesuai rasio aspek & framingLayout
    */
   const processVideoClip = async (
     sourceFile: File,
@@ -143,7 +169,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     try {
       const ffmpeg = await loadFFmpeg();
 
-      // 1. Tulis berkas video input ke virtual filesystem FFmpeg
       setStatusMessage('Memuat berkas video sumber ke memori virtual...');
       setProgress(15);
       const inputFileName = 'input.mp4';
@@ -151,29 +176,29 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
       await ffmpeg.writeFile(inputFileName, await fetchFile(sourceFile));
 
-      // 2. Buat filter crop 9:16
       const startSec = Math.max(0, blueprint.start_time || 0);
       const endSec = Math.max(startSec + 5, blueprint.end_time || startSec + 30);
-      const cropFilter = blueprint.crop_coordinates?.ffmpeg_crop_filter || 'crop=ih*(9/16):ih:(iw-ih*(9/16))/2:0';
+      const targetRatio: AspectRatioType = blueprint.aspectRatio || '9:16';
+      const targetFraming: FramingLayoutType = blueprint.framingLayout || 'full-bleed';
+      const { filter: filterChain, width: outW, height: outH } = buildFfmpegFramingFilter(
+        targetRatio,
+        targetFraming,
+        blueprint.crop_coordinates?.ffmpeg_crop_filter
+      );
 
-      // 3. Tangani Subtitles ASS jika ada
-      let filterChain = cropFilter;
       const subs = blueprint.subtitles || [];
       if (subs.length > 0) {
         try {
-          const assContent = generateAssSubtitles(subs);
+          const assContent = generateAssSubtitles(subs, outW, outH);
           await ffmpeg.writeFile('subtitles.ass', assContent);
-          // Bila modul libass didukung, tambahkan filter ass
-          // Jika tidak didukung, FFmpeg akan tetap memotong & meng-crop dengan aman
         } catch (e) {
           console.warn('Lewati subtitle file writing:', e);
         }
       }
 
-      setStatusMessage('Mengeksekusi pemotongan klip dan pemotongan rasio vertikal 9:16...');
+      setStatusMessage(`Mengeksekusi pemotongan klip dan framing ${targetRatio}...`);
       setProgress(30);
 
-      // 4. Perintah eksekusi FFmpeg
       const ffmpegArgs = [
         '-ss', String(startSec),
         '-to', String(endSec),
@@ -191,13 +216,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       const exitCode = await ffmpeg.exec(ffmpegArgs);
 
       if (exitCode !== 0) {
-        // Fallback coba perintah tanpa libx264 spesifik (menggunakan default copy/transcode)
         setStatusMessage('Mencoba mode pengkodean alternatif...');
+        const fallbackFilter = buildFfmpegFramingFilter(targetRatio, 'full-bleed').filter;
         await ffmpeg.exec([
           '-ss', String(startSec),
           '-to', String(endSec),
           '-i', inputFileName,
-          '-vf', cropFilter,
+          '-vf', fallbackFilter,
           outputFileName
         ]);
       }
@@ -212,7 +237,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
       setProgress(100);
       setStatusMessage('Rendering video selesai! Siap diunduh.');
 
-      // Bersihkan berkas virtual FS
       try {
         await ffmpeg.deleteFile(inputFileName);
         await ffmpeg.deleteFile(outputFileName);

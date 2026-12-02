@@ -14,6 +14,11 @@ import { CaptionEditorModal } from './components/CaptionEditorModal';
 import { ExportModal } from './components/ExportModal';
 import { ViralAnalysisDrawer } from './components/ViralAnalysisDrawer';
 import {
+  AiEditFloatingWidget,
+  EditorUndoSnapshot,
+  VideoAiEditActions,
+} from './components/AiEditFloatingWidget';
+import {
   SAMPLE_VIDEOS,
   INITIAL_PROJECTS,
   CLIP_THUMBNAILS,
@@ -29,6 +34,7 @@ import {
   ReferenceItem,
   RecipeStyleConfig,
   ProjectItem,
+  MotionGraphicItem,
 } from './types';
 import { ArrowLeft, CheckCircle2, Sparkles, Flame, Youtube } from 'lucide-react';
 import { extractLocalAudioWavBase64 } from './utils/audioExtractor';
@@ -84,10 +90,11 @@ export default function App() {
   const [recipe, setRecipe] = useState<RecipeStyleConfig>(() => {
     const firstRef = getStoredReferences()[0];
     return {
-      layout: '9:16',
-      autoHook: true,
-      subtitleTemplateId: firstRef?.id || 'ref-1',
-      subtitleTemplateName: firstRef?.title || 'Hormozi Kuning Neon',
+      layout: firstRef?.styleRecipe?.aspectRatio || '9:16',
+      framingLayout: firstRef?.styleRecipe?.framingLayout || 'full-bleed',
+      autoHook: firstRef?.styleRecipe ? !firstRef.styleRecipe.hasEditorialCard : true,
+      subtitleTemplateId: firstRef?.id || 'default',
+      subtitleTemplateName: firstRef?.title || 'Default Studio',
       customInstructions: '',
     };
   });
@@ -112,6 +119,33 @@ export default function App() {
   const [isExportModalOpen, setIsExportModalOpen] = useState<boolean>(false);
   const [analysisClip, setAnalysisClip] = useState<ClipItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [editorSourceDuration, setEditorSourceDuration] = useState<number>(0);
+
+  useEffect(() => {
+    const mediaUrl = selectedClip?.mp4Url || selectedClip?.videoSrc || '';
+    if (!mediaUrl && !uploadedFile) {
+      setEditorSourceDuration(selectedClip?.sourceDuration || 0);
+      return;
+    }
+    let cancelled = false;
+    const vid = document.createElement('video');
+    vid.preload = 'metadata';
+    const objUrl = uploadedFile ? URL.createObjectURL(uploadedFile) : '';
+    vid.src = objUrl || mediaUrl;
+    vid.onloadedmetadata = () => {
+      if (!cancelled && Number.isFinite(vid.duration) && vid.duration > 0) {
+        setEditorSourceDuration(Math.round(vid.duration * 100) / 100);
+      }
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+    vid.onerror = () => {
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+    return () => {
+      cancelled = true;
+      if (objUrl) URL.revokeObjectURL(objUrl);
+    };
+  }, [uploadedFile, selectedClip?.videoSrc, selectedClip?.mp4Url, selectedClip?.sourceDuration]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -152,12 +186,23 @@ export default function App() {
     const updated = references.filter((r) => r.id !== id);
     setReferences(updated);
     saveStoredReferences(updated);
+    if (recipe.subtitleTemplateId === id) {
+      setRecipe((prev) => ({
+        ...prev,
+        layout: '9:16',
+        framingLayout: 'full-bleed',
+        subtitleTemplateId: 'default',
+        subtitleTemplateName: 'Default Studio',
+      }));
+    }
     showToast('Template berhasil dihapus dari Gudang Referensi.');
   };
 
   const handleSelectTemplateFromVault = (item: ReferenceItem) => {
     setRecipe((prev) => ({
       ...prev,
+      layout: item.styleRecipe?.aspectRatio || prev.layout,
+      framingLayout: item.styleRecipe?.framingLayout || 'full-bleed',
       subtitleTemplateId: item.id,
       subtitleTemplateName: item.title,
     }));
@@ -173,10 +218,16 @@ export default function App() {
     const localObjectUrl = uploadedFile ? URL.createObjectURL(uploadedFile) : null;
     const activeRef = references.find((r) => r.id === recipe.subtitleTemplateId);
     const activeStyleRecipe = activeRef?.styleRecipe;
+    const resolvedRatio: AspectRatioType =
+      activeStyleRecipe?.aspectRatio || recipe.layout || '9:16';
+    const resolvedFraming =
+      activeStyleRecipe?.framingLayout || recipe.framingLayout || 'full-bleed';
 
-    // Helper: Sematkan resep referensi & SFX/Transisi secara kondisional ke tiap klip
+    // Helper: Sematkan resep referensi, rasio, framingLayout & SFX/Transisi secara kondisional ke tiap klip
     const enrichClipWithReferenceStyle = (clip: ClipItem): ClipItem => ({
       ...clip,
+      aspectRatio: resolvedRatio,
+      framingLayout: resolvedFraming,
       styleRecipe: activeStyleRecipe,
       editorialHeadline: clip.editorialHeadline || clip.title,
       editorialHighlightWord:
@@ -457,7 +508,7 @@ export default function App() {
 
       setCurrentVideoData(resolvedVideoData);
       setSelectedClip(resolvedVideoData.clips[0]);
-      setAspectRatio(recipe.layout);
+      setAspectRatio(resolvedRatio);
 
       const newProject: ProjectItem = {
         id: `proj-${Date.now()}`,
@@ -465,7 +516,8 @@ export default function App() {
         sourceUrl: targetUrl,
         sourceType: uploadedFile ? 'local' : 'youtube',
         createdAt: 'Baru saja',
-        aspectRatio: recipe.layout,
+        aspectRatio: resolvedRatio,
+        framingLayout: resolvedFraming,
         clipsCount: resolvedVideoData.clips.length,
         topScore: Math.max(...resolvedVideoData.clips.map((c) => c.viralScore)),
         thumbnailUrl: resolvedVideoData.thumbnailUrl || CLIP_THUMBNAILS[0],
@@ -499,7 +551,7 @@ export default function App() {
 
   const handleOpenManualEditor = (clip: ClipItem) => {
     setSelectedClip(clip);
-    setAspectRatio(clip.aspectRatio || '9:16');
+    setAspectRatio(clip.aspectRatio || clip.styleRecipe?.aspectRatio || '9:16');
     setCurrentTime(0);
     setIsPlaying(false);
     setActiveView('editor');
@@ -513,6 +565,357 @@ export default function App() {
       ...prev,
       clips: prev.clips.map((c) => (c.id === updatedClip.id ? updatedClip : c)),
     }));
+  };
+
+  const handleUpdateMotionGraphics = (updatedMotionGraphics: MotionGraphicItem[]) => {
+    const updatedClip = { ...selectedClip, motionGraphics: updatedMotionGraphics };
+    setSelectedClip(updatedClip);
+    setCurrentVideoData((prev) => ({
+      ...prev,
+      clips: prev.clips.map((c) => (c.id === updatedClip.id ? updatedClip : c)),
+    }));
+  };
+
+  const handleApplyAiEditSnapshot = (snap: EditorUndoSnapshot) => {
+    setSelectedClip(snap.clip);
+    setAspectRatio(snap.aspectRatio);
+    setCaptionStyle(snap.captionStyle);
+    setCurrentVideoData((prev) => ({
+      ...prev,
+      clips: prev.clips.map((c) => (c.id === snap.clip.id ? snap.clip : c)),
+    }));
+    showToast('Perubahan AI Edit dibatalkan (Undo).');
+  };
+
+  const formatClipClock = (sec: number) => {
+    const safe = Math.max(0, Math.round(Number(sec) || 0));
+    const m = Math.floor(safe / 60).toString().padStart(2, '0');
+    const s = (safe % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  const resolveFileForClipAudio = async (clipObj: ClipItem): Promise<File | null> => {
+    if (uploadedFile) return uploadedFile;
+    const url = clipObj.mp4Url || clipObj.videoSrc || '';
+    if (!url) return null;
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      return new File([blob], 'clip-source.mp4', { type: blob.type || 'video/mp4' });
+    } catch {
+      return null;
+    }
+  };
+
+  const handleApplyAiEditActions = async (actions: VideoAiEditActions): Promise<string[]> => {
+    const badges: string[] = [];
+    let nextClip: ClipItem = {
+      ...selectedClip,
+      captions: [...(selectedClip.captions || [])],
+      motionGraphics: [...(selectedClip.motionGraphics || [])],
+      styleRecipe: selectedClip.styleRecipe ? { ...selectedClip.styleRecipe } : undefined,
+    };
+    let nextAspect: AspectRatioType = aspectRatio;
+    let nextCaptionStyle: CaptionStyleType = captionStyle;
+    let didTrimOrSlice = false;
+    let prePopulatedTrimSubs: CaptionItem[] | null = null;
+
+    const prevStart = Math.max(0, Number(nextClip.startTime) || 0);
+    const knownSourceDur = Math.max(
+      editorSourceDuration || 0,
+      Number(nextClip.sourceDuration) || 0,
+      Number(nextClip.endTime) || 0
+    );
+
+    const applyTrimBounds = (rawStart: number, rawEnd: number) => {
+      let s = Math.max(0, Number(rawStart) || 0);
+      let e = Math.max(s + 1.5, Number(rawEnd) || s + 15);
+      if (knownSourceDur > 1.5) {
+        e = Math.min(knownSourceDur, e);
+        s = Math.min(Math.max(0, e - 1.5), s);
+      }
+      s = Math.round(s * 100) / 100;
+      e = Math.round(e * 100) / 100;
+      const dur = Math.max(1.5, Math.round((e - s) * 10) / 10);
+
+      nextClip.startTime = s;
+      nextClip.endTime = e;
+      nextClip.duration = `${dur.toFixed(1)}s`;
+      if (knownSourceDur > 1.5) {
+        nextClip.sourceDuration = knownSourceDur;
+      }
+
+      if (!actions.autoGenerateSubtitlesForTrim && actions.clearSubtitles !== true) {
+        nextClip.captions = (nextClip.captions || [])
+          .map((cap) => {
+            const absS = prevStart + cap.start;
+            const absE = prevStart + cap.end;
+            const relS = Math.max(0, Math.round((absS - s) * 100) / 100);
+            const relE = Math.min(dur, Math.round((absE - s) * 100) / 100);
+            return relE > relS + 0.1 ? { ...cap, start: relS, end: relE } : null;
+          })
+          .filter((x): x is CaptionItem => Boolean(x));
+      }
+
+      didTrimOrSlice = true;
+      setCurrentTime(0);
+      badges.push(`✓ Dipotong ke ${formatClipClock(s)} – ${formatClipClock(e)} (${dur.toFixed(1)}d)`);
+    };
+
+    // 1A. Acoustic Quote-to-Trim (when pasted timestamp exceeds local screen-recording length)
+    if (actions.matchQuoteToTrim && actions.matchQuoteToTrim.trim()) {
+      const targetQuote = actions.matchQuoteToTrim.trim();
+      let located = false;
+      const srcFile = await resolveFileForClipAudio(nextClip);
+      if (srcFile) {
+        let scanOffset = 0;
+        let fullAudioDur = knownSourceDur;
+        for (let pass = 0; pass < 6; pass++) {
+          const wav = await extractLocalAudioWavBase64(srcFile, scanOffset);
+          if (!wav || !wav.audioBase64) break;
+          fullAudioDur = Math.max(fullAudioDur, wav.duration || 0);
+          const locRes = await fetch('/api/locate-quote-trim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              quoteText: targetQuote,
+              audioBase64: wav.audioBase64,
+              audioMimeType: wav.audioMimeType,
+              audioOffsetSeconds: wav.audioOffsetSeconds,
+              videoDurationSeconds: fullAudioDur,
+            }),
+          });
+          const locData = await locRes.json().catch(() => null);
+          if (locRes.ok && locData?.success && locData.found) {
+            applyTrimBounds(locData.startSeconds, locData.endSeconds);
+            const trimStart = nextClip.startTime;
+            const trimDur = Math.max(1.5, nextClip.endTime - nextClip.startTime);
+            if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
+              prePopulatedTrimSubs = locData.subtitles
+                .map((s: any, idx: number) => {
+                  const rS = Math.max(0, Math.round(((Number(s.start_sec) || 0) - trimStart) * 100) / 100);
+                  const rE = Math.min(trimDur, Math.max(rS + 0.15, Math.round(((Number(s.end_sec) || 0) - trimStart) * 100) / 100));
+                  const txt = String(s.text || '').trim();
+                  return {
+                    id: `cap-ai-trim-${idx}-${Date.now()}`,
+                    start: rS,
+                    end: rE,
+                    text: txt,
+                    highlightWord: pickBestHighlightWordClient(txt.split(/\s+/).filter(Boolean), ''),
+                  };
+                })
+                .filter((c: CaptionItem) => c.text.length > 0);
+            }
+            located = true;
+            break;
+          }
+          if (!fullAudioDur || wav.audioOffsetSeconds + 330 >= fullAudioDur) break;
+          scanOffset = wav.audioOffsetSeconds + 320;
+        }
+      } else if (nextClip.youtubeVideoId) {
+        const locRes = await fetch('/api/locate-quote-trim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            quoteText: targetQuote,
+            videoId: nextClip.youtubeVideoId,
+            videoDurationSeconds: knownSourceDur,
+          }),
+        });
+        const locData = await locRes.json().catch(() => null);
+        if (locRes.ok && locData?.success && locData.found) {
+          applyTrimBounds(locData.startSeconds, locData.endSeconds);
+          located = true;
+        }
+      }
+      if (!located) {
+        badges.push('⚠ Kutipan tidak ditemukan di audio');
+      }
+    } else if (
+      actions.trimRange &&
+      Number.isFinite(Number(actions.trimRange.startSeconds)) &&
+      Number.isFinite(Number(actions.trimRange.endSeconds)) &&
+      Number(actions.trimRange.endSeconds) > Number(actions.trimRange.startSeconds)
+    ) {
+      applyTrimBounds(Number(actions.trimRange.startSeconds), Number(actions.trimRange.endSeconds));
+    }
+
+    // 1B. Set Video Title
+    if (actions.setVideoTitle && String(actions.setVideoTitle).trim()) {
+      nextClip.title = String(actions.setVideoTitle).trim();
+      badges.push('✓ Judul diperbarui');
+    }
+
+    if (actions.setAspectRatio && actions.setAspectRatio.toLowerCase() !== 'asli') {
+      const validRatios: AspectRatioType[] = ['9:16', '16:9', '1:1', '4:5', '3:4', '4:3', '5:8', '2:1', '2.35:1', '1.85:1'];
+      const found = validRatios.find((r) => r === actions.setAspectRatio);
+      if (found) {
+        nextAspect = found;
+        nextClip.aspectRatio = found;
+        badges.push(`✓ Rasio ${found}`);
+      }
+    }
+
+    if (actions.enableAutoReframe) {
+      nextClip.framingLayout = 'full-bleed';
+      badges.push('✓ Auto Reframe');
+    }
+
+    if (actions.setPlaybackSpeed) {
+      badges.push(`✓ Speed ${Number(actions.setPlaybackSpeed).toFixed(1)}x`);
+    }
+
+    if (actions.clearSubtitles) {
+      nextClip.captions = [];
+      badges.push('✓ Subtitle Dihapus');
+    } else {
+      if (actions.setSubtitleTemplate) {
+        const tplLower = actions.setSubtitleTemplate.toLowerCase();
+        if (tplLower.includes('neon')) nextCaptionStyle = 'neon';
+        else if (tplLower.includes('karaoke') || tplLower.includes('pill')) nextCaptionStyle = 'karaoke';
+        else if (tplLower.includes('simple') || tplLower.includes('clean') || tplLower.includes('minimal')) nextCaptionStyle = 'minimal';
+        else nextCaptionStyle = 'hormozi';
+        badges.push(`✓ Gaya ${actions.setSubtitleTemplate}`);
+      }
+      if (actions.setSubtitleHighlightColor) {
+        nextClip.styleRecipe = {
+          ...(nextClip.styleRecipe || {
+            cornerBadge: { enabled: false, text: '', position: 'top-left', accentColor: '#DC2626', hasLeftBracket: false },
+            hasEditorialCard: false,
+            subtitleMode: 'multi-word',
+            subtitleColor: actions.setSubtitleHighlightColor,
+            subtitleStrokeColor: '#000000',
+            hasSfx: false,
+            hasZoomTransitions: false,
+          }),
+          highlightWordColor: actions.setSubtitleHighlightColor,
+          primaryTextColor: actions.setSubtitleHighlightColor,
+        };
+        badges.push(`✓ Subtitle ${actions.setSubtitleHighlightColor === '#FACC15' ? 'Kuning' : actions.setSubtitleHighlightColor}`);
+      }
+    }
+
+    if (actions.addHookOverlay?.text) {
+      const clipDurNow = Math.max(1.5, nextClip.endTime - nextClip.startTime || 30);
+      nextClip.hook = actions.addHookOverlay.text.trim();
+      nextClip.hookPosition = didTrimOrSlice ? 'top' : nextClip.hookPosition || 'top';
+      nextClip.hookDuration = didTrimOrSlice
+        ? clipDurNow
+        : Math.max(1.5, Math.min(clipDurNow, Number(actions.addHookOverlay.durationSeconds) || clipDurNow));
+      badges.push(didTrimOrSlice ? '✓ Hook Heading terpasang' : `✓ Hook "${actions.addHookOverlay.text.slice(0, 18)}"`);
+    } else if (actions.updateExistingHookText) {
+      nextClip.hook = actions.updateExistingHookText.trim();
+      badges.push('✓ Update Hook');
+    }
+
+    if (actions.addSfx?.type) {
+      nextClip.applySfx = true;
+      badges.push(`✓ SFX ${actions.addSfx.type.toUpperCase()}`);
+    }
+
+    if (!didTrimOrSlice && actions.trimEndSeconds && Number.isFinite(actions.trimEndSeconds)) {
+      const nextEnd = Math.max(nextClip.startTime + 1.5, nextClip.startTime + Number(actions.trimEndSeconds));
+      nextClip.endTime = nextEnd;
+      nextClip.duration = `${Math.round(nextEnd - nextClip.startTime)}s`;
+      badges.push(`✓ Durasi ${Math.round(nextEnd - nextClip.startTime)}s`);
+    }
+
+    // 1C. Auto-generate synced subtitles strictly for the newly trimmed slice
+    const shouldGenerateSubs =
+      actions.clearSubtitles !== true &&
+      Boolean(actions.autoGenerateSubtitlesForTrim || actions.generateAutoSubtitles);
+    if (shouldGenerateSubs) {
+      if (prePopulatedTrimSubs && prePopulatedTrimSubs.length > 0) {
+        nextClip.captions = prePopulatedTrimSubs;
+        badges.push('✓ Subtitle otomatis dibuat');
+      } else {
+        const trimS = Math.max(0, Number(nextClip.startTime) || 0);
+        const trimE = Math.max(trimS + 1.5, Number(nextClip.endTime) || trimS + 15);
+        const trimDur = trimE - trimS;
+        const srcFile = await resolveFileForClipAudio(nextClip);
+        const subPayload: Record<string, any> = {
+          startSec: trimS,
+          endSec: trimE,
+          fileName: nextClip.title || 'Clip Video',
+        };
+        if (srcFile) {
+          const wav = await extractLocalAudioWavBase64(srcFile, trimS, {
+            maxDurationSeconds: Math.min(340, trimDur + 1.5),
+          });
+          if (wav && wav.audioBase64) {
+            subPayload.audioBase64 = wav.audioBase64;
+            subPayload.audioMimeType = wav.audioMimeType;
+            subPayload.startSec = Math.max(0, trimS - wav.audioOffsetSeconds);
+            subPayload.endSec = Math.max(subPayload.startSec + 1, trimE - wav.audioOffsetSeconds);
+          }
+        } else if (nextClip.youtubeVideoId) {
+          subPayload.videoId = nextClip.youtubeVideoId;
+        }
+        if (subPayload.audioBase64 || subPayload.videoId) {
+          try {
+            const subRes = await fetch('/api/generate-subtitles', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(subPayload),
+            });
+            const subData = await subRes.json().catch(() => null);
+            if (subRes.ok && subData?.success && Array.isArray(subData.subtitles)) {
+              const baseOffset = subPayload.audioBase64 ? subPayload.startSec : trimS;
+              nextClip.captions = subData.subtitles
+                .map((s: any, idx: number) => {
+                  const rS = Math.max(0, Math.round(((Number(s.start_sec) || 0) - baseOffset) * 100) / 100);
+                  const rE = Math.min(trimDur, Math.max(rS + 0.15, Math.round(((Number(s.end_sec) || 0) - baseOffset) * 100) / 100));
+                  const txt = String(s.text || '').trim();
+                  return {
+                    id: `cap-ai-${idx}-${Date.now()}`,
+                    start: rS,
+                    end: rE,
+                    text: txt,
+                    highlightWord: pickBestHighlightWordClient(txt.split(/\s+/).filter(Boolean), ''),
+                  };
+                })
+                .filter((c: CaptionItem) => c.text.length > 0 && c.end > c.start);
+              if (nextClip.captions.length > 0) {
+                badges.push('✓ Subtitle otomatis dibuat');
+              }
+            }
+          } catch {
+            // non-fatal subtitle generation failure
+          }
+        }
+      }
+    }
+
+    if (actions.addMotionGraphic) {
+      const mg = actions.addMotionGraphic;
+      const clipDur = Math.max(2, nextClip.endTime - nextClip.startTime || 30);
+      const rawAt = Number.isFinite(Number(mg.atSeconds)) ? Number(mg.atSeconds) : currentTime;
+      const startTime = Math.max(0, Math.min(Math.max(0, clipDur - 1), Math.round(rawAt * 10) / 10));
+      const duration = Math.max(1, Math.min(clipDur - startTime, Number(mg.durationSeconds) || 4));
+      const newMg: MotionGraphicItem = {
+        id: `mg-ai-${Date.now()}`,
+        type: mg.type || 'callout-card',
+        title: String(mg.title || 'Sorotan Utama'),
+        subtitle: String(mg.subtitle || ''),
+        startValue: mg.startValue || undefined,
+        endValue: mg.endValue || undefined,
+        accentColor: mg.accentColor || '#2563EB',
+        startTime,
+        duration,
+      };
+      nextClip.motionGraphics = [...(nextClip.motionGraphics || []), newMg];
+      badges.push(`✓ Remotion ${mg.type}`);
+    }
+
+    setAspectRatio(nextAspect);
+    setCaptionStyle(nextCaptionStyle);
+    setSelectedClip(nextClip);
+    setCurrentVideoData((prev) => ({
+      ...prev,
+      clips: prev.clips.map((c) => (c.id === nextClip.id ? nextClip : c)),
+    }));
+    return badges;
   };
 
   const handleOpenProject = (project: ProjectItem) => {
@@ -753,8 +1156,19 @@ export default function App() {
                 isPlaying={isPlaying}
                 setIsPlaying={setIsPlaying}
                 onUpdateCaptions={handleUpdateCaptions}
+                onUpdateMotionGraphics={handleUpdateMotionGraphics}
               />
             </div>
+
+            <AiEditFloatingWidget
+              clip={selectedClip}
+              aspectRatio={aspectRatio}
+              captionStyle={captionStyle}
+              playheadSeconds={currentTime}
+              sourceDurationSeconds={editorSourceDuration || selectedClip.sourceDuration || undefined}
+              onApplySnapshot={handleApplyAiEditSnapshot}
+              onApplyAiActions={handleApplyAiEditActions}
+            />
           </div>
         )}
       </main>

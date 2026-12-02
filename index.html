@@ -3918,11 +3918,15 @@
     }
 
     .timeline-block-video {
-      background: linear-gradient(135deg, #0A192F 0%, #1E3A8A 60%, #2563EB 100%);
+      top: 0;
+      bottom: 0;
+      height: 100%;
+      background: #0A192F;
       color: #FFFFFF;
       padding: 0;
       justify-content: space-between;
       overflow: hidden;
+      border-width: 1.5px;
     }
 
     .timeline-block-video.is-selected {
@@ -3933,18 +3937,27 @@
       position: absolute;
       inset: 0;
       display: flex;
+      flex-wrap: nowrap;
       width: 100%;
       height: 100%;
+      gap: 0;
       pointer-events: none;
-      opacity: 0.96;
+      opacity: 1;
     }
 
     .timeline-filmstrip-img {
       flex: 1 1 0;
       min-width: 0;
       height: 100%;
+      display: block;
       object-fit: cover;
-      border-right: 1px solid rgba(10, 25, 47, 0.25);
+      object-position: center 18%;
+      filter: brightness(1.05) contrast(1.05);
+      border-right: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .timeline-filmstrip-img:last-child {
+      border-right: 0;
     }
 
     .timeline-video-meta-pill {
@@ -3952,8 +3965,7 @@
       top: 3px;
       left: 5px;
       z-index: 2;
-      background: rgba(7, 19, 36, 0.72);
-      backdrop-filter: blur(3px);
+      background: rgba(10, 25, 47, 0.78);
       color: #FFFFFF;
       font-size: 0.58rem;
       font-weight: 700;
@@ -3966,27 +3978,29 @@
 
     .timeline-video-add-btn {
       position: absolute;
-      right: 4px;
+      left: calc(100% + 6px);
       top: 50%;
       transform: translateY(-50%);
       z-index: 8;
-      width: 26px;
-      height: 28px;
-      border-radius: 8px;
-      background: linear-gradient(145deg, #2B6BF3, #2563EB);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      box-shadow: var(--neu-shadow-cta);
+      width: 36px;
+      height: 36px;
+      border-radius: 0.5rem;
+      background: #FFFFFF;
+      color: #0A192F;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 1px 3px rgba(10, 25, 47, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
       cursor: pointer;
     }
 
     .timeline-video-add-btn:hover {
-      background: #1D4ED8;
-      color: #FFFFFF;
+      background: #F8FAFC;
+      color: #2563EB;
     }
 
     .timeline-block-hook {
@@ -4017,6 +4031,15 @@
       bottom: 2px;
       height: 21px;
       background: linear-gradient(135deg, #6D28D9 0%, #7C3AED 100%);
+      color: #FFFFFF;
+      font-size: 0.62rem;
+    }
+
+    .timeline-block-motion {
+      top: auto;
+      bottom: 2px;
+      height: 21px;
+      background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%);
       color: #FFFFFF;
       font-size: 0.62rem;
     }
@@ -4605,9 +4628,9 @@
       }
 
       .capcut-stage-area {
-        height: 31dvh;
-        min-height: 168px;
-        max-height: 35dvh;
+        height: 30dvh;
+        min-height: 162px;
+        max-height: 34dvh;
         padding: 0.25rem;
         border-radius: 0.78rem;
       }
@@ -4721,17 +4744,26 @@
         font-size: 0.86rem;
       }
 
-      .timeline-label-ruler { height: 22px !important; }
-      .timeline-label-video { height: 36px !important; }
-      .timeline-label-audio { height: 40px !important; }
-      .timeline-label-sub { height: 38px !important; }
-      .timeline-label-overlay { height: 38px !important; }
+      .timeline-label-ruler { height: 20px !important; }
+      .timeline-label-video { height: 62px !important; }
+      .timeline-label-audio { height: 34px !important; }
+      .timeline-label-sub { height: 34px !important; }
+      .timeline-label-overlay { height: 34px !important; }
 
-      .timeline-ruler-dark { height: 22px !important; font-size: 0.62rem; }
-      #videoTrackWrapper, #videoTrackContainer { height: 36px !important; }
-      #audioTrackContainer { height: 40px !important; }
-      #subtitleTrackContainer { height: 38px !important; }
-      #overlayTrackContainer { height: 38px !important; }
+      .timeline-ruler-dark { height: 20px !important; font-size: 0.6rem; }
+      #videoTrackWrapper, #videoTrackContainer { height: 62px !important; }
+      #audioTrackContainer { height: 34px !important; }
+      #subtitleTrackContainer { height: 34px !important; }
+      #overlayTrackContainer { height: 34px !important; }
+      #subtitleTrackContainer .timeline-block-hook { height: 14px !important; top: 1px !important; font-size: 0.56rem !important; }
+      #subtitleTrackContainer .timeline-block-subtitle { height: 16px !important; bottom: 1px !important; font-size: 0.58rem !important; }
+      #overlayTrackContainer .timeline-block-broll { height: 14px !important; top: 1px !important; font-size: 0.56rem !important; }
+      #overlayTrackContainer .timeline-block-vfx { height: 14px !important; bottom: 1px !important; font-size: 0.56rem !important; }
+      #audioTrackContainer .timeline-block-music,
+      #audioTrackContainer .timeline-block-extracted { height: 15px !important; top: 1px !important; font-size: 0.56rem !important; }
+      #audioTrackContainer.audio-no-sfx .timeline-block-music,
+      #audioTrackContainer.audio-no-sfx .timeline-block-extracted { height: 26px !important; top: 3px !important; }
+      #audioTrackContainer .timeline-block-sfx { height: 14px !important; bottom: 1px !important; font-size: 0.56rem !important; }
 
       /* Slide-Up Bottom Edit Sheet & Two-Level CapCut Icon Toolbar */
       .studio-right-panel-col,
@@ -4859,6 +4891,16 @@
         pointer-events: auto;
       }
 
+      body.editor-mobile-sheet-open.editor-mobile-hide-dock #videoEditorBottomDock {
+        display: none !important;
+      }
+
+      body.editor-mobile-sheet-open.editor-mobile-hide-dock #editorBottomDrawer.capcut-bottom-drawer {
+        bottom: 0 !important;
+        max-height: 54dvh;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
       /* Mobile Contextual Sub-Tool Filtering inside Level 3 Bottom Sheet */
       #editorBottomDrawer.mobile-tool-edit-crop #editorEditTopToolbar,
       #editorBottomDrawer.mobile-tool-edit-reframe #editorEditTopToolbar,
@@ -4948,6 +4990,394 @@
       .mobile-sheet-scroll-body {
         display: contents;
       }
+      .timeline-zoom-inner {
+        min-width: 0 !important;
+        width: calc(100% - 52px);
+      }
+      .timeline-label-ruler,
+      .timeline-ruler-dark {
+        height: 20px !important;
+      }
+      .timeline-label-video,
+      #videoTrackWrapper,
+      #videoTrackContainer {
+        height: 76px !important;
+      }
+      .timeline-label-audio,
+      #audioTrackContainer {
+        height: 36px !important;
+      }
+      .timeline-label-sub,
+      #subtitleTrackContainer {
+        height: 36px !important;
+      }
+      .timeline-label-overlay,
+      #overlayTrackContainer {
+        height: 36px !important;
+      }
+      #subtitleTrackContainer .timeline-block-hook { height: 15px !important; top: 2px !important; }
+      #subtitleTrackContainer .timeline-block-subtitle { height: 17px !important; bottom: 2px !important; }
+      #overlayTrackContainer .timeline-block-broll { height: 15px !important; top: 2px !important; }
+      #overlayTrackContainer .timeline-block-vfx { height: 15px !important; bottom: 2px !important; }
+      #audioTrackContainer .timeline-block-music,
+      #audioTrackContainer .timeline-block-extracted { height: 16px !important; top: 2px !important; }
+      #audioTrackContainer.audio-no-sfx .timeline-block-music,
+      #audioTrackContainer.audio-no-sfx .timeline-block-extracted { height: 28px !important; top: 4px !important; }
+      #audioTrackContainer .timeline-block-sfx { height: 14px !important; bottom: 2px !important; }
+      .timeline-video-add-btn {
+        left: calc(100% + 8px);
+        width: 40px;
+        height: 40px;
+        border-radius: 0.75rem;
+        font-size: 1.05rem;
+        box-shadow: 0 1px 4px rgba(10, 25, 47, 0.16);
+      }
+    }
+
+    /* =====================================================================
+       Compact Floating AI Chat Assistant ("AI Edit" Widget inside Edit Video)
+       ===================================================================== */
+    .ai-edit-floating-trigger {
+      position: fixed;
+      bottom: 74px;
+      right: 12px;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.54rem 0.92rem;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 10px 24px -6px rgba(10, 25, 47, 0.42), 0 0 0 1px rgba(37, 99, 235, 0.25);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: grab;
+      white-space: nowrap;
+      touch-action: none;
+      user-select: none;
+      transition: filter 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ai-edit-floating-trigger:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 14px 28px -6px rgba(37, 99, 235, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.5);
+      color: #FFFFFF;
+    }
+
+    .ai-edit-floating-trigger:active {
+      cursor: grabbing;
+    }
+
+    .ai-edit-floating-popover {
+      position: fixed;
+      bottom: 74px;
+      right: 12px;
+      z-index: 65;
+      width: 340px;
+      max-width: 92vw;
+      height: 380px;
+      max-height: 62vh;
+      min-width: 300px;
+      min-height: 320px;
+      border-radius: 1rem;
+      background: rgba(230, 236, 245, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 24px 48px -12px rgba(10, 25, 47, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .ai-edit-floating-trigger {
+        bottom: 16px;
+        right: 16px;
+        z-index: 40;
+      }
+      .ai-edit-floating-popover {
+        bottom: 16px;
+        right: 16px;
+        z-index: 50;
+        max-width: 680px;
+        max-height: 78vh;
+      }
+    }
+
+    .ai-edit-resize-handle {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      z-index: 20;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .ai-edit-resize-handle.nw {
+      top: 0;
+      left: 0;
+      cursor: nwse-resize;
+    }
+
+    .ai-edit-resize-handle.nw::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid rgba(255, 255, 255, 0.72);
+      border-left: 2px solid rgba(255, 255, 255, 0.72);
+      border-top-left-radius: 2px;
+      pointer-events: none;
+    }
+
+    .ai-edit-resize-handle.ne {
+      top: 0;
+      right: 0;
+      cursor: nesw-resize;
+    }
+
+    .ai-edit-resize-handle.sw {
+      bottom: 0;
+      left: 0;
+      cursor: nesw-resize;
+    }
+
+    .ai-edit-resize-handle.se {
+      bottom: 0;
+      right: 0;
+      cursor: nwse-resize;
+    }
+
+    .ai-edit-resize-handle.se::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-bottom: 2px solid rgba(10, 25, 47, 0.45);
+      border-right: 2px solid rgba(10, 25, 47, 0.45);
+      border-bottom-right-radius: 2px;
+      pointer-events: none;
+    }
+
+    .ai-edit-popover-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.62rem 0.78rem;
+      background: linear-gradient(135deg, #0A192F 0%, #162B4D 100%);
+      color: #FFFFFF;
+      flex-shrink: 0;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .ai-edit-popover-header:active {
+      cursor: grabbing;
+    }
+
+    .ai-edit-popover-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.14s ease;
+    }
+
+    .ai-edit-popover-close:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .ai-edit-chat-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0.65rem 0.72rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .ai-edit-bubble-user {
+      align-self: flex-end;
+      max-width: 85%;
+      background: #2563EB;
+      color: #FFFFFF;
+      border-radius: 0.85rem 0.85rem 0.25rem 0.85rem;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.74rem;
+      font-weight: 500;
+      line-height: 1.4;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+      word-break: break-word;
+    }
+
+    .ai-edit-card-ai {
+      align-self: flex-start;
+      max-width: 92%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0F172A;
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      border-radius: 0.85rem 0.85rem 0.85rem 0.25rem;
+      padding: 0.52rem 0.68rem;
+      font-size: 0.73rem;
+      line-height: 1.42;
+      box-shadow: 0 3px 10px rgba(10, 25, 47, 0.06);
+    }
+
+    .ai-edit-card-error {
+      background: rgba(254, 242, 242, 0.96);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #991B1B;
+    }
+
+    .ai-edit-action-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      margin-top: 0.4rem;
+    }
+
+    .ai-edit-action-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.14rem 0.44rem;
+      border-radius: 0.45rem;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid rgba(37, 99, 235, 0.2);
+      font-size: 0.64rem;
+      font-weight: 700;
+    }
+
+    .ai-edit-undo-btn {
+      margin-top: 0.45rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.2rem 0.52rem;
+      border-radius: 0.48rem;
+      border: 1px solid rgba(10, 25, 47, 0.15);
+      background: #F1F5F9;
+      color: #0A192F;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ai-edit-undo-btn:hover:not(:disabled) {
+      background: #0A192F;
+      color: #FFFFFF;
+    }
+
+    .ai-edit-undo-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .ai-edit-presets-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.65rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-top: 1px solid rgba(163, 177, 198, 0.32);
+      background: rgba(248, 250, 252, 0.58);
+      flex-shrink: 0;
+    }
+
+    .ai-edit-presets-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ai-edit-preset-chip {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 0.22rem 0.58rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(37, 99, 235, 0.24);
+      background: #FFFFFF;
+      color: #0A192F;
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .ai-edit-preset-chip:hover {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #2563EB;
+    }
+
+    .ai-edit-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.45rem 0.65rem 0.55rem;
+      border-top: 1px solid rgba(163, 177, 198, 0.32);
+      background: rgba(255, 255, 255, 0.72);
+      flex-shrink: 0;
+    }
+
+    .ai-edit-input-field {
+      flex: 1 1 0;
+      min-width: 0;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: #FFFFFF;
+      color: #0F172A;
+      border-radius: 0.65rem;
+      padding: 0.36rem 0.62rem;
+      font-size: 0.74rem;
+      outline: none;
+    }
+
+    .ai-edit-input-field:focus {
+      border-color: #2563EB;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    }
+
+    .ai-edit-send-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.24rem;
+      height: 30px;
+      padding: 0 0.68rem;
+      border-radius: 0.65rem;
+      border: 0;
+      background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);
+      color: #FFFFFF;
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.14s ease;
+    }
+
+    .ai-edit-send-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
     }
 
     /* =====================================================================
@@ -7905,6 +8335,9 @@
                     <!-- Multi-Layer B-Roll / Custom Image & Video Overlays (Freely Draggable 0-100% + Corner Resize) -->
                     <div id="editorBrollLayersContainer" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; z-index: 8;"></div>
 
+                    <!-- Client-Side Remotion Motion Graphics Player Mount (Transparent Overlay) -->
+                    <div id="editorRemotionStageMount" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; z-index: 9;"></div>
+
                     <!-- Optional Reference Corner Badge / Watermark -->
                     <div id="editorCornerBadgeLayer" class="position-absolute top-0 start-0 m-2 d-none" style="pointer-events: none; z-index: 9;">
                       <span id="editorCornerBadgeText" class="clipa-corner-bracket-badge" style="font-size: 0.62rem;"></span>
@@ -7972,9 +8405,13 @@
                     <option value="asli">Asli</option>
                     <option value="9:16">9:16 TikTok</option>
                     <option value="16:9">16:9 YT</option>
-                    <option value="1:1">1:1 IG</option>
-                    <option value="4:3">4:3</option>
-                    <option value="3:4">3:4</option>
+                    <option value="1:1">1:1 Square</option>
+                    <option value="4:3">4:3 Klasik</option>
+                    <option value="3:4">3:4 Potret</option>
+                    <option value="5:8">5:8 Editorial</option>
+                    <option value="2:1">2:1 Wide</option>
+                    <option value="2.35:1">2.35:1 Cinema</option>
+                    <option value="1.85:1">1.85:1 Theater</option>
                   </select>
                   <select id="editorExportResSelect" class="form-select form-select-sm studio-res-select" style="width: auto;" onchange="syncEditorResolutionSelect(this.value)" aria-label="Resolusi Ekspor">
                     <option value="720p">720p</option>
@@ -8219,44 +8656,65 @@
                           <span class="small fw-bold text-navy"><i class="bi bi-aspect-ratio text-primary me-1"></i>Rasio Lembar Kerja</span>
                           <span class="small text-secondary font-mono-tabular" id="propCanvasAspectLabel" style="font-size: 0.64rem;">Asli</span>
                         </div>
-                        <div class="row row-cols-6 g-1 mb-2" id="editorAspectRatioGrid">
+                        <div class="row row-cols-5 g-1 mb-2" id="editorAspectRatioGrid">
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 active" data-aspect="asli" onclick="setEditorCropAspectRatio('asli')" title="Ukuran & Rasio Asli Video">
+                            <button type="button" class="aspect-ratio-card w-100 h-100 active" data-aspect="asli" onclick="setEditorCropAspectRatio('asli')" title="Ukuran & Rasio Asli Video">
                               <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
                               <span>Asli</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-aspect="9:16" onclick="setEditorCropAspectRatio('9:16')" title="TikTok / Reels / Shorts (1080x1920)">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="9:16" onclick="setEditorCropAspectRatio('9:16')" title="TikTok / Reels / Shorts (1080x1920)">
                               <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
                               <span>9:16</span>
-                              <small class="opacity-75" style="font-size: 0.52rem;">TikTok</small>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-aspect="16:9" onclick="setEditorCropAspectRatio('16:9')" title="YouTube Landscape (1920x1080)">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="16:9" onclick="setEditorCropAspectRatio('16:9')" title="YouTube Landscape (1920x1080)">
                               <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
                               <span>16:9</span>
-                              <small class="opacity-75" style="font-size: 0.52rem;">YouTube</small>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-aspect="1:1" onclick="setEditorCropAspectRatio('1:1')" title="Instagram Feed (1080x1080)">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1:1" onclick="setEditorCropAspectRatio('1:1')" title="Square Feed (1080x1080)">
                               <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
                               <span>1:1</span>
-                              <small class="opacity-75" style="font-size: 0.52rem;">IG</small>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-aspect="4:3" onclick="setEditorCropAspectRatio('4:3')" title="Layar 4:3 (1440x1080)">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="4:3" onclick="setEditorCropAspectRatio('4:3')" title="Classic TV / Presentation (1440x1080)">
                               <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
                               <span>4:3</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-aspect="3:4" onclick="setEditorCropAspectRatio('3:4')" title="Potret 3:4 (1080x1440)">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="3:4" onclick="setEditorCropAspectRatio('3:4')" title="Portrait Classic (1080x1440)">
                               <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
                               <span>3:4</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="5:8" onclick="setEditorCropAspectRatio('5:8')" title="Tall Portrait / Editorial (1080x1728)">
+                              <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
+                              <span>5:8</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2:1" onclick="setEditorCropAspectRatio('2:1')" title="Univisium / Wide Social (2160x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
+                              <span>2:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2.35:1" onclick="setEditorCropAspectRatio('2.35:1')" title="Cinemascope Anamorphic (2538x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
+                              <span>2.35:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1.85:1" onclick="setEditorCropAspectRatio('1.85:1')" title="Theatrical Widescreen (1998x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
+                              <span>1.85:1</span>
                             </button>
                           </div>
                         </div>
@@ -8327,41 +8785,65 @@
                         </p>
 
                         <div class="small fw-bold text-navy mb-1">Rasio Aspek Target</div>
-                        <div class="row row-cols-6 g-1 mb-2" id="editorReframeAspectGrid">
+                        <div class="row row-cols-5 g-1 mb-2" id="editorReframeAspectGrid">
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 active" data-reframe-aspect="asli" onclick="selectReframeTargetAspect('asli')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100 active" data-reframe-aspect="asli" onclick="selectReframeTargetAspect('asli')">
                               <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
                               <span>Asli</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-reframe-aspect="9:16" onclick="selectReframeTargetAspect('9:16')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="9:16" onclick="selectReframeTargetAspect('9:16')">
                               <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
                               <span>9:16</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-reframe-aspect="16:9" onclick="selectReframeTargetAspect('16:9')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="16:9" onclick="selectReframeTargetAspect('16:9')">
                               <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
                               <span>16:9</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-reframe-aspect="1:1" onclick="selectReframeTargetAspect('1:1')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="1:1" onclick="selectReframeTargetAspect('1:1')">
                               <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
                               <span>1:1</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-reframe-aspect="4:3" onclick="selectReframeTargetAspect('4:3')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="4:3" onclick="selectReframeTargetAspect('4:3')">
                               <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
                               <span>4:3</span>
                             </button>
                           </div>
                           <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100" data-reframe-aspect="3:4" onclick="selectReframeTargetAspect('3:4')">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="3:4" onclick="selectReframeTargetAspect('3:4')">
                               <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
                               <span>3:4</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="5:8" onclick="selectReframeTargetAspect('5:8')">
+                              <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
+                              <span>5:8</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="2:1" onclick="selectReframeTargetAspect('2:1')">
+                              <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
+                              <span>2:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="2.35:1" onclick="selectReframeTargetAspect('2.35:1')">
+                              <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
+                              <span>2.35:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-reframe-aspect="1.85:1" onclick="selectReframeTargetAspect('1.85:1')">
+                              <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
+                              <span>1.85:1</span>
                             </button>
                           </div>
                         </div>
@@ -8738,8 +9220,65 @@
                   <div id="subtitleRichStudioMount" class="capcut-drawer-surface"></div>
                 </div>
 
-                <!-- Pane 5: Overlay (Multi-Layer Gambar/Video Lokal & Stok Pixabay/Wikimedia + Posisi Bebas) -->
+                <!-- Pane 5: Overlay (Multi-Layer Gambar/Video Lokal, Motion Graphics Remotion & Stok Pixabay/Wikimedia) -->
                 <div id="editorDrawer-overlay" class="editor-drawer-pane d-none">
+                  <!-- Remotion Motion Graphic Quick Editor Card (shown when a motion graphic block is selected or added) -->
+                  <div id="propMotionGraphicCard" class="capcut-drawer-surface mb-2 d-none" style="border: 1px solid rgba(37, 99, 235, 0.35);">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                      <span class="small fw-bold text-navy"><i class="bi bi-bar-chart-line-fill text-primary me-1"></i>Motion Graphic Remotion <span id="propMotionBadge" class="badge bg-primary bg-opacity-10 text-primary ms-1">Aktif</span></span>
+                      <div class="d-flex align-items-center gap-1">
+                        <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="font-size: 0.68rem;" onclick="addNewMotionGraphicBlock('growth-chart')">+ Grafik Baru</button>
+                        <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="font-size: 0.68rem;" onclick="addNewMotionGraphicBlock('lower-third')">+ Lower-Third</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size: 0.68rem;" onclick="deleteSelectedMotionGraphic()"><i class="bi bi-trash3 me-1"></i>Hapus</button>
+                      </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                      <div class="col-6 col-md-3">
+                        <label for="propMotionType" class="form-label mb-1">Tipe Animasi</label>
+                        <select id="propMotionType" class="form-select form-select-sm" onchange="updateSelectedMotionGraphicProperties(); pushEditorHistorySnapshot();">
+                          <option value="growth-chart">Grafik Kenaikan</option>
+                          <option value="lower-third">Lower-Third Nama</option>
+                          <option value="callout-card">Kartu Sorotan</option>
+                          <option value="counter-badge">Badge Angka</option>
+                        </select>
+                      </div>
+                      <div class="col-6 col-md-4">
+                        <label for="propMotionTitle" class="form-label mb-1">Judul / Nama</label>
+                        <input type="text" id="propMotionTitle" class="form-control form-control-sm" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                      <div class="col-12 col-md-5">
+                        <label for="propMotionSubtitle" class="form-label mb-1">Subjudul / Keterangan</label>
+                        <input type="text" id="propMotionSubtitle" class="form-control form-control-sm" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                      <div class="col-4 col-md-2">
+                        <label for="propMotionStartVal" class="form-label mb-1">Nilai Awal</label>
+                        <input type="text" id="propMotionStartVal" class="form-control form-control-sm" placeholder="300 Rb" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                      <div class="col-4 col-md-2">
+                        <label for="propMotionEndVal" class="form-label mb-1">Target</label>
+                        <input type="text" id="propMotionEndVal" class="form-control form-control-sm" placeholder="1 Miliar" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                      <div class="col-4 col-md-3">
+                        <label for="propMotionAccent" class="form-label mb-1">Warna Aksen</label>
+                        <div class="d-flex align-items-center gap-1">
+                          <input type="color" id="propMotionAccent" class="form-control form-control-color form-control-sm p-0" style="width: 30px; height: 28px;" value="#2563EB" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                          <button type="button" class="btn btn-sm p-0 border rounded-circle" style="width: 18px; height: 18px; background: #2563EB;" title="Royal Blue" onclick="setSelectedMotionGraphicAccent('#2563EB')"></button>
+                          <button type="button" class="btn btn-sm p-0 border rounded-circle" style="width: 18px; height: 18px; background: #FACC15;" title="Gold Yellow" onclick="setSelectedMotionGraphicAccent('#FACC15')"></button>
+                          <button type="button" class="btn btn-sm p-0 border rounded-circle" style="width: 18px; height: 18px; background: #10B981;" title="Emerald" onclick="setSelectedMotionGraphicAccent('#10B981')"></button>
+                        </div>
+                      </div>
+                      <div class="col-6 col-md-2">
+                        <label for="propMotionStartTime" class="form-label mb-1">Mulai (d)</label>
+                        <input type="number" step="0.1" min="0" id="propMotionStartTime" class="form-control form-control-sm font-mono-tabular" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                      <div class="col-6 col-md-3">
+                        <label for="propMotionDuration" class="form-label mb-1">Durasi (d)</label>
+                        <input type="number" step="0.5" min="0.5" id="propMotionDuration" class="form-control form-control-sm font-mono-tabular" oninput="updateSelectedMotionGraphicProperties()" onchange="pushEditorHistorySnapshot()" />
+                      </div>
+                    </div>
+                  </div>
                   <div class="row g-2">
                     <div id="editorOverlayColMedia" class="col-12 col-xl-6">
                       <div class="capcut-drawer-surface h-100">
@@ -8751,6 +9290,9 @@
                             <input type="file" id="editorBrollQuickUploadInput" class="d-none" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onchange="handleUploadBrollImage(this, true)" />
                             <button type="button" class="btn btn-sm btn-capcut-ghost py-1 px-2" onclick="addNewBrollBlock()">
                               <i class="bi bi-images text-primary me-1"></i>+ B-Roll Otomatis
+                            </button>
+                            <button type="button" class="btn btn-sm btn-capcut-ghost py-1 px-2" onclick="addNewMotionGraphicBlock('growth-chart')">
+                              <i class="bi bi-bar-chart-line-fill text-primary me-1"></i>+ Grafik Animasi
                             </button>
                           </div>
 
@@ -9113,19 +9655,19 @@
             <div class="row g-2 flex-nowrap">
               <!-- Fixed Left Track Labels Column (Compact 36px Sticky Icons on Mobile) -->
               <div class="col-auto d-flex flex-column gap-1 timeline-labels-col" style="width: 124px; flex-shrink: 0;">
-                <div class="capcut-track-label px-1 text-secondary timeline-label-ruler" style="height: 24px;" title="Waktu">
+                <div class="capcut-track-label px-1 text-secondary timeline-label-ruler" style="height: 20px;" title="Waktu">
                   <i class="bi bi-stopwatch text-primary"></i><span class="timeline-track-label-text"> Waktu</span>
                 </div>
-                <div class="capcut-track-label px-1 timeline-label-video" style="height: 44px;" title="Track Video">
+                <div class="capcut-track-label px-1 timeline-label-video" style="height: 76px;" title="Track Video">
                   <i class="bi bi-film text-primary"></i><span class="timeline-track-label-text"> Track Video</span>
                 </div>
-                <div class="capcut-track-label px-1 timeline-label-audio" style="height: 52px;" title="Audio & SFX">
+                <div class="capcut-track-label px-1 timeline-label-audio" style="height: 36px;" title="Audio & SFX">
                   <i class="bi bi-soundwave text-success"></i><span class="timeline-track-label-text"> Audio &amp; SFX</span>
                 </div>
-                <div class="capcut-track-label px-1 timeline-label-sub" style="height: 48px;" title="Teks & Subtitle">
+                <div class="capcut-track-label px-1 timeline-label-sub" style="height: 36px;" title="Teks & Subtitle">
                   <i class="bi bi-fonts text-warning"></i><span class="timeline-track-label-text"> Teks &amp; Subtitle</span>
                 </div>
-                <div class="capcut-track-label px-1 timeline-label-overlay" style="height: 50px;" title="Overlay & Efek">
+                <div class="capcut-track-label px-1 timeline-label-overlay" style="height: 36px;" title="Overlay & Efek">
                   <i class="bi bi-stars text-primary"></i><span class="timeline-track-label-text"> Overlay &amp; Efek</span>
                 </div>
               </div>
@@ -9153,8 +9695,8 @@
                     </div>
 
                     <!-- Track 1: Track Video (Filmstrip + Speed + Add '+' Button) -->
-                    <div id="videoTrackWrapper" class="position-relative" style="height: 44px;">
-                      <div class="timeline-track-bar-dark h-100" id="videoTrackContainer" style="height: 44px; padding-right: 34px;">
+                    <div id="videoTrackWrapper" class="position-relative" style="height: 76px;">
+                      <div class="timeline-track-bar-dark h-100 w-100" id="videoTrackContainer" style="height: 76px;">
                         <!-- Filmstrip video bar segments injected dynamically -->
                       </div>
                       <label for="editorTimelineVideoAddInput" class="timeline-video-add-btn" title="Ganti / Tambah Video Clip (.MP4)">
@@ -9164,17 +9706,17 @@
                     </div>
 
                     <!-- Track 2: Audio & SFX -->
-                    <div class="timeline-track-bar-dark p-1" id="audioTrackContainer" style="height: 52px;">
+                    <div class="timeline-track-bar-dark p-1" id="audioTrackContainer" style="height: 36px;">
                       <!-- Voice waveform + Music + SFX blocks injected dynamically -->
                     </div>
 
                     <!-- Track 3: Teks & Subtitle -->
-                    <div class="timeline-track-bar-dark" id="subtitleTrackContainer" style="height: 48px;">
+                    <div class="timeline-track-bar-dark" id="subtitleTrackContainer" style="height: 36px;">
                       <!-- Hook + Orange subtitle blocks injected dynamically -->
                     </div>
 
                     <!-- Track 4: Overlay & Efek -->
-                    <div class="timeline-track-bar-dark" id="overlayTrackContainer" style="height: 50px;">
+                    <div class="timeline-track-bar-dark" id="overlayTrackContainer" style="height: 36px;">
                       <!-- B-Roll + Efek Video blocks injected dynamically -->
                     </div>
                   </div>
@@ -9183,6 +9725,78 @@
               </div>
             </div>
           </div>
+        </div>
+        <!-- Compact Floating AI Edit Chat Assistant (Draggable + Desktop Corner-Resizable) -->
+        <button
+          type="button"
+          id="aiEditFloatingTrigger"
+          class="ai-edit-floating-trigger"
+          aria-label="Buka AI Edit Otomatis"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;" aria-hidden="true">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+          </svg>
+          <span style="pointer-events: none;">AI Edit</span>
+        </button>
+
+        <div
+          id="aiEditFloatingPopover"
+          class="ai-edit-floating-popover d-none"
+          role="dialog"
+          aria-label="AI Edit Otomatis"
+        >
+          <!-- Desktop Corner Resize Handles -->
+          <div class="ai-edit-resize-handle nw d-none d-md-block" data-ai-resize="nw" title="Ubah ukuran (tarik sudut)"></div>
+          <div class="ai-edit-resize-handle ne d-none d-md-block" data-ai-resize="ne" title="Ubah ukuran"></div>
+          <div class="ai-edit-resize-handle sw d-none d-md-block" data-ai-resize="sw" title="Ubah ukuran"></div>
+          <div class="ai-edit-resize-handle se d-none d-md-block" data-ai-resize="se" title="Ubah ukuran (tarik sudut)"></div>
+
+          <div id="aiEditPopoverHeader" class="ai-edit-popover-header">
+            <span class="fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.76rem; pointer-events: none;">
+              <i class="bi bi-grip-horizontal opacity-75"></i>
+              <span>&#10024; AI Edit Otomatis</span>
+            </span>
+            <button
+              type="button"
+              class="ai-edit-popover-close"
+              onpointerdown="event.stopPropagation()"
+              onclick="toggleVideoAiEditWidget(false)"
+              title="Tutup"
+              aria-label="Tutup"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+
+          <div id="aiEditChatBody" class="ai-edit-chat-body">
+            <div class="ai-edit-card-ai">
+              <div class="fw-semibold text-navy">Ketik instruksi edit video Anda.</div>
+              <div class="text-secondary mt-1" style="font-size: 0.67rem;">Misalnya ubah rasio, buat hook pembuka, atur warna subtitle, tambah SFX, atau percepat video.</div>
+            </div>
+          </div>
+
+          <div class="ai-edit-presets-row" aria-label="Perintah cepat AI Edit">
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Tambahkan grafik kenaikan animasi dari 300 Rb ke 1 Miliar di posisi sekarang')">+ Grafik Kenaikan Animasi</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Tambahkan lower-third nama pembicara dan jabatan di posisi sekarang')">+ Lower-Third Pembicara</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Ubah rasio ke 9:16 dan ganti subtitle warna kuning')">9:16 + Subtitle Kuning</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Buat hook judul pembuka yang menarik di awal video')">Buat Hook Pembuka</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Percepat video 1.2x dan tambah efek suara whoosh di awal')">Percepat 1.2x + Whoosh</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Hapus semua subtitle dari video ini')">Hapus Subtitle</button>
+          </div>
+
+          <form class="ai-edit-input-bar" onsubmit="handleVideoAiEditSubmit(event)">
+            <input
+              type="text"
+              id="aiEditInputField"
+              class="ai-edit-input-field"
+              placeholder="Contoh: Ubah 9:16, subtitle kuning..."
+              autocomplete="off"
+            />
+            <button type="submit" id="aiEditSendBtn" class="ai-edit-send-btn" title="Kirim perintah AI Edit">
+              <i class="bi bi-send-fill" style="font-size: 0.66rem;"></i>
+              <span>Kirim</span>
+            </button>
+          </form>
         </div>
         </div><!-- End #videoEditorWorkspaceShell -->
       </div>
@@ -9380,7 +9994,7 @@
         <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
           <div>
             <h2 class="h4 fw-bold text-navy mb-1">Gudang Referensi Gaya Edit</h2>
-            <p class="small text-secondary mb-0">Unggah video contoh agar AI meniru gaya teks, warna, dan efek otomatis, atau pilih template bawaan.</p>
+            <p class="small text-secondary mb-0">Unggah video referensi apa pun (Komedi / Lucu, Podcast, Edukasi, Vlog) agar AI meniru rasio frame, tata letak, dan gaya subtitle 1:1.</p>
           </div>
           <button type="button" class="btn btn-accent fw-bold px-3 py-2 rounded-3 text-nowrap" onclick="openUploadReferenceModal()">
             <i class="bi bi-plus-lg me-1"></i> Unggah Video Referensi
@@ -9768,7 +10382,10 @@
               <label for="settingDefaultRatio" class="form-label small fw-bold text-navy">Rasio Video Default</label>
               <select id="settingDefaultRatio" class="form-select">
                 <option value="9:16" selected>9:16 Vertikal (TikTok, Shorts, Reels)</option>
+                <option value="4:5">4:5 Vertikal (Instagram Feed)</option>
                 <option value="1:1">1:1 Persegi</option>
+                <option value="3:4">3:4 Potret</option>
+                <option value="4:3">4:3 Klasik</option>
                 <option value="16:9">16:9 Lanskap</option>
               </select>
             </div>
@@ -9913,7 +10530,7 @@
                 <span id="refVideoSelectedLabel" class="small text-secondary flex-grow-1 text-truncate" style="min-width: 0;">Belum ada file dipilih (.MP4 / .WEBM)</span>
               </div>
               <div class="form-text small text-secondary mt-2">
-                AI menganalisis 4 frame visual + trek audio untuk meniru teks, kartu, corner badge, zoom, dan SFX.
+                AI mendeteksi ukuran frame (9:16, 4:5, 1:1, 16:9), tata letak, dan anatomi subtitle dari 4 frame kunci (5%, 25%, 55%, 85%) + trek audio.
               </div>
             </div>
             <div id="refExtractProgress" class="d-none neu-well rounded-3 p-3 small fw-semibold text-navy">
@@ -10130,7 +10747,8 @@
     let selectedMusicId = null;
     let selectedSfxId = null;
     let selectedVfxId = null;
-    let editorSelectedTarget = "subtitle"; // 'subtitle' | 'hook' | 'broll' | 'vfx' | 'video' | 'voice' | 'music' | 'sfx'
+    let selectedMotionId = null;
+    let editorSelectedTarget = "subtitle"; // 'subtitle' | 'hook' | 'broll' | 'vfx' | 'motion' | 'video' | 'voice' | 'music' | 'sfx'
     let editorCurrentTime = 0;
     let isEditorPlaying = false;
     let editorTimer = null;
@@ -10166,56 +10784,7 @@
     let envGeminiAvailable = false;
     let studioKeysConfigPromise = null;
 
-    const BUILTIN_REFERENCE_RECIPES = [
-      {
-        id: "builtin_hormozi_fast",
-        name: "Gaya Hormozi Podcast Dinamis",
-        hook_style: "white_box",
-        hook_position: "bottom",
-        hook_duration_sec: 3.0,
-        subtitle_style: "mozi_pop",
-        emphasis_mode: "kinetic_scale",
-        primary_color: "#FFFFFF",
-        highlight_color: "#FACC15",
-        font_size_px: 20,
-        zoom_intensity: "dynamic",
-        broll_frequency: "frequent",
-        editing_rules: "Potongan ritme cepat, subtitle tepat di bawah wajah (Y: 54%), kotak Hook putih ringkas di bawah subtitle (Y: 76%) 3 detik awal, kata aktif membesar putih (kinetic 1.35x), dan B-Roll relevan.",
-        isBuiltin: true
-      },
-      {
-        id: "builtin_edu_clean",
-        name: "Edukasi Rapi & Profesional",
-        hook_style: "dark_pill",
-        hook_position: "bottom",
-        hook_duration_sec: 3.0,
-        subtitle_style: "simple_clean",
-        emphasis_mode: "color_highlight",
-        primary_color: "#FFFFFF",
-        highlight_color: "#FACC15",
-        font_size_px: 18,
-        zoom_intensity: "subtle",
-        broll_frequency: "moderate",
-        editing_rules: "Subtitle bersih mudah dibaca (Y: 54%) dengan sorotan kata aktif kuning, kapsul Hook rapi di bawah subtitle (Y: 76%), pacing tenang, dan B-Roll pendukung utama.",
-        isBuiltin: true
-      },
-      {
-        id: "builtin_story_karaoke",
-        name: "Storytelling Karaoke Pill",
-        hook_style: "dark_pill",
-        hook_position: "bottom",
-        hook_duration_sec: 3.0,
-        subtitle_style: "karaoke_pill",
-        emphasis_mode: "color_highlight",
-        primary_color: "#FFFFFF",
-        highlight_color: "#FACC15",
-        font_size_px: 18,
-        zoom_intensity: "dynamic",
-        broll_frequency: "moderate",
-        editing_rules: "Kapsul karaoke navy-biru kontras (Y: 54%) dengan posisi Hook proporsional (Y: 76%) dan transisi whoosh antar ide cerita yang kuat.",
-        isBuiltin: true
-      }
-    ];
+    const BUILTIN_REFERENCE_RECIPES = [];
 
     const MUSIC_PRESETS_META = {
       lofi: { label: "Lofi Chill Beat" },
@@ -10377,6 +10946,21 @@
         emphasisMode: "kinetic_scale",
         animation: "pop",
         accentType: "single_word_clean"
+      },
+      neon_glow: {
+        label: "Neon Glow",
+        fontFamily: "'Montserrat', sans-serif",
+        fontSize: 21,
+        color: "#6EE7B7",
+        highlightColor: "#38BDF8",
+        strokeColor: "#022C22",
+        strokeWidth: 2.0,
+        glowColor: "#38BDF8",
+        glowBlur: 14,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "pop",
+        accentType: "neon_glow"
       }
     };
 
@@ -12102,7 +12686,12 @@
       "16:9": 16 / 9,
       "1:1": 1,
       "4:3": 4 / 3,
-      "3:4": 3 / 4
+      "3:4": 3 / 4,
+      "5:8": 5 / 8,
+      "2:1": 2,
+      "2.35:1": 2.35,
+      "1.85:1": 1.85,
+      "4:5": 4 / 5
     };
 
     function getWorkspaceAspectRatioValue(clipObj, videoEl) {
@@ -12119,7 +12708,7 @@
       return 9 / 16;
     }
 
-    function getExportCanvasDimensions(clipObj, videoEl, resChoice) {
+    function calculateTargetCanvasDimensions(clipObj, videoEl, resChoice) {
       const baseShort = resChoice === "720p" ? 720 : (resChoice === "uhd" ? 1440 : 1080);
       const ratio = Math.max(0.25, Math.min(4.0, getWorkspaceAspectRatioValue(clipObj, videoEl)));
       let w, h;
@@ -12134,6 +12723,10 @@
       h = Math.max(360, Math.round(h / 2) * 2);
       const bitrate = resChoice === "720p" ? 4500000 : (resChoice === "uhd" ? 10500000 : 7000000);
       return { width: w, height: h, bitrate: bitrate };
+    }
+
+    function getExportCanvasDimensions(clipObj, videoEl, resChoice) {
+      return calculateTargetCanvasDimensions(clipObj, videoEl, resChoice);
     }
 
     function syncStageAspectDimensions() {
@@ -12201,8 +12794,7 @@
     })();
 
     function computeCropAspectRect(aspectKey, frameW, frameH) {
-      const ratios = { "16:9": 16 / 9, "1:1": 1, "4:3": 4 / 3, "3:4": 3 / 4, "9:16": 9 / 16 };
-      const targetRatio = ratios[aspectKey];
+      const targetRatio = WORKSPACE_ASPECT_MAP[aspectKey];
       if (!targetRatio || aspectKey === "asli" || aspectKey === "custom") {
         return { x: 0, y: 0, w: frameW, h: frameH, topPct: 0, bottomPct: 0 };
       }
@@ -14489,14 +15081,20 @@
       const isCustomPreset = Boolean(activeRecipe.isCustomReferencePreset || (csc && !csc.matchesExistingPreset));
       const bgShapeVal = (csc && csc.backgroundShape) || activeRecipe.backgroundShape || "none";
       const bgShapeLabel = bgShapeVal === "pill" ? "Kapsul Pill" : (bgShapeVal === "box" ? "Kotak" : (bgShapeVal === "gradient-bar" ? "Bar Gradasi" : "Tanpa Kotak"));
+      const recipeRatioVal = (csc && csc.aspectRatio) || activeRecipe.aspectRatio || "9:16";
+      const recipeFramingVal = (csc && csc.framingLayout) || activeRecipe.framingLayout || "full-bleed";
+      const recipeFramingLabel = recipeFramingVal === "blur-backdrop-center"
+        ? "Blur Backdrop Center"
+        : (recipeFramingVal === "split-screen" ? "Split-Screen" : "Full-Bleed");
 
       if (titleEl) titleEl.textContent = activeRecipe.name || "Gaya Referensi";
       if (rulesEl) {
-        rulesEl.textContent = activeRecipe.editing_rules || "Pengaturan subtitle, judul pembuka, zoom, dan B-Roll disesuaikan otomatis.";
+        rulesEl.textContent = activeRecipe.editing_rules || "Pengaturan rasio frame, subtitle, judul pembuka, zoom, dan B-Roll disesuaikan otomatis.";
       }
       if (badgesEl) {
         const badgeList = [
           isCustomPreset ? '<span class="badge bg-primary text-white px-2 py-1"><i class="bi bi-stars me-1"></i>Template Kustom AI: ' + escapeHtml(subMeta.label) + '</span>' : '',
+          '<span class="badge neu-badge text-navy px-2 py-1"><i class="bi bi-aspect-ratio text-primary me-1"></i>Rasio Aspek: ' + escapeHtml(recipeRatioVal) + ' (' + escapeHtml(recipeFramingLabel) + ')</span>',
           '<span class="badge neu-badge text-navy px-2 py-1"><i class="bi bi-chat-square-quote-fill text-primary me-1"></i>Subtitle: ' + escapeHtml(subMeta.label) + (subYLabel ? (" · " + subYLabel) : "") + '</span>',
           pacingLabel ? '<span class="badge neu-badge text-navy px-2 py-1"><i class="bi bi-stopwatch-fill text-primary me-1"></i>Ritme: ' + escapeHtml(pacingLabel) + '</span>' : '',
           '<span class="badge neu-badge text-navy px-2 py-1"><i class="bi bi-fonts text-primary me-1"></i>' + escapeHtml(fontNameRaw) + ' · ' + fontPx + 'px · ' + escapeHtml(bgShapeLabel) + '</span>',
@@ -14688,11 +15286,12 @@
           };
         }
 
-        const maxWindowSec = 340;
-        const audioOffset = totalDuration > maxWindowSec
-          ? Math.max(0, Math.min(totalDuration - maxWindowSec, Number(rangeStart) || 0))
+        const hasExplicitSlice = Boolean(options && Number(options.maxDurationSec) > 0);
+        const maxWindowSec = hasExplicitSlice ? Math.min(340, Math.max(1.5, Number(options.maxDurationSec))) : 340;
+        const audioOffset = (hasExplicitSlice || totalDuration > maxWindowSec)
+          ? Math.max(0, Math.min(Math.max(0, totalDuration - 0.5), Number(rangeStart) || 0))
           : 0;
-        let sliceDuration = Math.min(maxWindowSec, totalDuration - audioOffset);
+        let sliceDuration = Math.min(maxWindowSec, Math.max(0.5, totalDuration - audioOffset));
         let chosenSampleRate = 16000;
 
         let wavBlob = await renderMonoWavAtSampleRate(OfflineCtx, decodedBuffer, 16000, audioOffset, sliceDuration);
@@ -16065,6 +16664,19 @@
         const resolvedVideoId = item.videoId || newProject.videoId || "";
         const resolvedCover = item.coverImage || (!playableVideoUrl && resolvedVideoId ? getYoutubeFrameCoverUrl(resolvedVideoId, cStart, srcDur) : "");
 
+        const recipeAspect = (activeCsc && activeCsc.aspectRatio) || (activeRecipe && activeRecipe.aspectRatio) || "";
+        const recipeFraming = (activeCsc && activeCsc.framingLayout) || (activeRecipe && activeRecipe.framingLayout) || "full-bleed";
+        const resolvedCropAspect = recipeAspect && WORKSPACE_ASPECT_MAP[recipeAspect]
+          ? recipeAspect
+          : (effectiveEffects.autoReframe ? "9:16" : "asli");
+        const useBlurBackdropFraming = recipeFraming === "blur-backdrop-center";
+        const resolvedFitMode = useBlurBackdropFraming
+          ? "normal"
+          : (resolvedCropAspect !== "asli" ? "crop" : "normal");
+        const resolvedBgMode = useBlurBackdropFraming
+          ? "blur"
+          : (resolvedCropAspect !== "asli" ? "crop" : "normal");
+
         return {
           id: clipId,
           source: "auto_clip",
@@ -16102,16 +16714,18 @@
           brightness: 100,
           contrast: effectiveEffects.autoColor ? 108 : 100,
           saturation: effectiveEffects.autoColor ? 112 : 100,
-          fitMode: effectiveEffects.autoReframe ? "crop" : "normal",
-          cropAspectRatio: effectiveEffects.autoReframe ? "9:16" : "asli",
-          bgMode: "crop",
+          fitMode: resolvedFitMode,
+          cropAspectRatio: resolvedCropAspect,
+          framingLayout: recipeFraming,
+          _referenceFramingLocked: Boolean(recipeAspect || useBlurBackdropFraming),
+          bgMode: resolvedBgMode,
           panX: 0,
           panY: 0,
           videoZoomPercent: 100,
           rotationDeg: 0,
           flipX: false,
-          canvasBg: { mode: "none", blurLevel: 2, color: "#000000", gradient: "", imageUrl: "", imageBlur: 0 },
-          autoReframe: { enabled: Boolean(effectiveEffects.autoReframe), aspectRatio: effectiveEffects.autoReframe ? "9:16" : "asli", cameraSpeed: "normal", keyframes: [] },
+          canvasBg: { mode: useBlurBackdropFraming ? "blur" : "none", blurLevel: 2, color: "#000000", gradient: "", imageUrl: "", imageBlur: 0 },
+          autoReframe: { enabled: Boolean(effectiveEffects.autoReframe && !useBlurBackdropFraming), aspectRatio: resolvedCropAspect, cameraSpeed: "normal", keyframes: [] },
           subtitleBottomPercent: Math.max(18, Math.min(55, 100 - recipeSubtitleY)),
           hookYPercent: recipeHookY,
           hasHookPopup: !recipeSuppressHookPopup,
@@ -16768,12 +17382,17 @@
         };
         clip._cardState = cardState;
 
-        const mediaHtml = isPlayableMp4
+        const cardAspectKey = clip.cropAspectRatio && WORKSPACE_ASPECT_MAP[clip.cropAspectRatio] ? clip.cropAspectRatio : "9:16";
+        const cardAspectVal = WORKSPACE_ASPECT_MAP[cardAspectKey] || (9 / 16);
+        const cardIsBlurBg = isCanvasBlurActive(clip) || clip.framingLayout === "blur-backdrop-center";
+        const cardVideoFitClass = cardIsBlurBg ? "video-contain" : "clip-card-video-cover";
+        const cardStageMediaHtml = isPlayableMp4
           ? `<div class="clip-video-viewport">
-               <div id="card-video-pan-${clip.id}" class="editor-video-pan-stage" onclick="toggleCardPlay('${clip.id}')" style="cursor: pointer;">
+               ${cardIsBlurBg ? `<video id="card-bg-blur-${clip.id}" src="${clip.videoUrl}" poster="${clip.coverImage || ""}" class="editor-blur-bg-video" style="z-index: 0; pointer-events: none;" muted playsinline></video>` : ""}
+               <div id="card-video-pan-${clip.id}" class="editor-video-pan-stage" onclick="toggleCardPlay('${clip.id}')" style="cursor: pointer; z-index: 1;">
                  <video
                    id="card-video-${clip.id}"
-                   class="clip-card-video-cover"
+                   class="${cardVideoFitClass}"
                    src="${clip.videoUrl}"
                    poster="${clip.coverImage || ""}"
                    playsinline
@@ -16782,12 +17401,13 @@
                    disablePictureInPicture
                    style="${effects.autoColor ? "filter: contrast(1.08) saturate(1.12);" : ""}"
                  ></video>
-                 ${clip.coverImage ? `<img id="card-cover-img-${clip.id}" src="${clip.coverImage}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="z-index: 2; pointer-events: none;" />` : ""}
+                 ${clip.coverImage ? `<img id="card-cover-img-${clip.id}" src="${clip.coverImage}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="z-index: 2; pointer-events: none; object-fit: ${cardIsBlurBg ? "contain" : "cover"};" />` : ""}
                </div>
              </div>`
           : `<div id="card-yt-wrap-${clip.id}" class="clip-video-viewport" onclick="toggleYoutubeCardPlay('${clip.id}')" style="cursor: pointer;">
-               <div id="card-yt-zoom-${clip.id}" class="yt-zoom-stage" style="${effects.autoColor ? "filter: contrast(1.08) saturate(1.12);" : ""}">
-                 <div id="card-yt-mount-${clip.id}" class="yt-crop-frame">
+               ${cardIsBlurBg && ytFrameCover ? `<img src="${ytFrameCover}" alt="" class="yt-blur-backdrop" />` : ""}
+               <div id="card-yt-zoom-${clip.id}" class="yt-zoom-stage" style="z-index: 2; ${effects.autoColor ? "filter: contrast(1.08) saturate(1.12);" : ""}">
+                 <div id="card-yt-mount-${clip.id}" class="${cardIsBlurBg ? "yt-contain-stage" : "yt-crop-frame"}">
                    <iframe
                      class="w-100 h-100 border-0"
                      loading="lazy"
@@ -16796,7 +17416,7 @@
                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                    ></iframe>
                  </div>
-                 ${ytFrameCover ? `<img id="card-yt-thumb-${clip.id}" src="${ytFrameCover}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="object-fit: cover; z-index: 2; pointer-events: none;" />` : ""}
+                 ${ytFrameCover ? `<img id="card-yt-thumb-${clip.id}" src="${ytFrameCover}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="object-fit: ${cardIsBlurBg ? "contain" : "cover"}; z-index: 2; pointer-events: none;" />` : ""}
                </div>
                <div id="card-yt-poster-${clip.id}" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(7, 19, 36, 0.14); z-index: 4;">
                  <span class="btn btn-accent rounded-circle shadow d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
@@ -16805,44 +17425,14 @@
                </div>
              </div>`;
 
-        const controlsHtml = `
-          <div class="clip-player-controls">
-            <input
-              type="range"
-              id="card-seek-${clip.id}"
-              class="clip-range-slider mb-1"
-              min="0"
-              max="${segDur}"
-              step="0.05"
-              value="0"
-              aria-label="Geser Waktu Klip"
-            />
-            <div class="d-flex align-items-center justify-content-between text-white gap-1">
-              <div class="d-flex align-items-center gap-2 min-width-0">
-                <button type="button" id="card-play-btn-${clip.id}" class="btn btn-sm clip-card-play-btn rounded-circle d-flex align-items-center justify-content-center p-0" onclick="${isPlayableMp4 ? "toggleCardPlay" : "toggleYoutubeCardPlay"}('${clip.id}')" title="Putar / Jeda">
-                  <i class="bi bi-play-fill fs-6"></i>
-                </button>
-                <span id="card-time-${clip.id}" class="font-mono-tabular text-white text-nowrap" style="font-size: 0.65rem; opacity: 0.92; line-height: 1;">00:00 / ${formatSeconds(segDur)}</span>
-              </div>
-              <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                <button type="button" id="card-mute-btn-${clip.id}" class="btn clip-card-icon-btn" onclick="${isPlayableMp4 ? "toggleCardMute" : "toggleYoutubeCardMute"}('${clip.id}')" title="Suara / Bisu">
-                  <i class="bi ${(clip._ytMuted || clip.sourceMuted) ? "bi-volume-mute-fill" : "bi-volume-up-fill"}"></i>
-                </button>
-                <button type="button" data-fs-btn="clip-fs-host-${clip.id}" class="btn clip-card-icon-btn" onclick="toggleElementFullscreen('clip-fs-host-${clip.id}')" title="Layar Penuh 9:16">
-                  <i class="bi bi-fullscreen"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-
         col.innerHTML = `
           <article class="card saas-card h-100 clip-result-card">
             <div id="clip-fs-host-${clip.id}" class="clip-fs-host clip-frame-rounded">
-              <div class="ratio-9-16 clip-frame-rounded">
-                ${mediaHtml}
+              <div class="ratio-9-16 clip-frame-rounded" style="aspect-ratio: ${cardAspectVal};">
+                ${cardStageMediaHtml}
                 ${controlsHtml}
-                <div class="position-absolute top-0 end-0 m-2" style="pointer-events: none; z-index: 5;">
+                <div class="position-absolute top-0 end-0 m-2 d-flex align-items-center gap-1" style="pointer-events: none; z-index: 5;">
+                  ${cardAspectKey !== "9:16" ? `<span class="badge bg-primary bg-opacity-75 text-white font-mono-tabular" style="font-size: 0.62rem;">${escapeHtml(cardAspectKey)}</span>` : ""}
                   <span class="badge bg-dark bg-opacity-75 text-white font-mono-tabular" style="font-size: 0.66rem;">${clip.duration}</span>
                 </div>
                 ${clip.cornerBadgeText ? `<div class="position-absolute top-0 start-0 m-2" style="pointer-events: none; z-index: 6;"><span class="badge bg-dark bg-opacity-75 text-white border border-light border-opacity-25 px-2 py-1" style="font-size: 0.56rem; letter-spacing: 0.04em;">${escapeHtml(clip.cornerBadgeText)}</span></div>` : ""}
@@ -17427,8 +18017,10 @@
 
           const coverImgEl = document.getElementById("card-cover-img-" + clip.id);
           videoEl.addEventListener("loadedmetadata", function () {
-            if (clip.autoReframe && clip.autoReframe.enabled) {
-              applyVideoCropPanSizing(videoEl, false, "9:16");
+            if (isCanvasBlurActive(clip) || clip.framingLayout === "blur-backdrop-center") {
+              applyVideoCropPanSizing(videoEl, true, cardAspectKey);
+            } else if (clip.autoReframe && clip.autoReframe.enabled) {
+              applyVideoCropPanSizing(videoEl, false, cardAspectKey);
             } else {
               videoEl.classList.remove("video-contain", "video-crop-pan");
               videoEl.classList.add("clip-card-video-cover");
@@ -18646,7 +19238,8 @@
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
       }
       updateClipDownloadProgress(clip.id, 0, true);
-      showToast("Merender klip 9:16 (" + clip.range + ") lengkap dengan efek, musik & framing...");
+      const exportRatioLbl = (clip.cropAspectRatio && clip.cropAspectRatio !== "asli") ? clip.cropAspectRatio : "9:16";
+      showToast("Merender klip " + exportRatioLbl + " (" + clip.range + ") lengkap dengan efek, musik & framing...");
 
       let audioCtx = null;
       let hiddenVideo = null;
@@ -19063,46 +19656,86 @@
           }
 
           if (segMap) {
-            if (isCanvasBlurActive(clip)) {
-              const blurLv = Math.max(1, Math.min(4, Number(cBg.blurLevel) || 2));
-              const exportBlurPx = Math.round((CANVAS_BG_BLUR_PX[blurLv] || 20) * (Math.min(canvas.width, canvas.height) / 360));
-              const bgScale = Math.max(canvas.width / vw, canvas.height / vh) * 1.15;
+            if (clip.framingLayout === "split-screen") {
+              const halfH = canvas.height / 2;
+              const splitScale = Math.max(canvas.width / vw, halfH / vh);
+              const splitDrawW = vw * splitScale * totalZoom;
+              const splitDrawH = vh * splitScale * totalZoom;
+
+              // Top panel
               ctx.save();
-              ctx.filter = "blur(" + exportBlurPx + "px) brightness(0.75) " + filterStr;
-              ctx.translate(canvas.width / 2, canvas.height / 2);
+              ctx.beginPath();
+              ctx.rect(0, 0, canvas.width, halfH);
+              ctx.clip();
+              ctx.filter = filterStr;
+              ctx.translate(canvas.width / 2 + panPxX, halfH / 2 + panPxY);
+              if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
               ctx.scale(flipSign, 1);
-              ctx.drawImage(hiddenVideo, -(vw * bgScale) / 2, -(vh * bgScale) / 2, vw * bgScale, vh * bgScale);
+              ctx.drawImage(hiddenVideo, -splitDrawW / 2, -splitDrawH / 2, splitDrawW, splitDrawH);
+              ctx.restore();
+
+              // Bottom panel (slightly zoomed secondary framing)
+              const botScale = splitScale * 1.12;
+              const botDrawW = vw * botScale * totalZoom;
+              const botDrawH = vh * botScale * totalZoom;
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(0, halfH, canvas.width, halfH);
+              ctx.clip();
+              ctx.filter = filterStr;
+              ctx.translate(canvas.width / 2 - panPxX * 0.5, halfH + halfH / 2 + panPxY * 0.5);
+              if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
+              ctx.scale(flipSign, 1);
+              ctx.drawImage(hiddenVideo, -botDrawW / 2, -botDrawH / 2, botDrawW, botDrawH);
+              ctx.restore();
+
+              // Clean divider line between stacked frames
+              ctx.save();
+              ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+              ctx.fillRect(0, halfH - 2, canvas.width, 4);
+              ctx.restore();
+            } else {
+              if (isCanvasBlurActive(clip)) {
+                const blurLv = Math.max(1, Math.min(4, Number(cBg.blurLevel) || 2));
+                const exportBlurPx = Math.round((CANVAS_BG_BLUR_PX[blurLv] || 20) * (Math.min(canvas.width, canvas.height) / 360));
+                const bgScale = Math.max(canvas.width / vw, canvas.height / vh) * 1.15;
+                ctx.save();
+                ctx.filter = "blur(" + exportBlurPx + "px) brightness(0.75) " + filterStr;
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.scale(flipSign, 1);
+                ctx.drawImage(hiddenVideo, -(vw * bgScale) / 2, -(vh * bgScale) / 2, vw * bgScale, vh * bgScale);
+                ctx.restore();
+              }
+
+              const cropRect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+              const useContain = isNormalUnCroppedFit(clip) || (isCanvasBlurActive(clip) && clip.fitMode !== "crop");
+              const fgScale = useContain
+                ? Math.min(cropRect.w / vw, cropRect.h / vh)
+                : Math.max(cropRect.w / vw, cropRect.h / vh);
+
+              const drawW = vw * fgScale * totalZoom;
+              const drawH = vh * fgScale * totalZoom;
+              const reframeRes = evaluateAutoReframeAtTime(clip, relElapsed, dtReal * effSpeed, false);
+              if (reframeRes.active) {
+                const maxShiftX = Math.max(0, (drawW - cropRect.w) / 2);
+                const maxShiftY = Math.max(0, (drawH - cropRect.h) / 2);
+                const shiftX = Math.max(-maxShiftX, Math.min(maxShiftX, (0.5 - reframeRes.focusX) * drawW * flipSign));
+                const shiftY = Math.max(-maxShiftY, Math.min(maxShiftY, (0.5 - reframeRes.focusY) * drawH));
+                panPxX += shiftX;
+                panPxY += shiftY;
+              }
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
+              ctx.clip();
+              ctx.filter = filterStr;
+              ctx.translate(canvas.width / 2 + panPxX, canvas.height / 2 + panPxY);
+              if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
+              ctx.scale(flipSign * totalZoom, totalZoom);
+              ctx.drawImage(hiddenVideo, -(vw * fgScale) / 2, -(vh * fgScale) / 2, vw * fgScale, vh * fgScale);
               ctx.restore();
             }
-
-            const cropRect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
-            const useContain = isNormalUnCroppedFit(clip) || (isCanvasBlurActive(clip) && clip.fitMode !== "crop");
-            const fgScale = useContain
-              ? Math.min(cropRect.w / vw, cropRect.h / vh)
-              : Math.max(cropRect.w / vw, cropRect.h / vh);
-
-            const drawW = vw * fgScale * totalZoom;
-            const drawH = vh * fgScale * totalZoom;
-            const reframeRes = evaluateAutoReframeAtTime(clip, relElapsed, dtReal * effSpeed, false);
-            if (reframeRes.active) {
-              const maxShiftX = Math.max(0, (drawW - cropRect.w) / 2);
-              const maxShiftY = Math.max(0, (drawH - cropRect.h) / 2);
-              const shiftX = Math.max(-maxShiftX, Math.min(maxShiftX, (0.5 - reframeRes.focusX) * drawW * flipSign));
-              const shiftY = Math.max(-maxShiftY, Math.min(maxShiftY, (0.5 - reframeRes.focusY) * drawH));
-              panPxX += shiftX;
-              panPxY += shiftY;
-            }
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(cropRect.x, cropRect.y, cropRect.w, cropRect.h);
-            ctx.clip();
-            ctx.filter = filterStr;
-            ctx.translate(canvas.width / 2 + panPxX, canvas.height / 2 + panPxY);
-            if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
-            ctx.scale(flipSign * totalZoom, totalZoom);
-            ctx.drawImage(hiddenVideo, -(vw * fgScale) / 2, -(vh * fgScale) / 2, vw * fgScale, vh * fgScale);
-            ctx.restore();
 
             if (prevBlendCtx && prevBlendCanvas) {
               if (hasPrevBlendFrame) {
@@ -19354,6 +19987,16 @@
             });
           }
 
+          // 1.5) Remotion Motion Graphics Overlay (Client-Side Deterministic Canvas Rendering)
+          if (
+            window.__clipaRemotionBridge &&
+            typeof window.__clipaRemotionBridge.drawToCanvas === "function" &&
+            Array.isArray(clip.motionGraphics) &&
+            clip.motionGraphics.length > 0
+          ) {
+            window.__clipaRemotionBridge.drawToCanvas(ctx, clip.motionGraphics, relElapsed, vCanvas.width, vCanvas.height);
+          }
+
           // 2) Multi-Layer Teks & Hook Overlays (Hook Headline at Y: 76%, max-w 82%)
           if (effects.autoHook) {
             const hooksArr = Array.isArray(clip.hookOverlays) && clip.hookOverlays.length > 0 ? clip.hookOverlays : null;
@@ -19463,6 +20106,9 @@
         source: clip.source || "auto_clip",
         title: clip.title,
         hook_headline: clip.hook_headline,
+        start_sec: Number(clip.start_sec) || 0,
+        end_sec: Number(clip.end_sec) || 30,
+        sourceDuration: Number(clip.sourceDuration) || 0,
         style: clip.style,
         effects: clip.effects,
         videoUrl: clip.videoUrl || "",
@@ -19478,7 +20124,7 @@
         sourceMuted: Boolean(clip.sourceMuted),
         brightness: clip.brightness,
         contrast: clip.contrast,
-        saturation: clip.saturation !== undefined ? clip.saturation : 112,
+        saturation: snapSaturationOrDefault(clip.saturation),
         fitMode: clip.fitMode || "normal",
         bgMode: clip.bgMode || "normal",
         panX: clip.panX || 0,
@@ -19498,6 +20144,7 @@
         syncSubtitlePosAll: clip.syncSubtitlePosAll !== false,
         _sfxInitialized: Boolean(clip._sfxInitialized),
         videoEffects: clip.videoEffects || [],
+        motionGraphics: clip.motionGraphics || [],
         hookOverlays: clip.hookOverlays || [],
         broll_moments: clip.broll_moments || [],
         subtitles: clip.subtitles || [],
@@ -19507,14 +20154,24 @@
       });
     }
 
+    function snapSaturationOrDefault(val) {
+      return val !== undefined ? val : 112;
+    }
+
     function applyEditorSnapshot(snapshotJson) {
       if (!activeClip || !snapshotJson) return;
       try {
         const snap = JSON.parse(snapshotJson);
         const prevVideoUrl = activeClip.videoUrl || "";
+        const prevStartSec = Number(activeClip.start_sec) || 0;
+        const prevEndSec = Number(activeClip.end_sec) || 30;
         activeClip.source = snap.source || "auto_clip";
         activeClip.title = snap.title;
         activeClip.hook_headline = snap.hook_headline;
+        if (snap.start_sec !== undefined) activeClip.start_sec = Number(snap.start_sec) || 0;
+        if (snap.end_sec !== undefined) activeClip.end_sec = Math.max((Number(snap.start_sec) || 0) + 1.5, Number(snap.end_sec) || 30);
+        if (snap.sourceDuration !== undefined) activeClip.sourceDuration = Number(snap.sourceDuration) || 0;
+        activeSegmentDuration = Math.max(1.5, Number(activeClip.end_sec || 30) - Number(activeClip.start_sec || 0));
         activeClip.style = snap.style;
         activeClip.effects = snap.effects;
         if (snap.videoUrl !== undefined) activeClip.videoUrl = snap.videoUrl;
@@ -19550,6 +20207,7 @@
         activeClip.syncSubtitlePosAll = snap.syncSubtitlePosAll !== false;
         activeClip._sfxInitialized = Boolean(snap._sfxInitialized);
         activeClip.videoEffects = snap.videoEffects || [];
+        activeClip.motionGraphics = snap.motionGraphics || [];
         activeClip.hookOverlays = snap.hookOverlays || [];
         activeClip.broll_moments = snap.broll_moments || [];
         activeClip.subtitles = snap.subtitles || [];
@@ -19559,19 +20217,29 @@
         editorLastBrollId = "";
         editorLastRenderedSubId = "";
         editorLastRenderedSubKey = "";
+        editorLastRenderedHookKey = "";
+        const fileLabel = document.getElementById("editorActiveFileLabel");
+        if (fileLabel && activeClip.title) {
+          fileLabel.textContent = "Video: " + activeClip.title;
+        }
         syncStageAspectDimensions();
-        if ((activeClip.videoUrl || "") !== prevVideoUrl && activeClip.videoUrl) {
+        const rangeChanged = Math.abs(prevStartSec - (Number(activeClip.start_sec) || 0)) > 0.05 ||
+          Math.abs(prevEndSec - (Number(activeClip.end_sec) || 30)) > 0.05;
+        if (((activeClip.videoUrl || "") !== prevVideoUrl || rangeChanged) && activeClip.videoUrl) {
           const videoEl = document.getElementById("editorVideoPlayer");
           const blurEl = document.getElementById("editorBgBlurVideo");
           const ytWrap = document.getElementById("editorYoutubeWrap");
           if (ytWrap) { ytWrap.classList.add("d-none"); ytWrap.innerHTML = ""; }
-          if (videoEl) {
+          if ((activeClip.videoUrl || "") !== prevVideoUrl && videoEl) {
             videoEl.classList.remove("d-none");
             videoEl.src = activeClip.videoUrl;
             videoEl.onloadedmetadata = function () {
               if (activeClip && videoEl.videoWidth > 0) {
                 activeClip.nativeWidth = videoEl.videoWidth;
                 activeClip.nativeHeight = videoEl.videoHeight;
+              }
+              if (activeClip && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+                activeClip.sourceDuration = Number(videoEl.duration);
               }
               syncStageAspectDimensions();
               const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
@@ -19580,9 +20248,11 @@
               const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
               videoEl.currentTime = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
             };
-          }
-          if (blurEl) {
-            blurEl.src = activeClip.videoUrl;
+            if (blurEl) {
+              blurEl.src = activeClip.videoUrl;
+            }
+          } else {
+            seekEditorTime(0);
           }
           activeClip._filmstripFrames = null;
           activeClip._filmstripLoading = false;
@@ -20152,7 +20822,12 @@
           (Array.isArray(activeClip.sfxEvents) && activeClip.sfxEvents.length > 0)
         )
       );
-      const hasOverlayExists = Boolean(activeClip && Array.isArray(activeClip.broll_moments) && activeClip.broll_moments.length > 0);
+      const hasOverlayExists = Boolean(
+        activeClip && (
+          (Array.isArray(activeClip.broll_moments) && activeClip.broll_moments.length > 0) ||
+          (Array.isArray(activeClip.motionGraphics) && activeClip.motionGraphics.length > 0)
+        )
+      );
       const hasVfxSelected = Boolean(editorSelectedTarget === "vfx" && selectedVfxId && activeClip && Array.isArray(activeClip.videoEffects) && activeClip.videoEffects.some(function (fx) { return fx.id === selectedVfxId; }));
 
       const SUBTOOLS = {
@@ -20253,6 +20928,7 @@
             drawerEl.style.opacity = "";
           }
           document.body.classList.add("editor-mobile-sheet-open");
+          document.body.classList.toggle("editor-mobile-hide-dock", tabKey === "text" || tabKey === "captions");
         }
       }
 
@@ -20302,6 +20978,7 @@
         drawerEl.style.opacity = "";
       }
       document.body.classList.remove("editor-mobile-sheet-open");
+      document.body.classList.remove("editor-mobile-hide-dock");
       updateCropGridOverlayVisibility();
       renderMobileBottomDock();
     }
@@ -20426,6 +21103,17 @@
         if (fx.start === undefined) fx.start = 0;
         if (fx.end === undefined) fx.end = Math.min(segDur, fx.start + 3.0);
         if (fx.intensity === undefined) fx.intensity = 85;
+      });
+
+      if (!Array.isArray(clip.motionGraphics)) clip.motionGraphics = [];
+      clip.motionGraphics.forEach(function (mg, mgIdx) {
+        if (!mg.id) mg.id = "mg-" + clip.id + "-" + mgIdx;
+        if (!mg.type) mg.type = "growth-chart";
+        if (!mg.title) mg.title = "Pertumbuhan Pesat";
+        if (mg.subtitle === undefined) mg.subtitle = "";
+        if (!mg.accentColor) mg.accentColor = "#2563EB";
+        if (mg.startTime === undefined) mg.startTime = 0;
+        if (mg.duration === undefined) mg.duration = Math.min(4, segDur);
       });
 
       if (!Array.isArray(clip.hookOverlays)) {
@@ -20897,7 +21585,7 @@
 
     function setEditorCropAspectRatio(aspectKey) {
       if (!activeClip) return;
-      const valid = ["asli", "custom", "9:16", "16:9", "1:1", "4:3", "3:4"];
+      const valid = ["asli", "custom", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1", "4:5"];
       const normKey = aspectKey === "custom" ? "asli" : (valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli");
       activeClip.cropAspectRatio = normKey;
       activeClip._editorFramingInitialized = true;
@@ -20922,7 +21610,10 @@
         btn.classList.toggle("active", btn.getAttribute("data-aspect") === normalized);
       });
       const quickSel = document.getElementById("editorQuickAspectSelect");
-      if (quickSel) quickSel.value = normalized;
+      if (quickSel) {
+        const hasOpt = Array.from(quickSel.options).some(function (o) { return o.value === normalized; });
+        quickSel.value = hasOpt ? normalized : "asli";
+      }
     }
 
     function toggleEditorVideoFlipX() {
@@ -21023,6 +21714,11 @@
       if (activeClip.videoEffects.length > 0 && !activeClip.videoEffects.some(function (fx) { return fx.id === selectedVfxId; })) {
         selectedVfxId = activeClip.videoEffects[0].id;
       }
+      if (activeClip.motionGraphics.length > 0 && !activeClip.motionGraphics.some(function (mg) { return mg.id === selectedMotionId; })) {
+        selectedMotionId = activeClip.motionGraphics[0].id;
+      } else if (activeClip.motionGraphics.length === 0) {
+        selectedMotionId = null;
+      }
       if (activeClip.videoSegments.length > 0 && !activeClip.videoSegments.some(function (v) { return v.id === selectedVideoSegmentId; })) {
         selectedVideoSegmentId = activeClip.videoSegments[0].id;
       }
@@ -21052,9 +21748,11 @@
       clearAllYoutubeSyncTimers();
 
       if (!found._editorFramingInitialized) {
-        found.fitMode = "normal";
-        found.cropAspectRatio = "asli";
-        found.bgMode = "normal";
+        if (!found._referenceFramingLocked) {
+          found.fitMode = "normal";
+          found.cropAspectRatio = "asli";
+          found.bgMode = "normal";
+        }
         found.videoZoomPercent = 100;
         found.rotationDeg = 0;
         found.panX = 0;
@@ -21067,7 +21765,7 @@
         found.changeAudioPitch = Boolean(found.changeAudioPitch);
         ensureCanvasBgState(found);
         ensureAutoReframeState(found);
-        if (!found.autoReframe.enabled) {
+        if (!found.autoReframe.enabled && !found._referenceFramingLocked) {
           found.autoReframe.aspectRatio = "asli";
         }
         found._editorFramingInitialized = true;
@@ -21081,6 +21779,7 @@
       selectedHookId = activeClip.hookOverlays[0] ? activeClip.hookOverlays[0].id : null;
       selectedBrollId = activeClip.broll_moments[0] ? activeClip.broll_moments[0].id : null;
       selectedVfxId = activeClip.videoEffects[0] ? activeClip.videoEffects[0].id : null;
+      selectedMotionId = activeClip.motionGraphics[0] ? activeClip.motionGraphics[0].id : null;
       selectedVideoSegmentId = activeClip.videoSegments[0].id;
       selectedMusicId = activeClip.musicTracks[0] ? activeClip.musicTracks[0].id : null;
       selectedSfxId = activeClip.sfxEvents[0] ? activeClip.sfxEvents[0].id : null;
@@ -21112,6 +21811,9 @@
           if (activeClip && videoEl.videoWidth > 0) {
             activeClip.nativeWidth = videoEl.videoWidth;
             activeClip.nativeHeight = videoEl.videoHeight;
+          }
+          if (activeClip && Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+            activeClip.sourceDuration = Number(videoEl.duration);
           }
           syncStageAspectDimensions();
           const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
@@ -21171,6 +21873,9 @@
       editorRedoStack = [];
       updateUndoRedoButtons();
       toggleEditorSyncPopover(false);
+      aiEditMessages = [];
+      aiEditSending = false;
+      toggleVideoAiEditWidget(false);
       activeMobileCategory = null;
       activeMobileToolPanel = null;
       TEXT_STUDIO_UI_STATE.subtitle.tab = "template";
@@ -21740,7 +22445,11 @@
 
         if (activeClip.videoUrl) {
           startSmoothRamp(20, 48, "Menyiapkan audio...");
-          const extracted = await extractLocalAudioWavBase64(null, activeClip.videoUrl, activeClip.start_sec || 0);
+          const clipStartVal = Math.max(0, Number(activeClip.start_sec) || 0);
+          const clipEndVal = Math.max(clipStartVal + 1.5, Number(activeClip.end_sec) || (clipStartVal + activeSegmentDuration));
+          const extracted = await extractLocalAudioWavBase64(null, activeClip.videoUrl, clipStartVal, {
+            maxDurationSec: Math.min(340, (clipEndVal - clipStartVal) + 1.5)
+          });
           if (!extracted || !extracted.audioBase64) {
             throw new Error("Video ini tidak memiliki trek suara atau audio terlalu pendek untuk pembuatan subtitle otomatis.");
           }
@@ -21874,6 +22583,9 @@
             activeClip.nativeHeight = videoEl.videoHeight;
           }
           const vidDur = Number(videoEl.duration) || 0;
+          if (activeClip && vidDur > 0) {
+            activeClip.sourceDuration = vidDur;
+          }
           if (vidDur > 0 && activeClip.start_sec >= vidDur) {
             activeClip.start_sec = 0;
             activeClip.end_sec = Math.min(vidDur, activeSegmentDuration);
@@ -22898,7 +23610,7 @@
         } else if (ar.enabled) {
           statusEl.textContent = "Siap diterapkan. Klik Aktifkan Fokus Pembicara untuk memindai pembicara.";
         } else {
-          statusEl.textContent = "Belum aktif. Pilih rasio aspek target (9:16, 16:9, 1:1, 4:3, atau 3:4) untuk melacak pembicara.";
+          statusEl.textContent = "Belum aktif. Pilih rasio aspek target (9:16, 16:9, 1:1, 4:3, 3:4, 5:8, 2:1, 2.35:1, atau 1.85:1) untuk melacak pembicara.";
         }
       }
       if (disableBtn) {
@@ -22908,7 +23620,7 @@
 
     function selectReframeTargetAspect(aspectKey) {
       if (!activeClip) return;
-      const valid = ["asli", "9:16", "16:9", "1:1", "4:3", "3:4"];
+      const valid = ["asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1", "4:5"];
       const ar = ensureAutoReframeState(activeClip);
       ar.aspectRatio = valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli";
 
@@ -23132,6 +23844,7 @@
       if (targetType === "hook" && targetId) selectedHookId = targetId;
       if (targetType === "broll" && targetId) selectedBrollId = targetId;
       if (targetType === "vfx" && targetId) selectedVfxId = targetId;
+      if (targetType === "motion" && targetId) selectedMotionId = targetId;
       if (targetType === "video" && targetId) selectedVideoSegmentId = targetId;
       if (targetType === "music" && targetId) selectedMusicId = targetId;
       if (targetType === "sfx" && targetId) selectedSfxId = targetId;
@@ -23144,6 +23857,7 @@
         hook: "text",
         subtitle: "captions",
         broll: "overlay",
+        motion: "overlay",
         vfx: "effects"
       };
       const dockTab = targetToDockMap[targetType] || "captions";
@@ -23157,6 +23871,7 @@
           hook: "teks",
           subtitle: "subtitle",
           broll: "overlay",
+          motion: "overlay",
           vfx: "efek"
         };
         activeMobileCategory = targetToMobileCat[targetType] || activeMobileCategory || "edit";
@@ -23310,6 +24025,31 @@
     function switchTextStudioTab(kind, tabId) {
       if (!TEXT_STUDIO_UI_STATE[kind]) return;
       TEXT_STUDIO_UI_STATE[kind].tab = tabId;
+      if (window.innerWidth < 768 && isMobileEditorSheetOpen) {
+        const headingEl = document.getElementById("editorDrawerHeading");
+        if (kind === "hook") {
+          const hookToolMap = { template: "text_templates", font: "text_font", gaya: "text_style", animasi: "text_anim" };
+          const hookHeadMap = {
+            template: '<i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Template Teks',
+            font: '<i class="bi bi-fonts me-1 text-primary"></i>Font Teks',
+            gaya: '<i class="bi bi-palette-fill me-1 text-primary"></i>Gaya Teks',
+            animasi: '<i class="bi bi-play-circle-fill me-1 text-primary"></i>Animasi Teks'
+          };
+          activeMobileToolPanel = hookToolMap[tabId] || "text_templates";
+          if (headingEl && hookHeadMap[tabId]) headingEl.innerHTML = hookHeadMap[tabId];
+        } else {
+          const subToolMap = { template: "subtitle_templates", font: "subtitle_font", gaya: "subtitle_style", animasi: "subtitle_anim" };
+          const subHeadMap = {
+            template: '<i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Template Subtitle',
+            font: '<i class="bi bi-fonts me-1 text-primary"></i>Font Subtitle',
+            gaya: '<i class="bi bi-palette-fill me-1 text-primary"></i>Gaya Subtitle',
+            efek: '<i class="bi bi-stars me-1 text-primary"></i>Efek Subtitle',
+            animasi: '<i class="bi bi-play-circle-fill me-1 text-primary"></i>Animasi Subtitle'
+          };
+          if (subToolMap[tabId]) activeMobileToolPanel = subToolMap[tabId];
+          if (headingEl && subHeadMap[tabId]) headingEl.innerHTML = subHeadMap[tabId];
+        }
+      }
       renderUnifiedTextStudio(kind);
     }
 
@@ -24081,6 +24821,115 @@
       if (noKeyAlert) noKeyAlert.classList.toggle("d-none", Boolean(getEffectivePixabayKey() || envPixabayAvailable));
     }
 
+    function loadMotionGraphicIntoDrawer(item) {
+      const card = document.getElementById("propMotionGraphicCard");
+      if (!card) return;
+      if (!item) {
+        card.classList.add("d-none");
+        return;
+      }
+      card.classList.remove("d-none");
+      const typeEl = document.getElementById("propMotionType");
+      const titleEl = document.getElementById("propMotionTitle");
+      const subEl = document.getElementById("propMotionSubtitle");
+      const svEl = document.getElementById("propMotionStartVal");
+      const evEl = document.getElementById("propMotionEndVal");
+      const accEl = document.getElementById("propMotionAccent");
+      const stEl = document.getElementById("propMotionStartTime");
+      const durEl = document.getElementById("propMotionDuration");
+      if (typeEl) typeEl.value = item.type || "growth-chart";
+      if (titleEl && document.activeElement !== titleEl) titleEl.value = item.title || "";
+      if (subEl && document.activeElement !== subEl) subEl.value = item.subtitle || "";
+      if (svEl && document.activeElement !== svEl) svEl.value = item.startValue || "";
+      if (evEl && document.activeElement !== evEl) evEl.value = item.endValue || "";
+      if (accEl) accEl.value = /^#[0-9a-f]{6}$/i.test(item.accentColor || "") ? item.accentColor : "#2563EB";
+      if (stEl && document.activeElement !== stEl) stEl.value = Math.round((Number(item.startTime) || 0) * 10) / 10;
+      if (durEl && document.activeElement !== durEl) durEl.value = Math.round((Number(item.duration) || 4) * 10) / 10;
+    }
+
+    function updateSelectedMotionGraphicProperties() {
+      if (!activeClip) return;
+      ensureActiveClipEditorArrays(activeClip);
+      const item = activeClip.motionGraphics.find(function (m) { return m.id === selectedMotionId; }) || activeClip.motionGraphics[0];
+      if (!item) return;
+      selectedMotionId = item.id;
+      const typeEl = document.getElementById("propMotionType");
+      const titleEl = document.getElementById("propMotionTitle");
+      const subEl = document.getElementById("propMotionSubtitle");
+      const svEl = document.getElementById("propMotionStartVal");
+      const evEl = document.getElementById("propMotionEndVal");
+      const accEl = document.getElementById("propMotionAccent");
+      const stEl = document.getElementById("propMotionStartTime");
+      const durEl = document.getElementById("propMotionDuration");
+
+      if (typeEl) item.type = typeEl.value || "growth-chart";
+      if (titleEl) item.title = titleEl.value;
+      if (subEl) item.subtitle = subEl.value;
+      if (svEl) item.startValue = svEl.value;
+      if (evEl) item.endValue = evEl.value;
+      if (accEl && accEl.value) item.accentColor = accEl.value;
+      if (stEl) item.startTime = Math.max(0, Math.min(Math.max(0, activeSegmentDuration - 0.5), Math.round((Number(stEl.value) || 0) * 10) / 10));
+      if (durEl) item.duration = Math.max(0.5, Math.min(activeSegmentDuration - item.startTime, Math.round((Number(durEl.value) || 4) * 10) / 10));
+
+      renderTimelineOverlays();
+      updateEditorPreviewAtTime(editorCurrentTime);
+    }
+
+    function setSelectedMotionGraphicAccent(hex) {
+      const accEl = document.getElementById("propMotionAccent");
+      if (accEl) accEl.value = hex;
+      updateSelectedMotionGraphicProperties();
+      pushEditorHistorySnapshot();
+    }
+
+    function addNewMotionGraphicBlock(presetType) {
+      if (!activeClip) return;
+      ensureActiveClipEditorArrays(activeClip);
+      const kind = ["growth-chart", "lower-third", "callout-card", "counter-badge"].indexOf(presetType) !== -1 ? presetType : "growth-chart";
+      const atSec = Math.max(0, Math.min(Math.max(0, activeSegmentDuration - 1), Math.round((Number(editorCurrentTime) || 0) * 10) / 10));
+      const durSec = Math.min(4.0, Math.max(1.0, Math.round((activeSegmentDuration - atSec) * 10) / 10));
+      const defaults = kind === "lower-third"
+        ? { title: "Pembicara Utama", subtitle: "Founder & Content Strategist", startValue: "", endValue: "", accentColor: "#FACC15" }
+        : kind === "callout-card"
+        ? { title: "Poin Penting", subtitle: "Ringkasan strategi utama di bagian ini.", startValue: "", endValue: "", accentColor: "#2563EB" }
+        : kind === "counter-badge"
+        ? { title: "Konversi Naik", subtitle: "Pertumbuhan rata-rata", startValue: "0%", endValue: "94%", accentColor: "#10B981" }
+        : { title: "Pertumbuhan Pesat", subtitle: "Lonjakan metrik utama", startValue: "300 Rb", endValue: "1 Miliar", accentColor: "#2563EB" };
+      const mgObj = {
+        id: "mg-" + Date.now(),
+        type: kind,
+        title: defaults.title,
+        subtitle: defaults.subtitle,
+        startValue: defaults.startValue,
+        endValue: defaults.endValue,
+        accentColor: defaults.accentColor,
+        startTime: atSec,
+        duration: durSec
+      };
+      activeClip.motionGraphics.push(mgObj);
+      selectedMotionId = mgObj.id;
+      editorSelectedTarget = "motion";
+      renderTimelineOverlays();
+      refreshContextualPropertiesPanel();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+      showToast("Motion Graphic Remotion ditambahkan ke track Overlay & Efek.");
+    }
+
+    function deleteSelectedMotionGraphic() {
+      if (!activeClip || !selectedMotionId) return;
+      ensureActiveClipEditorArrays(activeClip);
+      activeClip.motionGraphics = activeClip.motionGraphics.filter(function (m) { return m.id !== selectedMotionId; });
+      selectedMotionId = activeClip.motionGraphics[0] ? activeClip.motionGraphics[0].id : null;
+      if (!selectedMotionId) editorSelectedTarget = "video";
+      renderTimelineOverlays();
+      refreshContextualPropertiesPanel();
+      renderMobileBottomDock();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+      showToast("Motion Graphic Remotion dihapus.");
+    }
+
     function syncSubtitlePositionControlsUI(posX, posY) {
       const clampedX = Math.max(5, Math.min(95, Math.round(posX !== undefined ? Number(posX) : 50)));
       const clampedY = Math.max(5, Math.min(95, Math.round(posY !== undefined ? Number(posY) : 56)));
@@ -24481,6 +25330,7 @@
         hook: "Track 3 · Hook",
         subtitle: "Track 3 · Subtitle",
         broll: "Track 4 · B-Roll",
+        motion: "Track 4 · Motion Graphic",
         vfx: "Track 4 · Efek Video"
       };
       if (badge) {
@@ -24665,6 +25515,11 @@
 
       const brollItem = activeClip.broll_moments.find(function (b) { return b.id === selectedBrollId; }) || activeClip.broll_moments[0];
       if (brollItem) loadBrollIntoDrawer(brollItem);
+
+      const motionItem = Array.isArray(activeClip.motionGraphics)
+        ? (activeClip.motionGraphics.find(function (m) { return m.id === selectedMotionId; }) || activeClip.motionGraphics[0] || null)
+        : null;
+      loadMotionGraphicIntoDrawer(motionItem);
 
       // 4) Sync VFX (#editorDrawer-effects)
       const vfxCard = document.getElementById("propVfxCard");
@@ -24919,6 +25774,55 @@
         });
         container.appendChild(block);
       });
+
+      (activeClip.motionGraphics || []).forEach(function (mg) {
+        const mgStart = Math.max(0, Number(mg.startTime) || 0);
+        const mgDur = Math.max(0.5, Number(mg.duration) || 4);
+        const mgEnd = Math.min(activeSegmentDuration, mgStart + mgDur);
+        const leftPct = Math.max(0, Math.min(100, (mgStart / activeSegmentDuration) * 100));
+        const widthPct = Math.max(4, Math.min(100 - leftPct, ((mgEnd - mgStart) / activeSegmentDuration) * 100));
+        const isSelected = editorSelectedTarget === "motion" && mg.id === selectedMotionId;
+
+        const block = document.createElement("div");
+        block.className = "timeline-block-base timeline-block-motion" + (isSelected ? " is-selected" : "");
+        block.style.top = "auto";
+        block.style.bottom = "2px";
+        block.style.height = "24px";
+        block.style.left = leftPct + "%";
+        block.style.width = widthPct + "%";
+        if (mg.accentColor && /^#[0-9a-f]{6}$/i.test(mg.accentColor)) {
+          block.style.borderLeft = "3px solid " + mg.accentColor;
+        }
+        block.innerHTML = '<i class="bi bi-bar-chart-line-fill me-1"></i><span>' + escapeHtml(mg.title || "Motion Graphic") + "</span>";
+        block.title = "Remotion Motion Graphic: " + (mg.title || mg.type) + " — Geser atau trim ujungnya";
+
+        bindTimelineBlockDragAndTrim({
+          blockEl: block,
+          containerEl: container,
+          minDur: 0.5,
+          getStart: function () { return mg.startTime; },
+          getEnd: function () { return (Number(mg.startTime) || 0) + (Number(mg.duration) || 4); },
+          setRange: function (s, e) {
+            mg.startTime = Math.max(0, Math.round(s * 10) / 10);
+            mg.duration = Math.max(0.5, Math.round((e - s) * 10) / 10);
+          },
+          onSelect: function () {
+            if (editorSelectedTarget !== "motion" || selectedMotionId !== mg.id) {
+              selectEditorTarget("motion", mg.id);
+            }
+          },
+          onDragTick: function () {
+            loadMotionGraphicIntoDrawer(mg);
+            updateEditorPreviewAtTime(editorCurrentTime);
+          },
+          onClickSeek: function (s) { seekEditorTime(s + 0.05); },
+          onDone: function () {
+            refreshContextualPropertiesPanel();
+            updateEditorPreviewAtTime(editorCurrentTime);
+          }
+        });
+        container.appendChild(block);
+      });
     }
 
     // Track 3: Teks & Subtitle (Hook Amber Top + Orange Subtitle Bottom)
@@ -25047,8 +25951,8 @@
         });
 
         const canvas = document.createElement("canvas");
-        canvas.width = 64;
-        canvas.height = 112;
+        canvas.width = 128;
+        canvas.height = 152;
         const ctx = canvas.getContext("2d");
         const startS = Math.max(0, Number(clip.start_sec) || 0);
         const vidDur = Number(thumbVid.duration) || (startS + 15);
@@ -25070,9 +25974,10 @@
             const dw = vw * scale;
             const dh = vh * scale;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(thumbVid, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
+            const drawY = dh > canvas.height ? (canvas.height - dh) * 0.18 : (canvas.height - dh) / 2;
+            ctx.drawImage(thumbVid, (canvas.width - dw) / 2, drawY, dw, dh);
             try {
-              frames.push(canvas.toDataURL("image/jpeg", 0.55));
+              frames.push(canvas.toDataURL("image/jpeg", 0.8));
             } catch (secErr) {}
           }
         }
@@ -25096,7 +26001,7 @@
       const segs = activeClip.videoSegments || [{ id: "vseg-default", start: 0, end: activeSegmentDuration, sourceOffset: 0, label: activeClip.title }];
       const frames = Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
         ? activeClip._filmstripFrames
-        : (activeClip.thumbnailUrl ? [activeClip.thumbnailUrl, activeClip.thumbnailUrl, activeClip.thumbnailUrl, activeClip.thumbnailUrl] : []);
+        : (activeClip.thumbnailUrl ? Array.from({ length: 12 }, function () { return activeClip.thumbnailUrl; }) : []);
 
       segs.forEach(function (seg) {
         const leftPct = Math.max(0, Math.min(100, (seg.start / activeSegmentDuration) * 100));
@@ -25106,8 +26011,8 @@
 
         const block = document.createElement("div");
         block.className = "timeline-block-base timeline-block-video" + (isSelected ? " is-selected" : "");
-        block.style.top = "3px";
-        block.style.height = "38px";
+        block.style.top = "0px";
+        block.style.height = "100%";
         block.style.left = leftPct + "%";
         block.style.width = widthPct + "%";
 
@@ -25170,11 +26075,13 @@
       const sfxList = Array.isArray(activeClip.sfxEvents) ? activeClip.sfxEvents : [];
 
       if (mList.length === 0 && sfxList.length === 0) {
+        container.classList.remove("audio-no-sfx");
         container.innerHTML = '<div class="timeline-audio-empty-hint"><i class="bi bi-soundwave me-1 text-primary"></i><span>Audio menyatu dengan video · Klik "Ekstrak Audio" atau tambah Musik / SFX</span></div>';
         return;
       }
 
       const hasSfx = sfxList.length > 0;
+      container.classList.toggle("audio-no-sfx", !hasSfx);
 
       // Top Sub-lane (or full lane if no SFX): Extracted Audio (Emerald) & Background Music (Royal Blue)
       mList.forEach(function (mTrack) {
@@ -25622,6 +26529,20 @@
         return;
       }
 
+      if (editorSelectedTarget === "motion" && selectedMotionId) {
+        ensureActiveClipEditorArrays(activeClip);
+        activeClip.motionGraphics = activeClip.motionGraphics.filter(function (m) { return m.id !== selectedMotionId; });
+        selectedMotionId = activeClip.motionGraphics[0] ? activeClip.motionGraphics[0].id : null;
+        if (!selectedMotionId) editorSelectedTarget = "video";
+        renderTimelineOverlays();
+        refreshContextualPropertiesPanel();
+        renderMobileBottomDock();
+        updateEditorPreviewAtTime(editorCurrentTime);
+        pushEditorHistorySnapshot();
+        showToast("Motion Graphic Remotion dihapus.");
+        return;
+      }
+
       if (editorSelectedTarget === "broll" && selectedBrollId) {
         activeClip.broll_moments = activeClip.broll_moments.filter(function (b) { return b.id !== selectedBrollId; });
         selectedBrollId = activeClip.broll_moments[0] ? activeClip.broll_moments[0].id : null;
@@ -25701,7 +26622,7 @@
           const basePx = Math.max(540, Math.round((Number(activeSegmentDuration) || 30) * 24));
           inner.style.width = Math.round(basePx * (editorTimelineZoom / 100)) + "px";
         } else {
-          inner.style.width = editorTimelineZoom + "%";
+          inner.style.width = "calc(" + editorTimelineZoom + "% - 52px)";
         }
       }
       if (badge) badge.textContent = editorTimelineZoom + "%";
@@ -26862,6 +27783,19 @@
         });
       }
 
+      // Sync Client-Side Remotion Motion Graphics Overlay Stage
+      if (window.__clipaRemotionBridge && typeof window.__clipaRemotionBridge.syncStage === "function") {
+        const mgItems = activeClip && Array.isArray(activeClip.motionGraphics) ? activeClip.motionGraphics : [];
+        const stageDims = activeClip ? getExportCanvasDimensions(activeClip, videoEl, "1080p") : { width: 1080, height: 1920 };
+        window.__clipaRemotionBridge.syncStage({
+          items: mgItems,
+          currentTimeSec: t,
+          durationSec: activeSegmentDuration,
+          width: stageDims.width,
+          height: stageDims.height
+        });
+      }
+
       // Dynamic Subtitle Overlay (Full 5-Tab Studio Styles + 5-95% Free 2D X/Y + Scale + Zero-Drift Sync)
       const subOverlay = document.getElementById("editorSubtitleOverlay");
       const subReadout = document.getElementById("editorSubtitleDragReadout");
@@ -27117,15 +28051,17 @@
       if (!sel) return;
       sel.innerHTML = '<option value="default">Default Studio (Otomatis)</option>';
 
-      const grpBuiltIn = document.createElement("optgroup");
-      grpBuiltIn.label = "Template Bawaan ClipA Studio";
-      BUILTIN_REFERENCE_RECIPES.forEach(function (r) {
-        const opt = document.createElement("option");
-        opt.value = r.id;
-        opt.textContent = r.name;
-        grpBuiltIn.appendChild(opt);
-      });
-      sel.appendChild(grpBuiltIn);
+      if (Array.isArray(BUILTIN_REFERENCE_RECIPES) && BUILTIN_REFERENCE_RECIPES.length > 0) {
+        const grpBuiltIn = document.createElement("optgroup");
+        grpBuiltIn.label = "Template Bawaan ClipA Studio";
+        BUILTIN_REFERENCE_RECIPES.forEach(function (r) {
+          const opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.name;
+          grpBuiltIn.appendChild(opt);
+        });
+        sel.appendChild(grpBuiltIn);
+      }
 
       if (Array.isArray(customRecipesList) && customRecipesList.length > 0) {
         const grpCustom = document.createElement("optgroup");
@@ -27223,6 +28159,34 @@
       if (!container) return;
       const allRecipes = BUILTIN_REFERENCE_RECIPES.concat(Array.isArray(customRecipesList) ? customRecipesList : []);
 
+      if (allRecipes.length === 0) {
+        container.innerHTML = `
+          <div class="col-12">
+            <div class="card saas-card p-4 p-md-5 text-center">
+              <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-4 neu-well" style="width: 64px; height: 64px;">
+                <i class="bi bi-film fs-3 text-primary"></i>
+              </div>
+              <h3 class="h5 fw-bold text-navy mb-2">Gudang Referensi Masih Kosong</h3>
+              <p class="small text-secondary mx-auto mb-3" style="max-width: 560px;">
+                Unggah video contoh gaya edit apa pun yang ingin ditiru 1:1. AI akan membaca ukuran frame asli, framing layout, warna, jenis font, dan animasi subtitle secara otomatis.
+              </p>
+              <div class="d-flex flex-wrap justify-content-center gap-2 mb-4">
+                <span class="badge neu-badge text-navy px-3 py-2">Klip Komedi / Lucu</span>
+                <span class="badge neu-badge text-navy px-3 py-2">Podcast</span>
+                <span class="badge neu-badge text-navy px-3 py-2">Edukasi</span>
+                <span class="badge neu-badge text-navy px-3 py-2">Vlog</span>
+              </div>
+              <div>
+                <button type="button" class="btn btn-accent fw-bold px-4 py-2 rounded-3" onclick="openUploadReferenceModal()">
+                  <i class="bi bi-plus-lg me-1"></i> Unggah Video Referensi Pertama
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       container.innerHTML = allRecipes.map(function (r) {
         const styleMeta = SUBTITLE_STYLE_META[r.subtitle_style] || SUBTITLE_STYLE_META.mozi_pop;
         const isActive = activeCustomRecipeId === r.id;
@@ -27241,6 +28205,9 @@
         const empLabel = r.emphasis_mode === "kinetic_scale" ? "Kinetic Putih 1.35x" : "Sorotan Warna";
         const priColor = /^#[0-9A-Fa-f]{6}$/.test(r.primaryTextColor || r.primary_color || "") ? (r.primaryTextColor || r.primary_color) : "#FFFFFF";
         const hlColor = /^#[0-9A-Fa-f]{6}$/.test(r.highlightColor || r.highlight_color || "") ? (r.highlightColor || r.highlight_color) : "#FACC15";
+        const ratioVal = (r.customStyleConfig && r.customStyleConfig.aspectRatio) || r.aspectRatio || "9:16";
+        const framingVal = (r.customStyleConfig && r.customStyleConfig.framingLayout) || r.framingLayout || "full-bleed";
+        const framingLabel = framingVal === "blur-backdrop-center" ? "Blur Backdrop Center" : (framingVal === "split-screen" ? "Split-Screen" : "Full-Bleed");
         const wordsCueBadge = Number(r.wordsPerCue) === 1
           ? '<span class="badge neu-badge text-navy">1 Kata / Beat</span>'
           : (Number(r.wordsPerCue) >= 2 ? '<span class="badge neu-badge text-navy">' + Math.round(Number(r.wordsPerCue)) + ' Kata / Blok</span>' : '');
@@ -27271,6 +28238,10 @@
                   <p class="text-secondary small mb-3">${escapeHtml(r.editing_rules || "Resep gaya subtitle, pacing, dan visual otomatis.")}</p>
 
                   <div class="neu-well rounded-3 p-2 small mb-2">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="text-secondary">Rasio Aspek:</span>
+                      <span class="fw-bold text-primary font-mono-tabular">${escapeHtml(ratioVal)} · ${escapeHtml(framingLabel)}</span>
+                    </div>
                     <div class="d-flex justify-content-between align-items-center mb-1">
                       <span class="text-secondary">Gaya Subtitle:</span>
                       <span class="fw-bold text-navy">${escapeHtml(styleMeta.label)} (${Number(r.font_size_px) || 19}px)</span>
@@ -27422,6 +28393,42 @@
       }
     }
 
+    function computeExactAspectRatioClient(width, height) {
+      if (!width || !height || width <= 0 || height <= 0) return "9:16";
+      const ratio = width / height;
+      const candidates = [
+        { label: "9:16", value: 9 / 16 },
+        { label: "4:5", value: 4 / 5 },
+        { label: "3:4", value: 3 / 4 },
+        { label: "1:1", value: 1 },
+        { label: "4:3", value: 4 / 3 },
+        { label: "16:9", value: 16 / 9 }
+      ];
+      let best = candidates[0];
+      let minDiff = Math.abs(ratio - best.value);
+      for (let i = 1; i < candidates.length; i++) {
+        const diff = Math.abs(ratio - candidates[i].value);
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = candidates[i];
+        }
+      }
+      return best.label;
+    }
+
+    function updateRefExtractProgressUI(pct, msg) {
+      const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const pctEl = document.getElementById("refExtractPct");
+      const barEl = document.getElementById("refExtractProgressBar");
+      const txtEl = document.getElementById("refExtractStatusText");
+      if (pctEl) pctEl.textContent = safePct + "%";
+      if (barEl) {
+        barEl.style.width = safePct + "%";
+        barEl.setAttribute("aria-valuenow", String(safePct));
+      }
+      if (txtEl && msg) txtEl.textContent = msg;
+    }
+
     async function extractThreeReferenceFrames(file) {
       const url = URL.createObjectURL(file);
       const vid = document.createElement("video");
@@ -27472,11 +28479,12 @@
 
         const rawDur = Number(vid.duration);
         const dur = isFinite(rawDur) && rawDur > 0.5 ? rawDur : 10;
-        const targetMarks = [0.10, 0.35, 0.60, 0.85].map(function (f) {
+        const targetMarks = [0.05, 0.25, 0.55, 0.85].map(function (f) {
           return Math.max(0.08, Math.min(dur - 0.08, dur * f));
         });
         const srcW = vid.videoWidth || 360;
         const srcH = vid.videoHeight || 640;
+        const detectedAspectRatio = computeExactAspectRatioClient(vid.videoWidth, vid.videoHeight);
         const w = Math.min(360, Math.max(160, srcW));
         const h = Math.max(160, Math.round(w * (srcH / Math.max(1, srcW))));
         const canvas = document.createElement("canvas");
@@ -27486,6 +28494,7 @@
         const frames = [];
 
         for (let i = 0; i < targetMarks.length; i++) {
+          updateRefExtractProgressUI(18 + (i + 1) * 9, "Mengekstrak frame " + (i + 1) + "/4 (" + detectedAspectRatio + ")...");
           await new Promise(function (resolve) {
             let done = false;
             const onDone = function () {
@@ -27513,7 +28522,13 @@
             }
           } catch (drawErr) {}
         }
-        return { frames: frames, durationSec: Math.round(dur * 10) / 10 };
+        return {
+          frames: frames,
+          durationSec: Math.round(dur * 10) / 10,
+          videoWidth: vid.videoWidth || 0,
+          videoHeight: vid.videoHeight || 0,
+          detectedAspectRatio: detectedAspectRatio
+        };
       } finally {
         try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (e) {}
         URL.revokeObjectURL(url);
@@ -27525,7 +28540,6 @@
       const fileEl = document.getElementById("refVideoInput");
       const errEl = document.getElementById("refModalError");
       const progEl = document.getElementById("refExtractProgress");
-      const statusText = document.getElementById("refExtractStatusText");
       const btn = document.getElementById("btnAnalyzeReferenceStyle");
 
       if (errEl) errEl.classList.add("d-none");
@@ -27547,15 +28561,21 @@
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menganalisis...';
       }
       if (progEl) progEl.classList.remove("d-none");
-      if (statusText) statusText.textContent = "Mengekstrak 4 frame kunci video (10%, 35%, 60%, 85%)...";
+      updateRefExtractProgressUI(12, "Mengukur dimensi video & mengekstrak 4 frame (5%, 25%, 55%, 85%)...");
 
       try {
         let frames = [];
         let durationSec = 0;
+        let videoWidth = 0;
+        let videoHeight = 0;
+        let detectedAspectRatio = "9:16";
         try {
           const extracted = await extractThreeReferenceFrames(file);
           frames = Array.isArray(extracted && extracted.frames) ? extracted.frames : [];
           durationSec = Number(extracted && extracted.durationSec) || 0;
+          videoWidth = Number(extracted && extracted.videoWidth) || 0;
+          videoHeight = Number(extracted && extracted.videoHeight) || 0;
+          detectedAspectRatio = (extracted && extracted.detectedAspectRatio) || "9:16";
         } catch (extractErr) {
           frames = [];
         }
@@ -27564,14 +28584,15 @@
           fileName: file.name || styleName,
           fileSizeMB: Math.round((file.size / (1024 * 1024)) * 100) / 100,
           mimeType: file.type || "video/mp4",
-          durationSec: durationSec
+          durationSec: durationSec,
+          videoWidth: videoWidth,
+          videoHeight: videoHeight,
+          detectedAspectRatio: detectedAspectRatio
         };
 
-        if (statusText) {
-          statusText.textContent = frames.length > 0
-            ? "Gemini 2.5 Flash menganalisis 4 frame visual, ritme kata & anatomi subtitle..."
-            : "Codec video tidak terbaca frame-nya, menganalisis metadata video via Gemini 2.5 Flash...";
-        }
+        updateRefExtractProgressUI(65, frames.length > 0
+          ? "Gemini 2.5 Flash menganalisis ukuran frame (" + detectedAspectRatio + "), layout & anatomi subtitle..."
+          : "Codec video tidak terbaca frame-nya, menganalisis metadata video via Gemini 2.5 Flash...");
 
         const srvRes = await fetch("/api/analyze-reference-style", {
           method: "POST",
@@ -27582,6 +28603,7 @@
         if (!srvRes.ok || !srvJson || !srvJson.success || !srvJson.recipe) {
           throw new Error((srvJson && srvJson.error) || ("Analisis referensi gagal (HTTP " + srvRes.status + ")."));
         }
+        updateRefExtractProgressUI(95, "Menyimpan resep gaya ke Gudang Referensi...");
         const recipe = srvJson.recipe;
         const matchedPreset = recipe.matchesExistingPreset && SUBTITLE_STYLE_META[recipe.matchesExistingPreset]
           ? recipe.matchesExistingPreset
@@ -27599,6 +28621,12 @@
               ? recipe.hook_style
               : (["white_box", "dark_pill"].indexOf(recipe.hookTemplate) !== -1 ? recipe.hookTemplate : "dark_pill"));
         const csc = recipe.customStyleConfig && typeof recipe.customStyleConfig === "object" ? recipe.customStyleConfig : {};
+        const validRatios = ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"];
+        const rawAspect = String(csc.aspectRatio || recipe.aspectRatio || detectedAspectRatio || "9:16").trim();
+        const resolvedAspectRatio = validRatios.indexOf(rawAspect) !== -1 ? rawAspect : detectedAspectRatio;
+        const validFramings = ["full-bleed", "blur-backdrop-center", "split-screen"];
+        const rawFraming = String(csc.framingLayout || recipe.framingLayout || "full-bleed").trim().toLowerCase();
+        const resolvedFramingLayout = validFramings.indexOf(rawFraming) !== -1 ? rawFraming : "full-bleed";
         const rawPri = csc.primaryTextColor || recipe.primaryTextColor || recipe.primary_color || recipe.primaryColor || "#FFFFFF";
         const rawHl = csc.highlightWordColor || recipe.highlightColor || recipe.highlight_color || recipe.accentColor || rawPri;
         const rawStroke = csc.strokeColor || recipe.strokeColor || "#000000";
@@ -27613,6 +28641,10 @@
         const newRefId = "ref-" + Date.now();
         const customTplName = String(csc.customTemplateName || recipe.customTemplateName || ("Gaya " + styleName)).trim().slice(0, 48);
         const normalizedCsc = {
+          aspectRatio: resolvedAspectRatio,
+          framingLayout: resolvedFramingLayout,
+          sourceWidth: videoWidth || Number(recipe.sourceWidth) || undefined,
+          sourceHeight: videoHeight || Number(recipe.sourceHeight) || undefined,
           matchesExistingPreset: matchedPreset,
           customTemplateName: customTplName,
           wordsPerCue: resolvedWordsPerCue,
@@ -27645,6 +28677,10 @@
           id: newRefId,
           name: styleName,
           sourceType: "video",
+          aspectRatio: resolvedAspectRatio,
+          framingLayout: resolvedFramingLayout,
+          sourceWidth: videoWidth || undefined,
+          sourceHeight: videoHeight || undefined,
           isCustomReferencePreset: isCustomPreset,
           customTemplateId: isCustomPreset ? ("custom_ref_" + newRefId) : "",
           customTemplateName: customTplName,
@@ -27682,6 +28718,7 @@
           editing_rules: recipe.editing_rules || recipe.pacingNotes || "Resep gaya otomatis dari analisis video referensi."
         };
 
+        updateRefExtractProgressUI(100, "Selesai!");
         customRecipesList.unshift(newRecipe);
         syncCustomReferenceTemplates();
         saveCustomRecipes();
@@ -36294,6 +37331,1030 @@
       }
     })();
 
+    // =========================================================================
+    // Compact Floating AI Chat Assistant ("AI Edit" Widget inside Edit Video)
+    // =========================================================================
+    let aiEditWidgetOpen = false;
+    let aiEditSending = false;
+    let aiEditMessages = [];
+    let aiEditFloatPos = null; // { x, y } tracked in viewport coordinates; null = default bottom-right
+    let aiEditFloatSize = { width: 340, height: 380 };
+
+    function clampAiEditCoords(x, y, boxW, boxH) {
+      const margin = 8;
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      const maxX = Math.max(margin, vw - boxW - margin);
+      const maxY = Math.max(margin, vh - boxH - margin);
+      return {
+        x: Math.round(Math.max(margin, Math.min(maxX, x))),
+        y: Math.round(Math.max(margin, Math.min(maxY, y)))
+      };
+    }
+
+    function getAiEditExpandedBoxDims() {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      if (vw < 768) {
+        return {
+          width: Math.min(340, Math.round(vw * 0.92)),
+          height: Math.min(380, Math.round(vh * 0.62))
+        };
+      }
+      const maxH = Math.max(320, Math.round(vh * 0.78));
+      return {
+        width: Math.max(300, Math.min(680, Math.min(vw - 16, aiEditFloatSize.width || 340))),
+        height: Math.max(320, Math.min(maxH, aiEditFloatSize.height || 380))
+      };
+    }
+
+    function applyAiEditFloatingGeometry() {
+      const triggerEl = document.getElementById("aiEditFloatingTrigger");
+      const popoverEl = document.getElementById("aiEditFloatingPopover");
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      const isDesktop = vw >= 768;
+
+      if (aiEditWidgetOpen && popoverEl) {
+        const dims = getAiEditExpandedBoxDims();
+        if (isDesktop) {
+          popoverEl.style.width = dims.width + "px";
+          popoverEl.style.height = dims.height + "px";
+        } else {
+          popoverEl.style.width = "";
+          popoverEl.style.height = "";
+        }
+        if (aiEditFloatPos) {
+          const clamped = clampAiEditCoords(aiEditFloatPos.x, aiEditFloatPos.y, dims.width, dims.height);
+          popoverEl.style.left = clamped.x + "px";
+          popoverEl.style.top = clamped.y + "px";
+          popoverEl.style.right = "auto";
+          popoverEl.style.bottom = "auto";
+        } else {
+          popoverEl.style.left = "";
+          popoverEl.style.top = "";
+          popoverEl.style.right = "";
+          popoverEl.style.bottom = "";
+        }
+      } else if (triggerEl) {
+        if (aiEditFloatPos) {
+          const pillW = triggerEl.offsetWidth || 98;
+          const pillH = triggerEl.offsetHeight || 36;
+          const clamped = clampAiEditCoords(aiEditFloatPos.x, aiEditFloatPos.y, pillW, pillH);
+          aiEditFloatPos = clamped;
+          triggerEl.style.left = clamped.x + "px";
+          triggerEl.style.top = clamped.y + "px";
+          triggerEl.style.right = "auto";
+          triggerEl.style.bottom = "auto";
+        } else {
+          triggerEl.style.left = "";
+          triggerEl.style.top = "";
+          triggerEl.style.right = "";
+          triggerEl.style.bottom = "";
+        }
+      }
+    }
+
+    (function initAiEditFloatingDragAndResize() {
+      const triggerEl = document.getElementById("aiEditFloatingTrigger");
+      const popoverEl = document.getElementById("aiEditFloatingPopover");
+      const headerEl = document.getElementById("aiEditPopoverHeader");
+
+      if (triggerEl) {
+        triggerEl.addEventListener("pointerdown", function (ev) {
+          if (ev.button !== 0 && ev.pointerType === "mouse") return;
+          const startX = ev.clientX;
+          const startY = ev.clientY;
+          const rect = triggerEl.getBoundingClientRect();
+          const origX = rect.left;
+          const origY = rect.top;
+          const elW = rect.width || 98;
+          const elH = rect.height || 36;
+          let moved = false;
+
+          function onMove(mv) {
+            const dx = mv.clientX - startX;
+            const dy = mv.clientY - startY;
+            if (!moved && Math.hypot(dx, dy) >= 5) {
+              moved = true;
+            }
+            if (moved) {
+              aiEditFloatPos = clampAiEditCoords(origX + dx, origY + dy, elW, elH);
+              triggerEl.style.left = aiEditFloatPos.x + "px";
+              triggerEl.style.top = aiEditFloatPos.y + "px";
+              triggerEl.style.right = "auto";
+              triggerEl.style.bottom = "auto";
+            }
+          }
+
+          function onUp() {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+            if (!moved) {
+              toggleVideoAiEditWidget(true);
+            }
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      }
+
+      if (headerEl && popoverEl) {
+        headerEl.addEventListener("pointerdown", function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest("button")) return;
+          if (ev.button !== 0 && ev.pointerType === "mouse") return;
+          ev.preventDefault();
+          const startX = ev.clientX;
+          const startY = ev.clientY;
+          const rect = popoverEl.getBoundingClientRect();
+          const origX = rect.left;
+          const origY = rect.top;
+          const boxW = rect.width || 340;
+          const boxH = rect.height || 380;
+
+          function onMove(mv) {
+            const dx = mv.clientX - startX;
+            const dy = mv.clientY - startY;
+            aiEditFloatPos = clampAiEditCoords(origX + dx, origY + dy, boxW, boxH);
+            popoverEl.style.left = aiEditFloatPos.x + "px";
+            popoverEl.style.top = aiEditFloatPos.y + "px";
+            popoverEl.style.right = "auto";
+            popoverEl.style.bottom = "auto";
+          }
+
+          function onUp() {
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+          }
+
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      }
+
+      if (popoverEl) {
+        const handles = popoverEl.querySelectorAll(".ai-edit-resize-handle[data-ai-resize]");
+        handles.forEach(function (hEl) {
+          hEl.addEventListener("pointerdown", function (ev) {
+            if ((window.innerWidth || 1280) < 768) return;
+            ev.stopPropagation();
+            ev.preventDefault();
+            const corner = hEl.getAttribute("data-ai-resize");
+            const startX = ev.clientX;
+            const startY = ev.clientY;
+            const rect = popoverEl.getBoundingClientRect();
+            const origX = rect.left;
+            const origY = rect.top;
+            const origW = rect.width;
+            const origH = rect.height;
+            const vw = window.innerWidth || 1280;
+            const vh = window.innerHeight || 800;
+            const minW = 300;
+            const minH = 320;
+            const maxW = Math.max(minW, Math.min(680, vw - 16));
+            const maxH = Math.max(minH, Math.min(Math.round(vh * 0.78), vh - 16));
+
+            function onResizeMove(mv) {
+              const dx = mv.clientX - startX;
+              const dy = mv.clientY - startY;
+              let nextW = origW;
+              let nextH = origH;
+              let nextX = origX;
+              let nextY = origY;
+
+              if (corner === "nw" || corner === "sw") {
+                const rightEdge = origX + origW;
+                const desiredW = Math.max(minW, Math.min(maxW, origW - dx));
+                const clampedLeft = Math.max(8, rightEdge - desiredW);
+                nextW = Math.max(minW, Math.min(maxW, rightEdge - clampedLeft));
+                nextX = rightEdge - nextW;
+              } else {
+                const maxAvailW = Math.max(minW, vw - 8 - origX);
+                nextW = Math.max(minW, Math.min(Math.min(maxW, maxAvailW), origW + dx));
+              }
+
+              if (corner === "nw" || corner === "ne") {
+                const bottomEdge = origY + origH;
+                const desiredH = Math.max(minH, Math.min(maxH, origH - dy));
+                const clampedTop = Math.max(8, bottomEdge - desiredH);
+                nextH = Math.max(minH, Math.min(maxH, bottomEdge - clampedTop));
+                nextY = bottomEdge - nextH;
+              } else {
+                const maxAvailH = Math.max(minH, vh - 8 - origY);
+                nextH = Math.max(minH, Math.min(Math.min(maxH, maxAvailH), origH + dy));
+              }
+
+              const safePos = clampAiEditCoords(nextX, nextY, nextW, nextH);
+              aiEditFloatSize = { width: Math.round(nextW), height: Math.round(nextH) };
+              aiEditFloatPos = safePos;
+              popoverEl.style.width = aiEditFloatSize.width + "px";
+              popoverEl.style.height = aiEditFloatSize.height + "px";
+              popoverEl.style.left = safePos.x + "px";
+              popoverEl.style.top = safePos.y + "px";
+              popoverEl.style.right = "auto";
+              popoverEl.style.bottom = "auto";
+            }
+
+            function onResizeUp() {
+              window.removeEventListener("pointermove", onResizeMove);
+              window.removeEventListener("pointerup", onResizeUp);
+              window.removeEventListener("pointercancel", onResizeUp);
+            }
+
+            window.addEventListener("pointermove", onResizeMove);
+            window.addEventListener("pointerup", onResizeUp);
+            window.addEventListener("pointercancel", onResizeUp);
+          });
+        });
+      }
+
+      window.addEventListener("resize", function () {
+        applyAiEditFloatingGeometry();
+      });
+    })();
+
+    function toggleVideoAiEditWidget(forceState) {
+      aiEditWidgetOpen = typeof forceState === "boolean" ? forceState : !aiEditWidgetOpen;
+      const triggerEl = document.getElementById("aiEditFloatingTrigger");
+      const popoverEl = document.getElementById("aiEditFloatingPopover");
+      if (triggerEl) triggerEl.classList.toggle("d-none", aiEditWidgetOpen);
+      if (popoverEl) popoverEl.classList.toggle("d-none", !aiEditWidgetOpen);
+      applyAiEditFloatingGeometry();
+      if (aiEditWidgetOpen) {
+        renderVideoAiEditMessages();
+        const inp = document.getElementById("aiEditInputField");
+        if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+      }
+    }
+
+    function sendPresetVideoAiEdit(promptText) {
+      const inp = document.getElementById("aiEditInputField");
+      if (inp) inp.value = promptText;
+      executeVideoAiEditPrompt(promptText);
+    }
+
+    function handleVideoAiEditSubmit(ev) {
+      if (ev) ev.preventDefault();
+      const inp = document.getElementById("aiEditInputField");
+      const promptText = inp ? String(inp.value || "").trim() : "";
+      if (!promptText || aiEditSending) return;
+      if (inp) inp.value = "";
+      executeVideoAiEditPrompt(promptText);
+    }
+
+    function renderVideoAiEditMessages() {
+      const body = document.getElementById("aiEditChatBody");
+      if (!body) return;
+      if (aiEditMessages.length === 0 && !aiEditSending) {
+        body.innerHTML =
+          '<div class="ai-edit-card-ai">' +
+            '<div class="fw-semibold text-navy">Ketik instruksi edit video Anda.</div>' +
+            '<div class="text-secondary mt-1" style="font-size: 0.67rem;">Misalnya ubah rasio, buat hook pembuka, atur warna subtitle, tambah SFX, atau percepat video.</div>' +
+          "</div>";
+        return;
+      }
+
+      let html = aiEditMessages.map(function (msg, idx) {
+        if (msg.role === "user") {
+          return '<div class="ai-edit-bubble-user">' + escapeHtml(msg.text) + "</div>";
+        }
+        if (msg.isError) {
+          return (
+            '<div class="ai-edit-card-ai ai-edit-card-error">' +
+              '<div class="fw-semibold"><i class="bi bi-exclamation-circle me-1"></i>' + escapeHtml(msg.text) + "</div>" +
+            "</div>"
+          );
+        }
+        const badgesHtml = Array.isArray(msg.badges) && msg.badges.length > 0
+          ? '<div class="ai-edit-action-chips">' + msg.badges.map(function (b) {
+              return '<span class="ai-edit-action-badge">' + escapeHtml(b) + "</span>";
+            }).join("") + "</div>"
+          : "";
+        const undoHtml = msg.preSnapshot
+          ? '<button type="button" class="ai-edit-undo-btn" onclick="undoVideoAiEditMessage(' + idx + ')" ' + (msg.undone ? "disabled" : "") + ">" +
+              '<i class="bi bi-arrow-counterclockwise"></i>' +
+              "<span>" + (msg.undone ? "Sudah Dibatalkan" : "Batalkan (Undo)") + "</span>" +
+            "</button>"
+          : "";
+        return (
+          '<div class="ai-edit-card-ai">' +
+            "<div>" + escapeHtml(msg.text) + "</div>" +
+            badgesHtml +
+            undoHtml +
+          "</div>"
+        );
+      }).join("");
+
+      if (aiEditSending) {
+        html +=
+          '<div class="ai-edit-card-ai">' +
+            '<span class="spinner-border spinner-border-sm text-primary me-1" style="width: 0.72rem; height: 0.72rem;"></span>' +
+            '<span class="text-secondary fw-semibold">Menerapkan perintah ke timeline...</span>' +
+          "</div>";
+      }
+
+      body.innerHTML = html;
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function undoVideoAiEditMessage(msgIdx) {
+      const msg = aiEditMessages[msgIdx];
+      if (!msg || !msg.preSnapshot || msg.undone || !activeClip) return;
+      applyEditorSnapshot(msg.preSnapshot);
+      activeSegmentDuration = Math.max(1.5, Number(activeClip.end_sec || 30) - Number(activeClip.start_sec || 0));
+      const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+        if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+      });
+      syncAllEditorControlsFromActiveClip();
+      pushEditorHistorySnapshot();
+      if (isEditorPlaying) startLiveAudioMix(editorCurrentTime);
+      msg.undone = true;
+      renderVideoAiEditMessages();
+      showToast("Perubahan AI Edit dibatalkan (Undo).");
+    }
+
+    function resolveAiEditSubtitlePresetKey(rawTemplate) {
+      if (!rawTemplate) return null;
+      const q = String(rawTemplate).trim().toLowerCase();
+      if (!q) return null;
+      if (SUBTITLE_STYLE_META[q]) return q;
+      const aliasMap = {
+        "mozi pop": "mozi_pop",
+        "hormozi": "mozi_pop",
+        "single yellow pop": "single_yellow_pop",
+        "yellow": "single_yellow_pop",
+        "kuning": "single_yellow_pop",
+        "karaoke pill": "karaoke_pill",
+        "karaoke": "karaoke_pill",
+        "karaoke highlight": "karaoke_pill",
+        "simple clean": "simple_clean",
+        "clean": "simple_clean",
+        "minimal": "simple_clean",
+        "cyan kinetic": "cyan_kinetic",
+        "cyan": "cyan_kinetic",
+        "chrome glow": "chrome_glow",
+        "stacked coral": "stacked_coral",
+        "gold word reveal": "gold_word_reveal",
+        "lime outline": "lime_outline",
+        "blue pill highlight": "blue_pill_highlight",
+        "single word clean": "single_word_clean",
+        "handwritten glow": "handwritten_glow",
+        "handwritten": "handwritten_glow",
+        "neon glow": "neon_glow",
+        "neon": "neon_glow"
+      };
+      if (aliasMap[q] && SUBTITLE_STYLE_META[aliasMap[q]]) return aliasMap[q];
+      const keys = Object.keys(SUBTITLE_STYLE_META);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const lbl = String((SUBTITLE_STYLE_META[k] && SUBTITLE_STYLE_META[k].label) || "").toLowerCase();
+        if (lbl === q || k.replace(/_/g, " ") === q || lbl.indexOf(q) !== -1) return k;
+      }
+      return null;
+    }
+
+    function normalizeAiEditHexColor(rawColor) {
+      if (!rawColor) return null;
+      const c = String(rawColor).trim().toLowerCase();
+      if (/^#[0-9a-f]{6}$/i.test(c) || /^#[0-9a-f]{3}$/i.test(c)) return c.toUpperCase();
+      const map = {
+        kuning: "#FACC15", yellow: "#FACC15", emas: "#F59E0B", gold: "#F59E0B",
+        merah: "#EF4444", red: "#EF4444", biru: "#38BDF8", blue: "#2563EB",
+        cyan: "#38BDF8", hijau: "#22C55E", green: "#22C55E", putih: "#FFFFFF",
+        white: "#FFFFFF", oranye: "#F97316", orange: "#F97316"
+      };
+      return map[c] || null;
+    }
+
+    async function applyStructuredVideoAiActions(actions) {
+      if (!activeClip || !actions || typeof actions !== "object") return [];
+      ensureActiveClipEditorArrays(activeClip);
+      const appliedBadges = [];
+      let needsStageSync = false;
+      let needsSubRender = false;
+      let needsVideoTrackRender = false;
+      let needsAudioRender = false;
+      let needsOverlayRender = false;
+      let didTrimRange = false;
+      let prePopulatedTrimSubs = null;
+
+      const videoElRef = document.getElementById("editorVideoPlayer");
+      const liveSourceDur = (activeClip.videoUrl && videoElRef && Number.isFinite(videoElRef.duration) && videoElRef.duration > 0)
+        ? Number(videoElRef.duration)
+        : 0;
+      const realSourceDuration = Math.max(liveSourceDur, Number(activeClip.sourceDuration) || 0);
+      if (liveSourceDur > 0) activeClip.sourceDuration = liveSourceDur;
+
+      function applyAiTrimRangeBounds(rawStart, rawEnd) {
+        let s = Math.max(0, Number(rawStart) || 0);
+        let e = Math.max(s + 1.5, Number(rawEnd) || (s + 15));
+        if (realSourceDuration > 1.5) {
+          e = Math.min(realSourceDuration, e);
+          s = Math.min(Math.max(0, e - 1.5), s);
+        }
+        s = Math.round(s * 100) / 100;
+        e = Math.round(e * 100) / 100;
+        const dur = Math.max(1.5, Math.round((e - s) * 100) / 100);
+        const prevStartSec = Number(activeClip.start_sec) || 0;
+
+        activeClip.start_sec = s;
+        activeClip.end_sec = e;
+        activeSegmentDuration = dur;
+
+        activeClip.videoSegments = [{
+          id: "vseg-ai-" + Date.now(),
+          start: 0,
+          end: dur,
+          sourceOffset: 0,
+          label: activeClip.title || "Klip Utama"
+        }];
+        selectedVideoSegmentId = activeClip.videoSegments[0].id;
+
+        if (!actions.autoGenerateSubtitlesForTrim && actions.clearSubtitles !== true && Array.isArray(activeClip.subtitles)) {
+          const styleMetaNow = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+          const absExisting = activeClip.subtitles.map(function (sub) {
+            const subRelS = Number(sub.start) || 0;
+            const subRelE = Math.max(subRelS + 0.12, Number(sub.end) || (subRelS + 1.5));
+            return Object.assign({}, sub, {
+              start_sec: prevStartSec + subRelS,
+              end_sec: prevStartSec + subRelE
+            });
+          }).filter(function (sub) {
+            return sub.end_sec > s + 0.1 && sub.start_sec < e - 0.1;
+          });
+          activeClip.subtitles = cleanAndDeduplicateSubtitles(absExisting, s, e, styleMetaNow, 0);
+        }
+
+        const clampTrackToDur = function (arr) {
+          if (!Array.isArray(arr)) return [];
+          return arr
+            .filter(function (item) { return Number(item.start || 0) < dur - 0.1; })
+            .map(function (item) {
+              const st = Math.max(0, Number(item.start) || 0);
+              const en = Math.min(dur, Math.max(st + 0.2, Number(item.end) || dur));
+              return Object.assign({}, item, { start: st, end: en });
+            });
+        };
+        activeClip.musicTracks = clampTrackToDur(activeClip.musicTracks);
+        activeClip.sfxEvents = clampTrackToDur(activeClip.sfxEvents);
+        activeClip.videoEffects = clampTrackToDur(activeClip.videoEffects);
+        activeClip.broll_moments = clampTrackToDur(activeClip.broll_moments);
+        if (Array.isArray(activeClip.motionGraphics)) {
+          activeClip.motionGraphics = activeClip.motionGraphics
+            .filter(function (m) { return Number(m.startTime || 0) < dur - 0.3; })
+            .map(function (m) {
+              const st = Math.max(0, Number(m.startTime) || 0);
+              return Object.assign({}, m, {
+                startTime: st,
+                duration: Math.max(0.5, Math.min(dur - st, Number(m.duration) || 4))
+              });
+            });
+        }
+        if (Array.isArray(activeClip.hookOverlays)) {
+          activeClip.hookOverlays = clampTrackToDur(activeClip.hookOverlays);
+        }
+
+        const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+          if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+        });
+
+        activeClip._filmstripFrames = null;
+        activeClip._filmstripLoading = false;
+        if (typeof ensureVideoFilmstripThumbnails === "function") {
+          ensureVideoFilmstripThumbnails(activeClip);
+        }
+
+        editorCurrentTime = 0;
+        seekEditorTime(0);
+        didTrimRange = true;
+        needsVideoTrackRender = true;
+        needsAudioRender = true;
+        needsOverlayRender = true;
+        needsSubRender = true;
+        appliedBadges.push("✓ Dipotong ke " + formatSeconds(s) + " – " + formatSeconds(e) + " (" + dur.toFixed(1) + "d)");
+      }
+
+      // 1A. Acoustic Quote-to-Trim (when pasted timestamp exceeds uploaded recording length)
+      if (actions.matchQuoteToTrim && String(actions.matchQuoteToTrim).trim()) {
+        const targetQuote = String(actions.matchQuoteToTrim).trim();
+        let quoteLocated = false;
+        if (activeClip.videoUrl) {
+          let scanOffset = 0;
+          let scannedFullDur = realSourceDuration;
+          for (let pass = 0; pass < 6; pass++) {
+            const wav = await extractLocalAudioWavBase64(null, activeClip.videoUrl, scanOffset, {
+              maxDurationSec: 340
+            });
+            if (!wav || !wav.audioBase64) break;
+            scannedFullDur = Math.max(scannedFullDur, Number(wav.duration) || 0);
+            if (scannedFullDur > 0) activeClip.sourceDuration = scannedFullDur;
+            const locRes = await fetch("/api/locate-quote-trim", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                quoteText: targetQuote,
+                audioBase64: wav.audioBase64,
+                audioMimeType: wav.audioMimeType || "audio/wav",
+                audioOffsetSeconds: wav.audioOffsetSeconds || 0,
+                videoDurationSeconds: scannedFullDur
+              })
+            });
+            const locData = await locRes.json().catch(function () { return null; });
+            if (locRes.ok && locData && locData.success && locData.found) {
+              applyAiTrimRangeBounds(locData.startSeconds, locData.endSeconds);
+              if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
+                prePopulatedTrimSubs = locData.subtitles;
+              }
+              quoteLocated = true;
+              break;
+            }
+            if (!scannedFullDur || (wav.audioOffsetSeconds || 0) + 330 >= scannedFullDur) break;
+            scanOffset = (wav.audioOffsetSeconds || 0) + 320;
+          }
+        } else if (activeClip.videoId) {
+          const locRes = await fetch("/api/locate-quote-trim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              quoteText: targetQuote,
+              videoId: activeClip.videoId,
+              videoDurationSeconds: realSourceDuration
+            })
+          });
+          const locData = await locRes.json().catch(function () { return null; });
+          if (locRes.ok && locData && locData.success && locData.found) {
+            applyAiTrimRangeBounds(locData.startSeconds, locData.endSeconds);
+            if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
+              prePopulatedTrimSubs = locData.subtitles;
+            }
+            quoteLocated = true;
+          }
+        }
+        if (!quoteLocated) {
+          appliedBadges.push("⚠ Kutipan tidak ditemukan di audio");
+        }
+      } else if (
+        actions.trimRange &&
+        Number.isFinite(Number(actions.trimRange.startSeconds)) &&
+        Number.isFinite(Number(actions.trimRange.endSeconds)) &&
+        Number(actions.trimRange.endSeconds) > Number(actions.trimRange.startSeconds)
+      ) {
+        applyAiTrimRangeBounds(Number(actions.trimRange.startSeconds), Number(actions.trimRange.endSeconds));
+      } else if (actions.trimEndSeconds !== null && actions.trimEndSeconds !== undefined && Number.isFinite(Number(actions.trimEndSeconds))) {
+        // Legacy trim end duration (clamp tracks safely)
+        const requestedDur = Math.max(1.5, Math.min(Math.max(1.5, Number(activeClip.sourceDuration) || 120), Math.round(Number(actions.trimEndSeconds) * 10) / 10));
+        activeSegmentDuration = requestedDur;
+        activeClip.end_sec = Math.round(((Number(activeClip.start_sec) || 0) + requestedDur) * 100) / 100;
+        if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments.length > 0) {
+          if (activeClip.videoSegments.length === 1) {
+            activeClip.videoSegments[0].start = 0;
+            activeClip.videoSegments[0].end = requestedDur;
+          } else {
+            activeClip.videoSegments = activeClip.videoSegments
+              .filter(function (v) { return Number(v.start) < requestedDur - 0.3; })
+              .map(function (v) {
+                return Object.assign({}, v, { end: Math.min(requestedDur, Number(v.end) || requestedDur) });
+              });
+          }
+        }
+        const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+          if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+        });
+        if (editorCurrentTime > activeSegmentDuration) editorCurrentTime = 0;
+        needsVideoTrackRender = true;
+        appliedBadges.push("✓ Durasi " + requestedDur.toFixed(1) + "s");
+      }
+
+      // 1B. Update Video / Project Title
+      if (actions.setVideoTitle && String(actions.setVideoTitle).trim()) {
+        const cleanTitle = String(actions.setVideoTitle).trim();
+        activeClip.title = cleanTitle;
+        activeClip.hook_headline = cleanTitle;
+        if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments[0]) {
+          activeClip.videoSegments[0].label = cleanTitle;
+        }
+        const titleInputEl = document.getElementById("editorClipTitleInput");
+        if (titleInputEl) titleInputEl.value = cleanTitle;
+        const fileLabelEl = document.getElementById("editorActiveFileLabel");
+        if (fileLabelEl) fileLabelEl.textContent = "Video: " + cleanTitle;
+        appliedBadges.push("✓ Judul diperbarui");
+      }
+
+      // 2. Aspect ratio
+      if (actions.setAspectRatio) {
+        const rawRatio = String(actions.setAspectRatio).trim();
+        const normRatio = rawRatio.toLowerCase() === "asli" ? "asli" : rawRatio;
+        const validRatios = ["asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1", "4:5"];
+        if (validRatios.indexOf(normRatio) !== -1) {
+          activeClip.cropAspectRatio = normRatio;
+          activeClip._editorFramingInitialized = true;
+          if (normRatio === "asli") {
+            activeClip.fitMode = "normal";
+            activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
+          } else {
+            activeClip.fitMode = "crop";
+            activeClip.bgMode = "crop";
+          }
+          needsStageSync = true;
+          updateAspectRatioCardsUI(activeClip.cropAspectRatio);
+          updateBgModeButtonsUI(activeClip.bgMode);
+          appliedBadges.push("✓ Rasio " + (normRatio === "asli" ? "Asli" : normRatio));
+        }
+      }
+
+      // 3. Auto Reframe
+      if (typeof actions.enableAutoReframe === "boolean") {
+        const ar = ensureAutoReframeState(activeClip);
+        ar.enabled = actions.enableAutoReframe;
+        if (actions.enableAutoReframe) {
+          ar.aspectRatio = activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "9:16";
+          if (!Array.isArray(ar.keyframes) || ar.keyframes.length === 0) {
+            ar.keyframes = [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.38 }];
+          }
+          activeClip._reframeSmoothX = ar.keyframes[0].focusX;
+          activeClip._reframeSmoothY = ar.keyframes[0].focusY;
+          appliedBadges.push("✓ Auto Reframe");
+        } else {
+          appliedBadges.push("✓ Auto Reframe Nonaktif");
+        }
+        updateAutoReframeUI();
+        needsStageSync = true;
+      }
+
+      // 4. Playback speed
+      if (actions.setPlaybackSpeed !== null && actions.setPlaybackSpeed !== undefined && Number.isFinite(Number(actions.setPlaybackSpeed))) {
+        const spd = Math.max(0.25, Math.min(4.0, Math.round(Number(actions.setPlaybackSpeed) * 100) / 100));
+        activeClip.videoSpeed = spd;
+        activeClip.speedMode = Math.abs(spd - 1.0) < 0.02 ? "normal" : "custom";
+        const videoEl = document.getElementById("editorVideoPlayer");
+        const blurEl = document.getElementById("editorBgBlurVideo");
+        applyVideoPitchAndRateSafe(videoEl, spd, activeClip.changeAudioPitch);
+        applyVideoPitchAndRateSafe(blurEl, spd, activeClip.changeAudioPitch);
+        if (editorYtPlayer && editorYtPlayerReady && typeof editorYtPlayer.setPlaybackRate === "function") {
+          try { editorYtPlayer.setPlaybackRate(Math.max(0.25, Math.min(2.0, spd))); } catch (e) {}
+        }
+        updateSpeedButtonsUI(spd, activeClip.speedMode);
+        needsVideoTrackRender = true;
+        appliedBadges.push("✓ Speed " + formatSpeedBadgeLabel(spd));
+      }
+
+      // 5. Clear subtitles
+      if (actions.clearSubtitles === true) {
+        activeClip.subtitles = [];
+        selectedSubtitleId = null;
+        editorLastRenderedSubId = "";
+        editorLastRenderedSubKey = "";
+        needsSubRender = true;
+        appliedBadges.push("✓ Subtitle Dihapus");
+      }
+
+      // 6. Generate auto subtitles for trimmed clip (or manual request)
+      const wantsAutoSubs = (actions.autoGenerateSubtitlesForTrim === true || actions.generateAutoSubtitles === true) && actions.clearSubtitles !== true;
+      if (wantsAutoSubs) {
+        if (actions.setSubtitleTemplate) {
+          const preKey = resolveAiEditSubtitlePresetKey(actions.setSubtitleTemplate);
+          if (preKey) activeClip.style = preKey;
+        }
+        if (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0 && actions.autoGenerateSubtitlesForTrim === true) {
+          const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+          const mappedSubs = prePopulatedTrimSubs.map(function (s, idx) {
+            return {
+              id: "sub-ai-trim-" + idx + "-" + Date.now(),
+              start_sec: Number(s.start_sec) || 0,
+              end_sec: Number(s.end_sec) || 1.5,
+              text: String(s.text || "").trim()
+            };
+          });
+          activeClip.subtitles = cleanAndDeduplicateSubtitles(mappedSubs, activeClip.start_sec, activeClip.end_sec, styleMeta, 0);
+          if (activeClip.subtitles.length > 0) {
+            selectedSubtitleId = activeClip.subtitles[0].id;
+          }
+          editorLastRenderedSubId = "";
+          editorLastRenderedSubKey = "";
+          needsSubRender = true;
+          appliedBadges.push("✓ Subtitle otomatis dibuat");
+        } else {
+          await generateAutoSubtitlesWithAI();
+          if (Array.isArray(activeClip.subtitles) && activeClip.subtitles.length > 0) {
+            needsSubRender = true;
+            appliedBadges.push(didTrimRange || actions.autoGenerateSubtitlesForTrim ? "✓ Subtitle otomatis dibuat" : "✓ Subtitle Otomatis");
+          }
+        }
+      }
+
+      // 7. Subtitle template
+      if (actions.setSubtitleTemplate && actions.clearSubtitles !== true) {
+        const styleKey = resolveAiEditSubtitlePresetKey(actions.setSubtitleTemplate);
+        if (styleKey && SUBTITLE_STYLE_META[styleKey]) {
+          activeClip.style = styleKey;
+          const meta = SUBTITLE_STYLE_META[styleKey];
+          const hasTpl = TEXT_TEMPLATES_CATALOG.some(function (t) { return t.id === styleKey; });
+          activeClip.subtitles.forEach(function (s) {
+            if (hasTpl) s.templateId = styleKey;
+            else delete s.templateId;
+            s.fontFamily = meta.fontFamily;
+            s.fontWeight = meta.fontWeight;
+            s.fontSize = meta.fontSize;
+            s.color = meta.color;
+            s.highlightColor = meta.highlightColor;
+            s.strokeColor = meta.strokeColor || "#000000";
+            s.strokeWidth = meta.strokeWidth !== undefined ? meta.strokeWidth : 3.5;
+            s.glowColor = meta.glowColor || "#000000";
+            s.glowBlur = meta.glowBlur !== undefined ? meta.glowBlur : (styleKey === "handwritten_glow" ? 12 : 0);
+            s.uppercase = meta.uppercase !== undefined ? Boolean(meta.uppercase) : (styleKey !== "handwritten_glow");
+            s.animation = meta.animation === "karaoke" ? "pop" : meta.animation;
+            s.emphasisMode = meta.emphasisMode || "color_highlight";
+          });
+          editorLastRenderedSubKey = "";
+          needsSubRender = true;
+          appliedBadges.push("✓ Gaya " + meta.label);
+        }
+      }
+
+      // 8. Subtitle highlight / primary yellow color
+      if (actions.setSubtitleHighlightColor && actions.clearSubtitles !== true) {
+        const hex = normalizeAiEditHexColor(actions.setSubtitleHighlightColor);
+        if (hex) {
+          activeClip.subtitles.forEach(function (s) {
+            s.highlightColor = hex;
+            if (hex === "#FACC15" || hex === "#F59E0B" || hex === "#38BDF8" || hex === "#EF4444" || hex === "#22C55E") {
+              s.color = hex;
+            }
+          });
+          editorLastRenderedSubKey = "";
+          needsSubRender = true;
+          const colorLabel = hex === "#FACC15" ? "Kuning" : hex;
+          appliedBadges.push("✓ Subtitle " + colorLabel);
+        }
+      }
+
+      // 9. Hook overlay add / update
+      if (actions.addHookOverlay && actions.addHookOverlay.text) {
+        const hText = String(actions.addHookOverlay.text).trim();
+        const reqDur = Number(actions.addHookOverlay.durationSeconds);
+        const hDur = didTrimRange
+          ? (reqDur > 0 && reqDur < activeSegmentDuration - 1.0 ? Math.max(1.5, reqDur) : activeSegmentDuration)
+          : Math.max(1.0, Math.min(activeSegmentDuration, reqDur || 3.5));
+        const tplObj = HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) {
+          return t.id === actions.addHookOverlay.template || t.label.toLowerCase() === String(actions.addHookOverlay.template || "").toLowerCase();
+        }) || HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === "red_tag_quote"; }) || HOOK_TEXT_TEMPLATES_CATALOG[0];
+
+        activeClip.effects.autoHook = true;
+        const toggleHook = document.getElementById("editorToggleHook");
+        if (toggleHook) toggleHook.checked = true;
+
+        const newHook = {
+          id: "hook-ai-" + Date.now(),
+          start: 0,
+          end: hDur,
+          text: hText,
+          subLabel: tplObj.hasSubLabel ? (tplObj.defaultSubLabel || "HOOK") : "",
+          posX: 50,
+          posY: didTrimRange ? 16 : 22,
+          scalePercent: 100,
+          templateId: tplObj.id || "default",
+          fontSize: tplObj.fontSize || 20,
+          fontWeight: tplObj.fontWeight,
+          fontFamily: tplObj.fontFamily || "'Montserrat', sans-serif",
+          opacity: tplObj.opacity !== undefined ? tplObj.opacity : 100,
+          color: tplObj.color || "#FFFFFF",
+          highlightColor: tplObj.highlightColor || "none",
+          strokeColor: tplObj.strokeColor || "#000000",
+          strokeWidth: tplObj.strokeWidth || 0,
+          glowColor: tplObj.glowColor || "#000000",
+          glowBlur: tplObj.glowBlur || 0,
+          bgColor: tplObj.bgColor || "transparent",
+          bgGradient: tplObj.bgGradient,
+          bgGradientColors: tplObj.bgGradientColors,
+          bgBorderColor: tplObj.bgBorderColor,
+          bgRadius: tplObj.bgRadius !== undefined ? tplObj.bgRadius : 10,
+          bgPadding: tplObj.bgPadding !== undefined ? tplObj.bgPadding : 10,
+          textEffect: tplObj.textEffect || "none",
+          textTransform: tplObj.textTransform,
+          uppercase: Boolean(tplObj.uppercase),
+          textAlign: "center",
+          animation: tplObj.animation || "pop",
+          animationIn: tplObj.animation || "pop",
+          animationOut: "none",
+          inDuration: 0.35,
+          outDuration: 0.35
+        };
+        if (didTrimRange) {
+          activeClip.hookOverlays = [newHook];
+        } else {
+          activeClip.hookOverlays.push(newHook);
+          activeClip.hookOverlays.sort(function (a, b) { return a.start - b.start; });
+        }
+        selectedHookId = newHook.id;
+        editorLastRenderedHookKey = "";
+        needsSubRender = true;
+        appliedBadges.push(didTrimRange ? "✓ Hook Heading terpasang" : ('✓ Hook "' + (hText.length > 18 ? hText.slice(0, 17) + "…" : hText) + '"'));
+      } else if (actions.updateExistingHookText) {
+        const nextHookText = String(actions.updateExistingHookText).trim();
+        if (nextHookText) {
+          activeClip.effects.autoHook = true;
+          const toggleHook = document.getElementById("editorToggleHook");
+          if (toggleHook) toggleHook.checked = true;
+          if (activeClip.hookOverlays.length > 0) {
+            const targetHook = activeClip.hookOverlays.find(function (h) { return h.id === selectedHookId; }) || activeClip.hookOverlays[0];
+            targetHook.text = nextHookText;
+          } else {
+            activeClip.hookOverlays.push({
+              id: "hook-ai-" + Date.now(),
+              start: 0,
+              end: Math.min(activeSegmentDuration, 3.5),
+              text: nextHookText,
+              subLabel: "",
+              posX: 50,
+              posY: 16,
+              scalePercent: 100,
+              templateId: "red_tag_quote",
+              fontSize: 20,
+              fontFamily: "'Montserrat', sans-serif",
+              opacity: 100,
+              color: "#FFFFFF",
+              bgColor: "#DC2626",
+              bgRadius: 10,
+              bgPadding: 10,
+              textAlign: "center",
+              animation: "pop",
+              animationIn: "pop",
+              animationOut: "none"
+            });
+          }
+          editorLastRenderedHookKey = "";
+          needsSubRender = true;
+          appliedBadges.push("✓ Update Hook");
+        }
+      }
+
+      // 10. Add SFX
+      if (actions.addSfx && actions.addSfx.type) {
+        const rawType = String(actions.addSfx.type).toLowerCase();
+        const sfxType = ["whoosh", "pop", "ding", "impact"].indexOf(rawType) !== -1 ? rawType : "whoosh";
+        const atSec = Math.max(0, Math.min(Math.max(0, activeSegmentDuration - 0.3), Math.round((Number(actions.addSfx.atSeconds) || 0) * 10) / 10));
+        const sfxObj = {
+          id: "sfx-ai-" + Date.now(),
+          type: sfxType,
+          start: atSec,
+          end: Math.min(activeSegmentDuration, Math.round((atSec + 0.5) * 10) / 10),
+          time: atSec,
+          volume: 100,
+          muted: false
+        };
+        activeClip._sfxInitialized = true;
+        activeClip.sfxEvents.push(sfxObj);
+        selectedSfxId = sfxObj.id;
+        needsAudioRender = true;
+        try { playLivePreviewSfx(sfxObj, 0.85); } catch (e) {}
+        appliedBadges.push("✓ SFX " + sfxType.toUpperCase() + " (" + atSec.toFixed(1) + "s)");
+      }
+
+      // 11. Add Remotion Motion Graphic
+      if (actions.addMotionGraphic && actions.addMotionGraphic.type) {
+        const mgSpec = actions.addMotionGraphic;
+        const validTypes = ["growth-chart", "lower-third", "callout-card", "counter-badge"];
+        const mgType = validTypes.indexOf(mgSpec.type) !== -1 ? mgSpec.type : "growth-chart";
+        const atSec = Math.max(
+          0,
+          Math.min(
+            Math.max(0, activeSegmentDuration - 1),
+            Math.round((mgSpec.atSeconds !== undefined && mgSpec.atSeconds !== null ? Number(mgSpec.atSeconds) : Number(editorCurrentTime) || 0) * 10) / 10
+          )
+        );
+        const durSec = Math.max(
+          1,
+          Math.min(activeSegmentDuration - atSec, Math.round((Number(mgSpec.durationSeconds) || 4) * 10) / 10)
+        );
+        const mgObj = {
+          id: "mg-ai-" + Date.now(),
+          type: mgType,
+          title: String(mgSpec.title || "Pertumbuhan Pesat").trim(),
+          subtitle: String(mgSpec.subtitle || "").trim(),
+          startValue: mgSpec.startValue ? String(mgSpec.startValue) : undefined,
+          endValue: mgSpec.endValue ? String(mgSpec.endValue) : undefined,
+          accentColor: normalizeAiEditHexColor(mgSpec.accentColor) || "#2563EB",
+          startTime: atSec,
+          duration: durSec
+        };
+        activeClip.motionGraphics.push(mgObj);
+        selectedMotionId = mgObj.id;
+        editorSelectedTarget = "motion";
+        needsOverlayRender = true;
+        appliedBadges.push("✓ Motion Graphic: " + (mgObj.title.length > 18 ? mgObj.title.slice(0, 17) + "…" : mgObj.title));
+      }
+
+      if (needsStageSync) syncStageAspectDimensions();
+      if (needsVideoTrackRender) renderTimelineVideoSegments();
+      if (needsAudioRender) renderTimelineAudioTrack();
+      if (needsSubRender) renderTimelineSubtitles();
+      if (needsOverlayRender) renderTimelineOverlays();
+      refreshContextualPropertiesPanel();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      if (isEditorPlaying) startLiveAudioMix(editorCurrentTime);
+      return appliedBadges;
+    }
+
+    async function executeVideoAiEditPrompt(promptText) {
+      const cleanPrompt = String(promptText || "").trim();
+      if (!cleanPrompt || !activeClip || aiEditSending) return;
+
+      aiEditMessages.push({ role: "user", text: cleanPrompt });
+      aiEditSending = true;
+      const sendBtn = document.getElementById("aiEditSendBtn");
+      if (sendBtn) sendBtn.disabled = true;
+      renderVideoAiEditMessages();
+
+      try {
+        const transcriptSnippet = Array.isArray(activeClip.subtitles)
+          ? activeClip.subtitles.slice(0, 12).map(function (s) { return s.text; }).filter(Boolean).join(" ")
+          : (activeClip.hook_headline || activeClip.title || "");
+
+        const existingHook = Array.isArray(activeClip.hookOverlays) && activeClip.hookOverlays[0]
+          ? activeClip.hookOverlays[0].text
+          : "";
+
+        const videoElRef = document.getElementById("editorVideoPlayer");
+        const liveVidDur = (activeClip.videoUrl && videoElRef && Number.isFinite(videoElRef.duration) && videoElRef.duration > 0)
+          ? Number(videoElRef.duration)
+          : 0;
+        if (liveVidDur > 0) activeClip.sourceDuration = liveVidDur;
+        const sourceDurationSeconds = Math.max(
+          activeSegmentDuration,
+          liveVidDur,
+          Number(activeClip.sourceDuration) || 0,
+          Number(activeClip.end_sec) || 0
+        );
+
+        const projectState = {
+          currentAspectRatio: activeClip.cropAspectRatio === "asli" ? "Asli" : (activeClip.cropAspectRatio || "Asli"),
+          durationSeconds: Math.round(activeSegmentDuration * 10) / 10,
+          sourceDurationSeconds: Math.round(sourceDurationSeconds * 10) / 10,
+          playheadSeconds: Math.round((Number(editorCurrentTime) || 0) * 10) / 10,
+          playbackSpeed: Number(activeClip.videoSpeed) || 1.0,
+          activeSubtitleStyle: activeClip.style || "mozi_pop",
+          subtitleCount: Array.isArray(activeClip.subtitles) ? activeClip.subtitles.length : 0,
+          hookCount: Array.isArray(activeClip.hookOverlays) ? activeClip.hookOverlays.length : 0,
+          motionGraphicCount: Array.isArray(activeClip.motionGraphics) ? activeClip.motionGraphics.length : 0,
+          existingHookText: existingHook,
+          transcriptSnippet: transcriptSnippet
+        };
+
+        const res = await fetch("/api/video-ai-edit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userMessage: cleanPrompt, projectState: projectState })
+        });
+        const data = await res.json().catch(function () { return null; });
+
+        if (!res.ok || !data || !data.success) {
+          let errMsg = (data && data.error) || "Gagal memproses perintah AI Edit.";
+          if (res.status === 429 || (data && data.code === "QUOTA_EXCEEDED")) {
+            errMsg = "Kuota Gemini API sedang penuh sementara (429). Tunggu beberapa detik lalu coba lagi.";
+          } else if ((data && data.code === "NO_API_KEY") || /GEMINI_API_KEY|API Key/i.test(errMsg)) {
+            errMsg = "API Key Gemini belum diatur di Settings > Secrets server. Tambahkan GEMINI_API_KEY untuk menggunakan AI Edit.";
+          }
+          aiEditMessages.push({ role: "ai", text: errMsg, isError: true });
+          return;
+        }
+
+        const preSnapshot = cloneClipEditorSnapshot(activeClip);
+        pushEditorHistorySnapshot();
+
+        const badges = await applyStructuredVideoAiActions(data.actions || {});
+        if (badges.length > 0) {
+          pushEditorHistorySnapshot();
+        }
+
+        aiEditMessages.push({
+          role: "ai",
+          text: data.replyMessage || "Perintah berhasil diterapkan ke timeline.",
+          badges: badges,
+          preSnapshot: badges.length > 0 ? preSnapshot : null,
+          undone: false
+        });
+      } catch (err) {
+        aiEditMessages.push({
+          role: "ai",
+          text: "Koneksi ke layanan AI Edit terganggu. Periksa koneksi internet Anda lalu coba lagi.",
+          isError: true
+        });
+      } finally {
+        aiEditSending = false;
+        const btn = document.getElementById("aiEditSendBtn");
+        if (btn) btn.disabled = false;
+        renderVideoAiEditMessages();
+      }
+    }
+
     (function initStudioSettings() {
       try {
         const savedEndpoint = localStorage.getItem("clipa_backend_endpoint");
@@ -36329,5 +38390,6 @@
       toast.show();
     }
   </script>
+  <script type="module" src="/src/remotion/domBridge.tsx"></script>
 </body>
 </html>

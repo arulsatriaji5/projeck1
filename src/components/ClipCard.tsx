@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import { ClipItem } from '../types';
 import { Flame, Play, Pause, Clock, Sparkles, Check, Volume2, ZoomIn } from 'lucide-react';
 import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
+import {
+  formatSubtitleTextByCase,
+  getAspectRatioTailwindClass,
+  resolveClipFraming,
+  resolveClipSubtitleRenderSpec,
+} from '../utils/subtitleStyleMatcher';
 
 interface ClipCardProps {
   clip: ClipItem;
@@ -18,9 +24,20 @@ export const ClipCard: React.FC<ClipCardProps> = ({
 }) => {
   const [isInlineYtPlaying, setIsInlineYtPlaying] = useState(false);
   const recipe = clip.styleRecipe;
-  const firstCaption = clip.captions?.[0]?.text || clip.hook || clip.title;
+  const { aspectRatio, framingLayout } = resolveClipFraming(clip);
+  const aspectClass = getAspectRatioTailwindClass(aspectRatio);
+  const subSpec = resolveClipSubtitleRenderSpec(recipe);
+
+  const rawFirstCaption = clip.captions?.[0]?.text || clip.hook || clip.title;
+  const formattedSubtitle = formatSubtitleTextByCase(
+    rawFirstCaption,
+    subSpec.textTransform,
+    subSpec.wordsPerCue
+  );
+
   const editorialHeadline = clip.editorialHeadline || clip.title;
-  const editorialHighlight = clip.editorialHighlightWord || editorialHeadline.split(' ').slice(-2).join(' ');
+  const editorialHighlight =
+    clip.editorialHighlightWord || editorialHeadline.split(' ').slice(-2).join(' ');
 
   const hasDirectMp4 =
     isDirectPlayableMediaUrl(clip.mp4Url) || isDirectPlayableMediaUrl(clip.videoSrc);
@@ -29,7 +46,11 @@ export const ClipCard: React.FC<ClipCardProps> = ({
       ? extractYouTubeVideoId(clip.youtubeVideoId || clip.thumbnailUrl || '')
       : null;
 
-  const renderEditorialHeadline = (headline: string, highlight: string, highlightColor: string) => {
+  const renderEditorialHeadline = (
+    headline: string,
+    highlight: string,
+    highlightColor: string
+  ) => {
     if (!highlight) return headline;
     const idx = headline.toLowerCase().indexOf(highlight.toLowerCase());
     if (idx === -1) return headline;
@@ -56,28 +77,62 @@ export const ClipCard: React.FC<ClipCardProps> = ({
           : 'shadow-[7px_7px_14px_#c5d0e0,-7px_-7px_14px_#ffffff] hover:shadow-[9px_9px_18px_#bcc8dc,-9px_-9px_18px_#ffffff]'
       }`}
     >
-      {/* Pratinjau Visual 9:16 Mini dengan Replikasi Gaya Referensi */}
-      <div className="relative w-full aspect-[9/12] rounded-xl overflow-hidden bg-[#0A192F] mb-3 shadow-inner">
+      {/* Pratinjau Visual sesuai Rasio Aspek & Framing Layout Referensi */}
+      <div className={`relative w-full ${aspectClass} max-h-[340px] mx-auto rounded-xl overflow-hidden bg-[#0A192F] mb-3 shadow-inner`}>
         {isInlineYtPlaying && ytVideoId ? (
           <div className="absolute inset-0 overflow-hidden bg-black">
             <iframe
               src={`https://www.youtube.com/embed/${ytVideoId}?start=${Math.max(0, Math.floor(clip.startTime))}&end=${Math.max(Math.floor(clip.startTime) + 1, Math.ceil(clip.endTime))}&autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0&enablejsapi=1`}
               title={clip.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              className="w-full h-full border-0 scale-[1.85] pointer-events-none"
+              className={`w-full h-full border-0 pointer-events-none ${
+                framingLayout === 'blur-backdrop-center'
+                  ? 'scale-100'
+                  : aspectRatio === '9:16' || aspectRatio === '3:4'
+                  ? 'scale-[1.85]'
+                  : 'scale-[1.15]'
+              }`}
             />
           </div>
-        ) : (
-          clip.thumbnailUrl && (
+        ) : clip.thumbnailUrl ? (
+          framingLayout === 'blur-backdrop-center' ? (
+            <>
+              <img
+                src={clip.thumbnailUrl}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover scale-125 blur-md brightness-50"
+              />
+              <img
+                src={clip.thumbnailUrl}
+                alt={clip.title}
+                className="relative z-10 w-full h-full object-contain"
+              />
+            </>
+          ) : framingLayout === 'split-screen' ? (
+            <div className="absolute inset-0 flex flex-col">
+              <img
+                src={clip.thumbnailUrl}
+                alt={clip.title}
+                className="w-full h-1/2 object-cover object-top border-b border-white/15"
+              />
+              <img
+                src={clip.thumbnailUrl}
+                alt=""
+                aria-hidden="true"
+                className="w-full h-1/2 object-cover object-bottom brightness-90"
+              />
+            </div>
+          ) : (
             <img
               src={clip.thumbnailUrl}
               alt={clip.title}
-              className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-300"
             />
           )
-        )}
+        ) : null}
 
-        {/* Tombol Putar Cepat Pratinjau YouTube di sudut kanan bawah atas overlay */}
+        {/* Tombol Putar Cepat Pratinjau YouTube */}
         {ytVideoId && (
           <button
             type="button"
@@ -97,7 +152,7 @@ export const ClipCard: React.FC<ClipCardProps> = ({
           </button>
         )}
 
-        {/* 1. Lencana Sudut (cornerBadge) dengan garis siku merah di kiri */}
+        {/* 1. Lencana Sudut (cornerBadge) */}
         {recipe?.cornerBadge?.enabled && (
           <div
             className={`absolute top-2.5 z-20 ${
@@ -125,32 +180,48 @@ export const ClipCard: React.FC<ClipCardProps> = ({
           </div>
         )}
 
-        {/* 2. Subtitle Putih Solid 100% (opacity: 1) dengan outline & bayangan hitam tajam */}
+        {/* 2. Subtitle Presisi Sesuai Preset / Resep Referensi */}
         <div
-          className={`absolute inset-x-3 z-20 text-center pointer-events-none ${
-            recipe?.hasEditorialCard ? 'bottom-[74px]' : 'bottom-5'
-          }`}
+          className="absolute inset-x-3 z-20 text-center pointer-events-none -translate-y-1/2"
+          style={{
+            top: `${recipe?.hasEditorialCard ? Math.min(subSpec.subtitleY, 64) : subSpec.subtitleY}%`,
+          }}
         >
-          <p
-            className="text-xs font-black uppercase tracking-wide leading-tight line-clamp-2"
+          <span
+            className="inline-block tracking-wide leading-tight line-clamp-2"
             style={{
-              color: '#FFFFFF',
+              fontFamily: subSpec.fontFamily,
+              fontWeight: subSpec.fontWeight,
+              fontSize: '12px',
+              color: subSpec.primaryTextColor,
               opacity: 1,
-              WebkitTextStroke: '1px #000000',
-              textShadow: '0 2px 4px rgba(0,0,0,0.95), 0 0 2px #000000',
+              backgroundColor:
+                subSpec.backgroundShape !== 'none' ? subSpec.backgroundColor : 'transparent',
+              padding: subSpec.backgroundShape !== 'none' ? '3px 9px' : '0px',
+              borderRadius:
+                subSpec.backgroundShape === 'pill'
+                  ? '9999px'
+                  : subSpec.backgroundShape === 'box'
+                  ? '6px'
+                  : '0px',
+              WebkitTextStroke:
+                subSpec.strokeWidth > 0
+                  ? `${Math.max(0.6, Math.min(2, subSpec.strokeWidth * 0.45))}px ${subSpec.strokeColor}`
+                  : undefined,
+              paintOrder: 'stroke fill',
+              textShadow: subSpec.hasDropShadow
+                ? '0 2px 4px rgba(0,0,0,0.95), 0 0 2px #000000'
+                : undefined,
             }}
           >
-            {recipe?.subtitleMode === 'single-word'
-              ? firstCaption.split(' ')[0]
-              : firstCaption}
-          </p>
+            {formattedSubtitle}
+          </span>
         </div>
 
         {/* 3. Kartu Judul Editorial Bawah 2-Warna */}
         {recipe?.hasEditorialCard && recipe.editorialCard && (
           <div className="absolute bottom-2.5 inset-x-2.5 z-20 pointer-events-none">
             <div className="relative pt-2.5">
-              {/* Badge Kanal di pojok kiri atas kartu */}
               <span
                 className="absolute top-0 left-2 px-2 py-0.5 rounded-md text-[9px] font-extrabold text-white shadow-sm"
                 style={{ backgroundColor: recipe.editorialCard.badgeBgColor || '#991B1B' }}
@@ -180,7 +251,12 @@ export const ClipCard: React.FC<ClipCardProps> = ({
 
       {/* Metadata & Viral Score */}
       <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
-        <span className="font-bold text-[#2563EB] truncate">{clip.category}</span>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="font-bold text-[#2563EB] truncate">{clip.category}</span>
+          <span className="px-1.5 py-0.5 rounded bg-[#0A192F] text-white text-[10px] font-mono font-bold shrink-0">
+            {aspectRatio}
+          </span>
+        </div>
 
         <button
           type="button"
@@ -188,7 +264,7 @@ export const ClipCard: React.FC<ClipCardProps> = ({
             e.stopPropagation();
             onOpenAnalysis(clip);
           }}
-          className="flex items-center gap-1 text-xs font-extrabold text-[#0A192F] hover:text-[#2563EB] cursor-pointer font-mono tabular-nums"
+          className="flex items-center gap-1 text-xs font-extrabold text-[#0A192F] hover:text-[#2563EB] cursor-pointer font-mono tabular-nums shrink-0"
           title="Klik untuk lihat Analisis Virality AI"
         >
           <Flame className="w-3.5 h-3.5 text-amber-500 fill-current" />

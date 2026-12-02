@@ -451,6 +451,267 @@ app.get("/api/media-proxy", async (req, res) => {
   }
 });
 
+const VALID_REF_RATIOS = ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"] as const;
+const VALID_REF_FRAMINGS = ["full-bleed", "blur-backdrop-center", "split-screen"] as const;
+const BUILTIN_REF_PRESETS = [
+  "Mozi Pop",
+  "Single Word Clean",
+  "Simple Clean",
+  "Cyan Kinetic",
+  "Single Yellow Pop",
+  "Blue Pill Highlight",
+  "Neon Glow",
+  "Karaoke Highlight",
+] as const;
+
+function computeMeasuredAspectRatio(w?: number, h?: number): string | null {
+  if (!w || !h || w <= 0 || h <= 0) return null;
+  const r = w / h;
+  const candidates = [
+    { k: "9:16", v: 9 / 16 },
+    { k: "3:4", v: 3 / 4 },
+    { k: "4:5", v: 4 / 5 },
+    { k: "1:1", v: 1 },
+    { k: "4:3", v: 4 / 3 },
+    { k: "16:9", v: 16 / 9 },
+  ];
+  let best = "9:16";
+  let diff = Number.POSITIVE_INFINITY;
+  for (const c of candidates) {
+    const d = Math.abs(r - c.v);
+    if (d < diff) {
+      diff = d;
+      best = c.k;
+    }
+  }
+  return best;
+}
+
+// React ReferenceVaultView endpoint: POST /api/analyze-reference
+app.post("/api/analyze-reference", async (req, res) => {
+  try {
+    const {
+      frames = [],
+      audioWavBase64,
+      audioMimeType = "audio/wav",
+      title = "",
+      videoWidth,
+      videoHeight,
+      detectedAspectRatio,
+    } = req.body || {};
+
+    if (!Array.isArray(frames) || frames.length === 0) {
+      return res.status(400).json({ success: false, error: "Frame video referensi tidak ditemukan." });
+    }
+
+    const ai = getGenAI();
+    if (!ai) {
+      return res.status(500).json({
+        success: false,
+        error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
+      });
+    }
+
+    const numW = Number(videoWidth) || 0;
+    const numH = Number(videoHeight) || 0;
+    const measuredAspect =
+      computeMeasuredAspectRatio(numW, numH) ||
+      ((VALID_REF_RATIOS as readonly string[]).includes(detectedAspectRatio) ? detectedAspectRatio : null);
+
+    const parts: any[] = [
+      {
+        text: `Kamu adalah analis desain motion graphics, komposisi video & audio untuk video pendek (TikTok/Reels/Shorts/Feed).
+Analisis 4 cuplikan frame (posisi 5%, 25%, 55%, 85%) dan audio 16kHz mono WAV dari video referensi "${title}".
+${numW && numH ? `Dimensi piksel video referensi terukur: ${numW}x${numH} (${measuredAspect || "unknown"}).` : ""}
+
+Tugas ketat:
+1. aspectRatio & framingLayout:
+   - aspectRatio: Pilih rasio kanvas exact dari ['9:16', '16:9', '1:1', '4:5', '3:4', '4:3']${measuredAspect ? ` (terukur ${measuredAspect})` : ""}.
+   - framingLayout:
+     * "blur-backdrop-center" jika video utama ada di tengah (mis. lanskap/persegi) dengan latar atas/bawah blur atau bar gelap.
+     * "split-screen" jika layar terbagi 2 panel atas-bawah.
+     * "full-bleed" jika video mengisi seluruh kanvas penuh tepi ke tepi.
+2. matchesExistingPreset: Cek apakah gaya subtitle cocok 1:1 dengan salah satu preset bawaan ['Mozi Pop', 'Single Word Clean', 'Simple Clean', 'Cyan Kinetic', 'Single Yellow Pop', 'Blue Pill Highlight', 'Neon Glow', 'Karaoke Highlight'] atau "none".
+3. Ekstrak parameter visual subtitle exact: wordsPerCue (1-4), fontFamily, fontWeight (600-900), textTransform ('uppercase' | 'capitalize' | 'none'), primaryTextColor, highlightWordColor, strokeColor, strokeWidth (0-8), hasDropShadow, backgroundShape ('none' | 'pill' | 'box'), backgroundColor, animationStyle ('pop' | 'slide-up' | 'fade' | 'karaoke' | 'none'), subtitleY (15-90).
+4. cornerBadge, hasEditorialCard, editorialCard, hasSfx, hasZoomTransitions.`,
+      },
+    ];
+
+    for (const frame of frames) {
+      if (frame?.data) {
+        parts.push({
+          inlineData: {
+            mimeType: frame.mimeType || "image/jpeg",
+            data: frame.data,
+          },
+        });
+      }
+    }
+
+    if (audioWavBase64) {
+      parts.push({
+        inlineData: {
+          mimeType: audioMimeType,
+          data: audioWavBase64,
+        },
+      });
+    }
+
+    const response = await generateContentWithRetry(ai, {
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts }],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            aspectRatio: { type: Type.STRING, enum: [...VALID_REF_RATIOS] },
+            framingLayout: { type: Type.STRING, enum: [...VALID_REF_FRAMINGS] },
+            matchesExistingPreset: { type: Type.STRING, enum: [...BUILTIN_REF_PRESETS, "none"] },
+            wordsPerCue: { type: Type.INTEGER },
+            fontFamily: { type: Type.STRING },
+            fontWeight: { type: Type.INTEGER },
+            textTransform: { type: Type.STRING, enum: ["uppercase", "capitalize", "none"] },
+            primaryTextColor: { type: Type.STRING },
+            highlightWordColor: { type: Type.STRING },
+            strokeColor: { type: Type.STRING },
+            strokeWidth: { type: Type.NUMBER },
+            hasDropShadow: { type: Type.BOOLEAN },
+            backgroundShape: { type: Type.STRING, enum: ["none", "pill", "box"] },
+            backgroundColor: { type: Type.STRING },
+            animationStyle: { type: Type.STRING, enum: ["pop", "slide-up", "fade", "karaoke", "none"] },
+            subtitleY: { type: Type.INTEGER },
+            cornerBadge: {
+              type: Type.OBJECT,
+              properties: {
+                enabled: { type: Type.BOOLEAN },
+                text: { type: Type.STRING },
+                position: { type: Type.STRING, enum: ["top-left", "top-right"] },
+                accentColor: { type: Type.STRING },
+                hasLeftBracket: { type: Type.BOOLEAN },
+              },
+              required: ["enabled", "text", "position", "accentColor", "hasLeftBracket"],
+            },
+            hasEditorialCard: { type: Type.BOOLEAN },
+            editorialCard: {
+              type: Type.OBJECT,
+              properties: {
+                channelBadge: { type: Type.STRING },
+                badgeBgColor: { type: Type.STRING },
+                cardBgColor: { type: Type.STRING },
+                textColor: { type: Type.STRING },
+                highlightColor: { type: Type.STRING },
+              },
+              required: ["channelBadge", "badgeBgColor", "cardBgColor", "textColor", "highlightColor"],
+            },
+            subtitleMode: { type: Type.STRING, enum: ["single-word", "multi-word"] },
+            subtitleStrokeColor: { type: Type.STRING },
+            hasSfx: { type: Type.BOOLEAN },
+            hasZoomTransitions: { type: Type.BOOLEAN },
+            detectedSfxNotes: { type: Type.STRING },
+            summaryNotes: { type: Type.STRING },
+          },
+          required: [
+            "aspectRatio",
+            "framingLayout",
+            "matchesExistingPreset",
+            "wordsPerCue",
+            "fontFamily",
+            "fontWeight",
+            "textTransform",
+            "primaryTextColor",
+            "highlightWordColor",
+            "strokeColor",
+            "strokeWidth",
+            "hasDropShadow",
+            "backgroundShape",
+            "backgroundColor",
+            "animationStyle",
+            "subtitleY",
+            "cornerBadge",
+            "hasEditorialCard",
+            "subtitleMode",
+            "subtitleStrokeColor",
+            "hasSfx",
+            "hasZoomTransitions",
+            "summaryNotes",
+          ],
+        },
+      },
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    const resolvedAspectRatio =
+      measuredAspect ||
+      ((VALID_REF_RATIOS as readonly string[]).includes(parsed?.aspectRatio) ? parsed.aspectRatio : "9:16");
+    const resolvedFramingLayout = (VALID_REF_FRAMINGS as readonly string[]).includes(parsed?.framingLayout)
+      ? parsed.framingLayout
+      : "full-bleed";
+    const rawPreset = String(parsed?.matchesExistingPreset || "none").trim();
+    const matchedPreset = (BUILTIN_REF_PRESETS as readonly string[]).includes(rawPreset) ? rawPreset : "none";
+    const wordsPerCue = Math.max(1, Math.min(4, Math.round(Number(parsed?.wordsPerCue) || (parsed?.subtitleMode === "single-word" ? 1 : 2))));
+    const primaryTextColor = /^#[0-9A-Fa-f]{6}$/.test(parsed?.primaryTextColor || "") ? parsed.primaryTextColor : "#FFFFFF";
+    const highlightWordColor = /^#[0-9A-Fa-f]{6}$/.test(parsed?.highlightWordColor || "") ? parsed.highlightWordColor : primaryTextColor;
+    const strokeColor = /^#[0-9A-Fa-f]{6}$/.test(parsed?.strokeColor || parsed?.subtitleStrokeColor || "")
+      ? (parsed.strokeColor || parsed.subtitleStrokeColor)
+      : "#000000";
+    const backgroundShape = parsed?.backgroundShape === "pill" || parsed?.backgroundShape === "box" ? parsed.backgroundShape : "none";
+
+    const styleRecipe = {
+      aspectRatio: resolvedAspectRatio,
+      framingLayout: resolvedFramingLayout,
+      sourceWidth: numW > 0 ? numW : undefined,
+      sourceHeight: numH > 0 ? numH : undefined,
+      matchesExistingPreset: matchedPreset,
+      wordsPerCue,
+      fontFamily: String(parsed?.fontFamily || "Montserrat").replace(/['"]/g, "").trim() || "Montserrat",
+      fontWeight: [600, 700, 800, 900].includes(Number(parsed?.fontWeight)) ? Number(parsed.fontWeight) : 800,
+      textTransform: ["uppercase", "capitalize", "none"].includes(parsed?.textTransform) ? parsed.textTransform : "uppercase",
+      primaryTextColor,
+      highlightWordColor,
+      strokeColor,
+      strokeWidth: Math.max(0, Math.min(8, Number(parsed?.strokeWidth ?? 2))),
+      hasDropShadow: parsed?.hasDropShadow !== false,
+      backgroundShape,
+      backgroundColor: backgroundShape === "none" ? "transparent" : String(parsed?.backgroundColor || "rgba(10, 25, 47, 0.85)").trim(),
+      animationStyle: ["pop", "slide-up", "fade", "karaoke", "none"].includes(parsed?.animationStyle) ? parsed.animationStyle : "pop",
+      subtitleY: Math.max(15, Math.min(90, Math.round(Number(parsed?.subtitleY) || 56))),
+      cornerBadge: {
+        enabled: Boolean(parsed?.cornerBadge?.enabled),
+        text: String(parsed?.cornerBadge?.text || ""),
+        position: parsed?.cornerBadge?.position === "top-right" ? "top-right" : "top-left",
+        accentColor: String(parsed?.cornerBadge?.accentColor || "#DC2626"),
+        hasLeftBracket: Boolean(parsed?.cornerBadge?.hasLeftBracket ?? true),
+      },
+      hasEditorialCard: Boolean(parsed?.hasEditorialCard),
+      editorialCard: parsed?.hasEditorialCard
+        ? {
+            channelBadge: String(parsed?.editorialCard?.channelBadge || "@ClipA_Channel"),
+            badgeBgColor: String(parsed?.editorialCard?.badgeBgColor || "#991B1B"),
+            cardBgColor: String(parsed?.editorialCard?.cardBgColor || "#FFFFFF"),
+            textColor: String(parsed?.editorialCard?.textColor || "#0A192F"),
+            highlightColor: String(parsed?.editorialCard?.highlightColor || "#DC2626"),
+          }
+        : undefined,
+      subtitleMode: wordsPerCue === 1 || parsed?.subtitleMode === "single-word" ? "single-word" : "multi-word",
+      subtitleColor: primaryTextColor,
+      subtitleStrokeColor: strokeColor,
+      hasSfx: Boolean(parsed?.hasSfx),
+      hasZoomTransitions: Boolean(parsed?.hasZoomTransitions),
+      detectedSfxNotes: String(parsed?.detectedSfxNotes || ""),
+    };
+
+    return res.status(200).json({
+      success: true,
+      styleRecipe,
+      summaryNotes: String(parsed?.summaryNotes || "Resep gaya berhasil diekstrak dari video referensi."),
+    });
+  } catch (err: any) {
+    const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal menganalisis video referensi.");
+    return res.status(friendly.status).json({ success: false, error: friendly.message });
+  }
+});
+
 // Analyze up to 4 frames + optional WAV audio track (or metadata fallback) of a reference video via Gemini 2.5 Flash
 app.post("/api/analyze-reference-style", async (req, res) => {
   try {
@@ -498,9 +759,15 @@ app.post("/api/analyze-reference-style", async (req, res) => {
       }
     }
 
+    const metaW = Number(videoMetadata?.videoWidth) || 0;
+    const metaH = Number(videoMetadata?.videoHeight) || 0;
+    const measuredAspectRatio =
+      computeMeasuredAspectRatio(metaW, metaH) ||
+      ((VALID_REF_RATIOS as readonly string[]).includes(videoMetadata?.detectedAspectRatio) ? videoMetadata.detectedAspectRatio : null);
+
     const hasFrames = frameCount > 0;
     const metaDesc = videoMetadata && typeof videoMetadata === "object"
-      ? `Metadata file video: nama="${videoMetadata.fileName || name}", tipe="${videoMetadata.mimeType || "video/mp4"}", ukuran=${videoMetadata.fileSizeMB || "?"}MB, durasi=${videoMetadata.durationSec || "?"}s.`
+      ? `Metadata file video: nama="${videoMetadata.fileName || name}", tipe="${videoMetadata.mimeType || "video/mp4"}", ukuran=${videoMetadata.fileSizeMB || "?"}MB, durasi=${videoMetadata.durationSec || "?"}s${metaW && metaH ? `, dimensi=${metaW}x${metaH} (${measuredAspectRatio})` : ""}.`
       : "";
 
     if (!hasFrames && !hasAudioTrack && !metaDesc && !String(name || "").trim()) {
@@ -508,13 +775,19 @@ app.post("/api/analyze-reference-style", async (req, res) => {
     }
 
     parts.push({
-      text: `Anda adalah direktur kreatif, sound designer & analis anatomi visual video pendek vertikal (TikTok/Reels/Shorts).
+      text: `Anda adalah direktur kreatif, sound designer & analis anatomi visual video pendek (TikTok/Reels/Shorts/Feed).
 ${hasFrames
-  ? `Amati ${frameCount} frame video referensi "${name}" ini (diambil pada ~5%, 20%, 50%, 80% durasi)${hasAudioTrack ? " DAN dengarkan trek audio yang dilampirkan" : ""} secara sangat presisi.`
+  ? `Amati ${frameCount} frame video referensi "${name}" ini (diambil pada ~5%, 25%, 55%, 85% durasi)${hasAudioTrack ? " DAN dengarkan trek audio yang dilampirkan" : ""} secara sangat presisi.`
   : `Video referensi "${name}" tidak dapat didekode frame-nya di browser (${metaDesc}). Analisislah karakter gaya editing yang paling cocok berdasarkan${hasAudioTrack ? " trek audio yang dilampirkan serta" : ""} judul, nama file, dan metadata video tersebut.`}
 
 ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
 - Pisahkan secara tegas SEMUA lapisan visual & audio:
+  (0) UKURAN FRAME & LAYOUT FRAMING (\`aspectRatio\` & \`framingLayout\`):
+      * \`aspectRatio\`: Salah satu dari ["9:16", "16:9", "1:1", "4:5", "3:4", "4:3"]${measuredAspectRatio ? ` (dimensi piksel terukur adalah ${metaW}x${metaH} -> "${measuredAspectRatio}")` : ""}.
+      * \`framingLayout\`:
+        - "blur-backdrop-center" jika video utama berada di tengah sementara latar atas/bawah berupa blur atau bar gelap.
+        - "split-screen" jika layar terbagi 2 panel atas-bawah (mis. pembicara + video/visual lain).
+        - "full-bleed" jika gambar video memenuhi seluruh kanvas.
   (1) LENCANA / TAG SUDUT (\`cornerBadge\`): Periksa sudut kiri-atas & kanan-atas layar! Jika ada tag/kode/lencana sudut seperti \`[ KODE: AJAIBKLIP\` atau badge dengan garis bracket kiri \`[\` berwarna merah/aksen di sudut, isi \`cornerBadge: { enabled: true, text: "KODE: AJAIBKLIP", accentColor: "#DC2626", position: "top-left" }\` (hilangkan karakter \`[\` terpisah dari \`text\` karena bracket kiri \`[\` akan digambar langsung dengan \`accentColor\`). Jika tidak ada lencana sudut, isi \`enabled: false, text: ""\`.
   (2) KARTU EDITORIAL / KOTAK HOOK POPUP (\`hasEditorialCard\` & \`hasHookPopup\`):
       * Jika ada **KARTU BERITA / EDITORIAL PUTIH** dengan **pill/badge nama channel berwarna** menempel di sisi kiri-atas kartu (contoh pill merah tua \`@Insight_Cuan\` di atas kotak putih berisi judul hitam + kata kunci berwarna merah/aksen di bagian bawah layar), WAJIB isi:
@@ -524,7 +797,7 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
         - \`editorialChannelTag\`: teks pill channel tersebut (mis. \`"@Insight_Cuan"\`)
         - \`editorialBadgeColor\`: hex warna pill channel (mis. \`"#B91C1C"\`)
         - \`editorialAccentColor\`: hex warna kata sorotan di dalam kartu (mis. \`"#DC2626"\`)
-        - \`hook_position: "bottom"\`, \`hookCardStyle.yPosition: 75\` (atau posisi Y kartu tersebut), \`hook_duration_sec\`: durasi tampil kartu (jika muncul terus di hampir semua frame 5%-80%, isi \`15.0\`).
+        - \`hook_position: "bottom"\`, \`hookCardStyle.yPosition: 75\` (atau posisi Y kartu tersebut), \`hook_duration_sec\`: durasi tampil kartu (jika muncul terus di hampir semua frame 5%-85%, isi \`15.0\`).
       * Jika ada kotak hook putih biasa tanpa pill editorial, pakai \`"white_box"\`; jika kapsul gelap pakai \`"dark_pill"\`.
       * Jika TIDAK ada kotak judul/kartu hook apapun di layar, \`hasEditorialCard: false\`, \`hasHookPopup: false\`, \`hookTemplate: "none"\`, \`hook_style: "none"\`.
   (3) TEKS SUBTITLE UCAPAN PEMBICARA: Caption dinamis per kata/frasa saat pembicara berbicara (misal 1 kata putih solid tebal di tengah layar Y: 52–58%, dengan stroke hitam tegas + shadow dan \`opacity\` penuh 100%, BUKAN transparan).
@@ -536,12 +809,11 @@ ATURAN PEMISAHAN & REPLIKASI MULTIMODAL KETAT:
 - wordsPerCue: Perhatikan jumlah kata yang tampil sekaligus pada subtitle ucapan di tiap frame:
   * Isi 1 jika subtitle menampilkan TEPAT 1 KATA per ketukan/frame.
   * Isi 2, 3, atau 4 sesuai jumlah kata per blok pada video referensi.
-- matchesExistingPreset: Daftar preset bawaan adalah ["single_word_clean", "mozi_pop", "simple_clean", "handwritten_glow", "karaoke_pill", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "single_yellow_pop", "lime_outline", "blue_pill_highlight"].
-  * JIKA gaya subtitle referensi hampir identik 100% dengan salah satu preset di atas, isi matchesExistingPreset dengan ID preset tersebut.
-  * JIKA video referensi memiliki gaya subtitle unik tersendiri, WAJIB isi matchesExistingPreset dengan "none" agar sistem membuatkan template kustom baru 1:1!
+- matchesExistingPreset: Cek terlebih dahulu apakah gaya subtitle referensi cocok 1:1 dengan salah satu preset bawaan:
+  "mozi_pop" (Mozi Pop), "single_word_clean" (Single Word Clean), "simple_clean" (Simple Clean), "cyan_kinetic" (Cyan Kinetic), "single_yellow_pop" (Single Yellow Pop), "blue_pill_highlight" (Blue Pill Highlight), "neon_glow" (Neon Glow), "karaoke_highlight" (Karaoke Highlight), "karaoke_pill", "handwritten_glow", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", atau "none" jika gaya unik kustom.
 
 Ekstrak anatomi lengkap ke JSON murni:
-- matchesExistingPreset, customTemplateName, fontFamily (Montserrat/Poppins/Anton/Bebas Neue/Oswald/Inter/Playfair Display/Plus Jakarta Sans/Roboto Condensed/DM Sans/Rubik), fontWeight (600/700/800/900), fontSizeScale (0.85-1.4), wordsPerCue (1-4), textTransform (uppercase/capitalize/none), primaryTextColor, highlightWordColor, highlightColor, strokeColor, strokeWidth (0-8), hasDropShadow, shadowColor, backgroundShape (none/pill/box/gradient-bar), backgroundColor, backgroundRadius (0-24), animationStyle (pop/slide-up/fade/karaoke/none), subtitleY (45-82), hasHookPopup, hasEditorialCard, editorialChannelTag, editorialBadgeColor, editorialAccentColor, hookCardStyle { bgColor, textColor, borderColor, yPosition }, cornerBadge { enabled, text, accentColor, position }, cornerBadgeText, hasSfx, sfxTriggers, preferredSfxType, hasZoomTransitions, primaryColor, accentColor, backgroundStyle, subtitleTemplate, hookTemplate, pacingNotes, hook_style, hook_position, hook_duration_sec, subtitle_style, emphasis_mode, primary_color, highlight_color, font_size_px, zoom_intensity, broll_frequency, editing_rules.`,
+- aspectRatio, framingLayout, matchesExistingPreset, customTemplateName, fontFamily (Montserrat/Poppins/Anton/Bebas Neue/Oswald/Inter/Playfair Display/Plus Jakarta Sans/Roboto Condensed/DM Sans/Rubik), fontWeight (600/700/800/900), fontSizeScale (0.85-1.4), wordsPerCue (1-4), textTransform (uppercase/capitalize/none), primaryTextColor, highlightWordColor, highlightColor, strokeColor, strokeWidth (0-8), hasDropShadow, shadowColor, backgroundShape (none/pill/box/gradient-bar), backgroundColor, backgroundRadius (0-24), animationStyle (pop/slide-up/fade/karaoke/none), subtitleY (15-90), hasHookPopup, hasEditorialCard, editorialChannelTag, editorialBadgeColor, editorialAccentColor, hookCardStyle { bgColor, textColor, borderColor, yPosition }, cornerBadge { enabled, text, accentColor, position }, cornerBadgeText, hasSfx, sfxTriggers, preferredSfxType, hasZoomTransitions, primaryColor, accentColor, backgroundStyle, subtitleTemplate, hookTemplate, pacingNotes, hook_style, hook_position, hook_duration_sec, subtitle_style, emphasis_mode, primary_color, highlight_color, font_size_px, zoom_intensity, broll_frequency, editing_rules.`,
     });
 
     const resp = await generateContentWithRetry(ai, {
@@ -552,6 +824,8 @@ Ekstrak anatomi lengkap ke JSON murni:
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            aspectRatio: { type: Type.STRING, enum: [...VALID_REF_RATIOS] },
+            framingLayout: { type: Type.STRING, enum: [...VALID_REF_FRAMINGS] },
             matchesExistingPreset: { type: Type.STRING },
             customTemplateName: { type: Type.STRING },
             fontFamily: { type: Type.STRING },
@@ -620,6 +894,8 @@ Ekstrak anatomi lengkap ke JSON murni:
             editing_rules: { type: Type.STRING },
           },
           required: [
+            "aspectRatio",
+            "framingLayout",
             "matchesExistingPreset",
             "customTemplateName",
             "fontFamily",
@@ -674,10 +950,16 @@ Ekstrak anatomi lengkap ke JSON murni:
     });
 
     const parsed = JSON.parse(resp.text || "{}");
+    const resolvedAspectRatio =
+      measuredAspectRatio ||
+      ((VALID_REF_RATIOS as readonly string[]).includes(parsed.aspectRatio) ? parsed.aspectRatio : "9:16");
+    const resolvedFramingLayout = (VALID_REF_FRAMINGS as readonly string[]).includes(parsed.framingLayout)
+      ? parsed.framingLayout
+      : "full-bleed";
     const hasEditorialCard = parsed.hasEditorialCard === true || parsed.hookTemplate === "editorial_news_card" || parsed.hook_style === "editorial_news_card";
     const hasHookPopup = hasEditorialCard || (parsed.hasHookPopup === true && parsed.hook_style !== "none" && parsed.hookTemplate !== "none");
     const wordsPerCue = Math.max(1, Math.min(4, Math.round(Number(parsed.wordsPerCue) || 2)));
-    const subtitleY = Math.max(45, Math.min(82, Math.round(Number(parsed.subtitleY) || 56)));
+    const subtitleY = Math.max(15, Math.min(90, Math.round(Number(parsed.subtitleY) || 56)));
     const textTransform = ["uppercase", "capitalize", "none"].includes(String(parsed.textTransform || "").toLowerCase())
       ? String(parsed.textTransform).toLowerCase()
       : "uppercase";
@@ -771,6 +1053,8 @@ Ekstrak anatomi lengkap ke JSON murni:
       "simple_clean",
       "handwritten_glow",
       "karaoke_pill",
+      "karaoke_highlight",
+      "neon_glow",
       "cyan_kinetic",
       "chrome_glow",
       "stacked_coral",
@@ -779,8 +1063,22 @@ Ekstrak anatomi lengkap ke JSON murni:
       "lime_outline",
       "blue_pill_highlight",
     ];
+    const presetAliasToId: Record<string, string> = {
+      "mozi pop": "mozi_pop",
+      "single word clean": "single_word_clean",
+      "simple clean": "simple_clean",
+      "cyan kinetic": "cyan_kinetic",
+      "single yellow pop": "single_yellow_pop",
+      "blue pill highlight": "blue_pill_highlight",
+      "neon glow": "neon_glow",
+      "karaoke highlight": "karaoke_pill",
+      karaoke_highlight: "karaoke_pill",
+    };
     const rawMatchStr = String(parsed.matchesExistingPreset || "").trim();
-    const matchedPreset = validSubTemplates.includes(rawMatchStr) ? rawMatchStr : null;
+    const mappedMatch = presetAliasToId[rawMatchStr.toLowerCase()] || rawMatchStr;
+    const matchedPreset = validSubTemplates.includes(mappedMatch)
+      ? (mappedMatch === "karaoke_highlight" ? "karaoke_pill" : mappedMatch)
+      : null;
     const subTpl = matchedPreset
       || (validSubTemplates.includes(parsed.subtitle_style)
         ? parsed.subtitle_style
@@ -789,6 +1087,10 @@ Ekstrak anatomi lengkap ke JSON murni:
     const fontFamilyClean = String(parsed.fontFamily || "Montserrat").replace(/['"]/g, "").trim() || "Montserrat";
 
     const customStyleConfig = {
+      aspectRatio: resolvedAspectRatio,
+      framingLayout: resolvedFramingLayout,
+      sourceWidth: metaW > 0 ? metaW : undefined,
+      sourceHeight: metaH > 0 ? metaH : undefined,
       matchesExistingPreset: matchedPreset,
       customTemplateName,
       wordsPerCue,
@@ -818,6 +1120,10 @@ Ekstrak anatomi lengkap ke JSON murni:
 
     const normalizedRecipe = {
       ...parsed,
+      aspectRatio: resolvedAspectRatio,
+      framingLayout: resolvedFramingLayout,
+      sourceWidth: metaW > 0 ? metaW : undefined,
+      sourceHeight: metaH > 0 ? metaH : undefined,
       matchesExistingPreset: matchedPreset,
       isCustomReferencePreset: !matchedPreset,
       customTemplateName,
@@ -3180,6 +3486,455 @@ app.post("/api/publish/execute", async (req, res) => {
     return res.status(500).json({
       success: false,
       error: err?.message || "Gagal mengeksekusi publikasi.",
+    });
+  }
+});
+
+function getGeminiApiKey() {
+  return (
+    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
+    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
+    ""
+  );
+}
+
+const VIDEO_AI_EDIT_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    replyMessage: {
+      type: Type.STRING,
+      description: "Pesan konfirmasi singkat dalam Bahasa Indonesia yang ramah dan jelas mengenai edit yang dilakukan.",
+    },
+    actions: {
+      type: Type.OBJECT,
+      properties: {
+        setAspectRatio: {
+          type: Type.STRING,
+          nullable: true,
+          description: "Salah satu dari: 'Asli', '9:16', '16:9', '1:1', '4:3', '3:4', '5:8', '2:1', '2.35:1', '1.85:1', atau null jika tidak diubah.",
+        },
+        enableAutoReframe: {
+          type: Type.BOOLEAN,
+          nullable: true,
+          description: "true untuk mengaktifkan pelacakan pembicara otomatis saat rasio berubah, false untuk menonaktifkan, atau null.",
+        },
+        setPlaybackSpeed: {
+          type: Type.NUMBER,
+          nullable: true,
+          description: "Kecepatan pemutaran video (mis. 0.8, 1.0, 1.1, 1.2, 1.5, 2.0), atau null jika tidak diubah.",
+        },
+        setSubtitleTemplate: {
+          type: Type.STRING,
+          nullable: true,
+          description: "ID preset subtitle yang tersedia: mozi_pop, single_yellow_pop, karaoke_pill, simple_clean, cyan_kinetic, chrome_glow, stacked_coral, gold_word_reveal, lime_outline, blue_pill_highlight, single_word_clean, handwritten_glow, neon_glow, atau null.",
+        },
+        setSubtitleHighlightColor: {
+          type: Type.STRING,
+          nullable: true,
+          description: "Kode warna hex (mis. '#FACC15' untuk kuning, '#38BDF8' untuk biru cyan, '#EF4444' untuk merah, '#22C55E' untuk hijau, '#FFFFFF' untuk putih), atau null.",
+        },
+        generateAutoSubtitles: {
+          type: Type.BOOLEAN,
+          nullable: true,
+          description: "true jika user meminta membuat/mengisi subtitle otomatis, atau null.",
+        },
+        clearSubtitles: {
+          type: Type.BOOLEAN,
+          nullable: true,
+          description: "true jika user meminta menghapus/menghilangkan seluruh subtitle, atau null.",
+        },
+        addHookOverlay: {
+          type: Type.OBJECT,
+          nullable: true,
+          properties: {
+            text: { type: Type.STRING, description: "Teks judul atau hook pembuka yang singkat dan menarik." },
+            template: { type: Type.STRING, description: "ID template teks hook: default, quote_white, red_tag_quote, blue_info_banner, red_tag_box, have_a_question, modern_titles, editorial_news_card." },
+            durationSeconds: { type: Type.NUMBER, description: "Durasi tampil hook dalam detik (mis. 3.5)." },
+          },
+          required: ["text", "template", "durationSeconds"],
+          description: "Isi jika user meminta menambah judul pembuka/hook baru di layar, atau null.",
+        },
+        updateExistingHookText: {
+          type: Type.STRING,
+          nullable: true,
+          description: "Teks baru untuk mengubah hook/judul pembuka yang sudah ada, atau null.",
+        },
+        addSfx: {
+          type: Type.OBJECT,
+          nullable: true,
+          properties: {
+            type: { type: Type.STRING, description: "Salah satu dari: whoosh, pop, ding, impact." },
+            atSeconds: { type: Type.NUMBER, description: "Posisi detik munculnya SFX (mis. 0.0 untuk di awal)." },
+          },
+          required: ["type", "atSeconds"],
+          description: "Isi jika user meminta menambah efek suara (SFX), atau null.",
+        },
+        trimEndSeconds: {
+          type: Type.NUMBER,
+          nullable: true,
+          description: "Durasi akhir video dalam detik jika user meminta memotong durasi dari awal (mis. 15), atau null.",
+        },
+        trimRange: {
+          type: Type.OBJECT,
+          nullable: true,
+          properties: {
+            startSeconds: {
+              type: Type.NUMBER,
+              description: "Detik awal segmen yang ingin dipotong dan dipertahankan (mis. 1783 untuk 29:43).",
+            },
+            endSeconds: {
+              type: Type.NUMBER,
+              description: "Detik akhir segmen yang ingin dipotong dan dipertahankan (mis. 1806 untuk 30:06).",
+            },
+          },
+          required: ["startSeconds", "endSeconds"],
+          description: "Isi jika user memberikan rentang timestamp (mis. [29:43] hingga [30:06]) DAN endSeconds <= sourceDurationSeconds agar HANYA bagian [startSeconds, endSeconds] tersebut yang tersisa; jika timestamp melebihi sourceDurationSeconds, biarkan null dan gunakan matchQuoteToTrim.",
+        },
+        matchQuoteToTrim: {
+          type: Type.STRING,
+          nullable: true,
+          description: "Teks Kutipan Inti/ucapan persis yang ingin dicari pada audio video untuk memotong segmen secara otomatis ketika timestamp user melebihi durasi video yang diunggah (endSeconds > sourceDurationSeconds), atau null.",
+        },
+        setVideoTitle: {
+          type: Type.STRING,
+          nullable: true,
+          description: "Judul proyek/klip baru jika user menyertakan 'Judul Video' atau meminta mengubah judul video/klip, atau null.",
+        },
+        autoGenerateSubtitlesForTrim: {
+          type: Type.BOOLEAN,
+          nullable: true,
+          description: "true untuk otomatis membuat subtitle sinkron (dimulai dari 0.0 detik) khusus pada segmen yang baru dipotong oleh trimRange atau matchQuoteToTrim, atau null.",
+        },
+        addMotionGraphic: {
+          type: Type.OBJECT,
+          nullable: true,
+          properties: {
+            type: {
+              type: Type.STRING,
+              description: "Salah satu dari: 'growth-chart', 'lower-third', 'callout-card', 'counter-badge'.",
+            },
+            title: {
+              type: Type.STRING,
+              description: "Judul utama motion graphic (mis. nama pembicara, judul grafik pertumbuhan, atau headline poin penting).",
+            },
+            subtitle: {
+              type: Type.STRING,
+              description: "Subjudul singkat (mis. jabatan pembicara, keterangan grafik, atau 1 baris ringkasan).",
+            },
+            startValue: {
+              type: Type.STRING,
+              nullable: true,
+              description: "Nilai awal opsional (mis. '300 Rb', '0%') untuk growth-chart atau counter-badge.",
+            },
+            endValue: {
+              type: Type.STRING,
+              nullable: true,
+              description: "Nilai akhir/target opsional (mis. '1 Miliar', '94%', '10x', 'Rp 500') untuk growth-chart atau counter-badge.",
+            },
+            accentColor: {
+              type: Type.STRING,
+              description: "Kode warna hex aksen (mis. '#2563EB', '#FACC15', '#10B981').",
+            },
+            atSeconds: {
+              type: Type.NUMBER,
+              description: "Detik muncul di timeline (default: posisi playhead saat ini).",
+            },
+            durationSeconds: {
+              type: Type.NUMBER,
+              description: "Durasi tampil dalam detik (default: 4).",
+            },
+          },
+          required: ["type", "title", "subtitle", "accentColor", "atSeconds", "durationSeconds"],
+          description: "Isi jika user meminta menambah grafik animasi, lower-third nama pembicara, callout card, atau badge angka berhitung Remotion, atau null.",
+        },
+      },
+    },
+  },
+  required: ["replyMessage", "actions"],
+};
+
+// Endpoint AI Edit Floating Chat Assistant (Natural Language -> Timeline Actions via Gemini 2.5 Flash)
+app.post("/api/video-ai-edit", async (req, res) => {
+  try {
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "API Key Gemini belum diatur di server (Settings > Secrets). Tambahkan GEMINI_API_KEY agar AI Edit otomatis dapat berjalan.",
+      });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+
+    const { userMessage = "", projectState = {} } = req.body || {};
+    const cleanPrompt = String(userMessage || "").trim();
+    if (!cleanPrompt) {
+      return res.status(400).json({
+        success: false,
+        error: "Tuliskan perintah edit video terlebih dahulu.",
+      });
+    }
+
+    const durationSeconds = Math.max(1.5, Number(projectState.durationSeconds) || 30);
+    const sourceDurationSeconds = Math.max(
+      durationSeconds,
+      Number(projectState.sourceDurationSeconds) || durationSeconds
+    );
+
+    const stateSummary = {
+      currentAspectRatio: String(projectState.currentAspectRatio || "Asli"),
+      durationSeconds,
+      sourceDurationSeconds,
+      playheadSeconds: Math.max(0, Number(projectState.playheadSeconds) || 0),
+      playbackSpeed: Number(projectState.playbackSpeed) || 1.0,
+      activeSubtitleStyle: String(projectState.activeSubtitleStyle || "mozi_pop"),
+      subtitleCount: Number(projectState.subtitleCount) || 0,
+      hookCount: Number(projectState.hookCount) || 0,
+      motionGraphicCount: Number(projectState.motionGraphicCount) || 0,
+      existingHookText: String(projectState.existingHookText || ""),
+      transcriptSnippet: String(projectState.transcriptSnippet || "").slice(0, 1200),
+    };
+
+    const systemInstruction = `Anda adalah Asisten AI Editor Video profesional di ClipA Studio.
+Tugas Anda adalah menerjemahkan instruksi bahasa natural pengguna maupun catatan klip terstruktur (Bahasa Indonesia / Inggris) menjadi aksi pengeditan timeline terstruktur.
+Aturan ketat:
+- HANYA isi field di dalam "actions" yang benar-benar diminta atau relevan dengan instruksi pengguna; biarkan field lain bernilai null.
+- PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR:
+  1. Jika pengguna menempelkan catatan klip yang memuat rentang timestamp (mis. "[29:43] hingga [30:06]", "29:43 - 30:06", "01:02:10 - 01:02:40"), konversikan format [MM:SS] menjadi (MM * 60 + SS) dan [HH:MM:SS] menjadi (HH * 3600 + MM * 60 + SS) secara presisi (contoh: 29:43 = 1783 detik, 30:06 = 1806 detik).
+  2. Bandingkan endSeconds hasil konversi terhadap durasi asli file video sumber (sourceDurationSeconds = ${stateSummary.sourceDurationSeconds.toFixed(1)} detik):
+     - Jika endSeconds <= sourceDurationSeconds + 1.0 (file video penuh memuat rentang waktu tersebut), LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
+     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
+  3. Jika terdapat "Judul Video" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
+  4. Jika terdapat "Hook Heading" (atau judul hook pembuka untuk klip yang diekstrak), isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "red_tag_quote", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar Hook Heading terpasang rapi di bagian atas video sepanjang durasi klip.
+  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
+- Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
+- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "mozi_pop", "single_yellow_pop", "karaoke_pill", "simple_clean", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", "blue_pill_highlight", "single_word_clean", "handwritten_glow", "neon_glow".
+- Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan jika belum ada template/gaya, boleh set "setSubtitleTemplate": "single_yellow_pop" atau "mozi_pop".
+- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "red_tag_quote" atau "blue_info_banner", durationSeconds: 3.5).
+- Jika pengguna meminta membuat/mengisi subtitle otomatis tanpa pemotongan segmen baru, set "generateAutoSubtitles": true.
+- Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
+- Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart' untuk grafik batang pertumbuhan & angka berhitung, 'lower-third' untuk papan nama pembicara + jabatan, 'callout-card' untuk kartu sorotan poin penting, 'counter-badge' untuk badge persentase/angka ticker). Gunakan atSeconds = ${stateSummary.playheadSeconds} (kecuali user menyebut detik lain) dan durationSeconds = 4 (kecuali user menyebut durasi lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981). Jika transcriptSnippet menyebut nama/topik/angka, jadikan isi title/subtitle/startValue/endValue agar kontekstual.
+- Balas "replyMessage" secara singkat, ramah, dan natural dalam Bahasa Indonesia.`;
+
+    const contentsText = `Status Proyek Saat Ini:
+- Rasio Aspek: ${stateSummary.currentAspectRatio}
+- Durasi Klip Timeline Aktif: ${stateSummary.durationSeconds} detik (Playhead saat ini: ${stateSummary.playheadSeconds.toFixed(1)}s)
+- Durasi Total File Video Sumber (sourceDurationSeconds): ${stateSummary.sourceDurationSeconds.toFixed(1)} detik
+- Kecepatan Pemutaran: ${stateSummary.playbackSpeed}x
+- Gaya Subtitle Aktif: ${stateSummary.activeSubtitleStyle}
+- Jumlah Subtitle: ${stateSummary.subtitleCount} baris
+- Jumlah Hook/Judul Layar: ${stateSummary.hookCount}${stateSummary.existingHookText ? ` (Teks saat ini: "${stateSummary.existingHookText}")` : ""}
+- Jumlah Motion Graphic Remotion: ${stateSummary.motionGraphicCount}
+- Cuplikan Transkrip: ${stateSummary.transcriptSnippet || "(belum ada transkrip)"}
+
+Perintah Edit Pengguna:
+"${cleanPrompt}"`;
+
+    const resp = await generateContentWithRetry(
+      ai,
+      {
+        model: "gemini-2.5-flash",
+        contents: [{ text: contentsText }],
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: VIDEO_AI_EDIT_SCHEMA,
+        },
+      },
+      { fallbackTextModel: "gemini-3.1-flash-lite" }
+    );
+
+    const parsed = JSON.parse((resp.text || "{}").trim());
+    return res.json({
+      success: true,
+      replyMessage: String(parsed?.replyMessage || "Perintah edit berhasil diterapkan ke timeline.").trim(),
+      actions: parsed?.actions || {},
+    });
+  } catch (err: any) {
+    const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal memproses perintah AI Edit.");
+    console.error("[Video AI Edit API] Error:", friendly.status, friendly.message);
+    return res.status(friendly.status).json({
+      success: false,
+      code: friendly.status === 429 ? "QUOTA_EXCEEDED" : undefined,
+      error: friendly.message,
+    });
+  }
+});
+
+// Endpoint Quote-to-Trim Locator (Scan 16kHz WAV audio via Gemini 2.5 Flash to locate exact spoken quote range)
+app.post("/api/locate-quote-trim", async (req, res) => {
+  try {
+    const ai = getGenAI();
+    if (!ai) {
+      return res.status(400).json({
+        success: false,
+        code: "NO_API_KEY",
+        error: "GEMINI_API_KEY belum dikonfigurasi di server (Settings > Secrets).",
+      });
+    }
+
+    const {
+      quoteText = "",
+      audioBase64 = "",
+      audioMimeType = "audio/wav",
+      audioOffsetSeconds = 0,
+      videoDurationSeconds = 0,
+      youtubeUrl = "",
+      videoId = "",
+    } = req.body || {};
+
+    const cleanQuote = String(quoteText || "").trim();
+    if (!cleanQuote) {
+      return res.status(400).json({
+        success: false,
+        error: "Teks kutipan (Kutipan Inti) tidak boleh kosong.",
+      });
+    }
+
+    const cleanAudioB64 = typeof audioBase64 === "string"
+      ? (audioBase64.includes(",") ? audioBase64.split(",")[1] : audioBase64).trim()
+      : "";
+    const hasAudio = cleanAudioB64.length > 50;
+    const ytMatch = String(youtubeUrl || "").match(
+      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+    );
+    const resolvedYtId = videoId || (ytMatch ? ytMatch[1] : "");
+
+    if (!hasAudio && !resolvedYtId) {
+      return res.status(400).json({
+        success: false,
+        error: "Kirimkan audio video lokal atau video YouTube yang valid untuk memindai kutipan.",
+      });
+    }
+
+    const mediaParts: any[] = [];
+    if (hasAudio) {
+      mediaParts.push({
+        inlineData: {
+          mimeType: audioMimeType || "audio/wav",
+          data: cleanAudioB64,
+        },
+      });
+    } else if (resolvedYtId && /^[A-Za-z0-9_-]{11}$/.test(resolvedYtId)) {
+      mediaParts.push({
+        fileData: {
+          fileUri: `https://www.youtube.com/watch?v=${resolvedYtId}`,
+        },
+      });
+    }
+
+    const prompt = `Anda adalah editor audio-video forensik di ClipA Studio.
+Dengarkan audio yang diberikan dan temukan segmen ucapan yang paling cocok dengan Kutipan Inti berikut:
+"${cleanQuote}"
+
+Aturan ketat:
+1. Cari kata-kata atau inti kalimat tersebut di dalam audio (perhitungkan variasi ejaan/imbuhan ringan jika ucapan pembicara sedikit berbeda dari catatan).
+2. Jika ditemukan:
+   - Set "found": true.
+   - Tentukan "startSeconds" (detik awal kalimat pembuka kutipan tersebut, beri napas ~0.2s sebelum kata pertama) dan "endSeconds" (detik selesainya gagasan/kalimat kutipan tersebut secara tuntas tanpa terpotong di tengah kalimat).
+   - Semua angka detik pada "startSeconds", "endSeconds", dan "subtitles" HARUS mengacu pada waktu di dalam audio yang dikirim ini (mulai dari 0.0).
+   - Pecah ucapan verbatim di dalam rentang [startSeconds, endSeconds] menjadi blok "subtitles" pendek (2 hingga 5 kata utuh per blok, berurutan, tanpa tumpang tindih).
+3. Jika benar-benar tidak terdengar kutipan tersebut di dalam potongan audio ini:
+   - Set "found": false, startSeconds: 0, endSeconds: 0, matchedTranscript: "", subtitles: [].`;
+
+    const resp = await generateContentWithRetry(
+      ai,
+      {
+        model: "gemini-2.5-flash",
+        contents: [...mediaParts, { text: prompt }],
+        config: {
+          temperature: 0.0,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              found: { type: Type.BOOLEAN },
+              startSeconds: { type: Type.NUMBER },
+              endSeconds: { type: Type.NUMBER },
+              matchedTranscript: { type: Type.STRING },
+              subtitles: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    start_sec: { type: Type.NUMBER },
+                    end_sec: { type: Type.NUMBER },
+                    text: { type: Type.STRING },
+                  },
+                  required: ["start_sec", "end_sec", "text"],
+                },
+              },
+            },
+            required: ["found", "startSeconds", "endSeconds", "matchedTranscript", "subtitles"],
+          },
+        },
+      },
+      { maxRetries: 0 }
+    );
+
+    const rawJson = (resp.text || "{}").trim();
+    const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
+
+    const offset = Math.max(0, Number(audioOffsetSeconds) || 0);
+    if (!parsed?.found) {
+      return res.json({
+        success: true,
+        found: false,
+        startSeconds: 0,
+        endSeconds: 0,
+        matchedTranscript: "",
+        subtitles: [],
+      });
+    }
+
+    let absStart = Math.max(0, offset + (Number(parsed.startSeconds) || 0));
+    let absEnd = Math.max(absStart + 1.5, offset + (Number(parsed.endSeconds) || (absStart + 5)));
+    const maxDur = Number(videoDurationSeconds) || 0;
+    if (maxDur > 1.5) {
+      absEnd = Math.min(maxDur, absEnd);
+      absStart = Math.min(Math.max(0, absEnd - 1.5), absStart);
+    }
+
+    const rawSubs = Array.isArray(parsed.subtitles) ? parsed.subtitles : [];
+    const shiftedSubtitles = rawSubs
+      .map((s: any) => {
+        const sAbs = Math.max(absStart, Math.min(absEnd, offset + (Number(s?.start_sec) || 0)));
+        const eAbs = Math.max(sAbs + 0.12, Math.min(absEnd, offset + (Number(s?.end_sec) || sAbs + 1.2)));
+        return {
+          start_sec: Math.round(sAbs * 100) / 100,
+          end_sec: Math.round(eAbs * 100) / 100,
+          text: String(s?.text || "").trim(),
+        };
+      })
+      .filter((s: any) => s.text.length > 0 && s.end_sec > s.start_sec);
+
+    return res.json({
+      success: true,
+      found: true,
+      startSeconds: Math.round(absStart * 100) / 100,
+      endSeconds: Math.round(absEnd * 100) / 100,
+      matchedTranscript: String(parsed.matchedTranscript || "").trim(),
+      subtitles: shiftedSubtitles,
+    });
+  } catch (err: any) {
+    const meta = extractGeminiErrorMeta(err);
+    const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal memindai audio untuk mencocokkan kutipan.");
+    const cleanError = meta.isRateLimit || friendly.status === 429
+      ? "Kuota API Gemini habis sementara (429). Tunggu beberapa detik lalu coba lagi."
+      : friendly.message;
+    console.error("[Locate Quote Trim API] Error:", friendly.status, cleanError);
+    return res.status(meta.isRateLimit ? 429 : friendly.status).json({
+      success: false,
+      code: meta.isRateLimit ? "QUOTA_EXCEEDED" : undefined,
+      error: cleanError,
     });
   }
 });

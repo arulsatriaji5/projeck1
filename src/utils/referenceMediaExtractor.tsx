@@ -1,3 +1,5 @@
+import { AspectRatioType } from '../types';
+
 export interface ExtractedReferenceMedia {
   frames: Array<{
     percent: number;
@@ -7,9 +9,38 @@ export interface ExtractedReferenceMedia {
   audioWavBase64: string | null;
   audioMimeType: 'audio/wav';
   duration: number;
+  videoWidth: number;
+  videoHeight: number;
+  detectedAspectRatio: AspectRatioType;
 }
 
-const SAMPLE_PERCENTS = [0.05, 0.2, 0.5, 0.8];
+const SAMPLE_PERCENTS = [0.05, 0.25, 0.55, 0.85];
+
+const ASPECT_CANDIDATES: Array<{ ratio: AspectRatioType; value: number }> = [
+  { ratio: '9:16', value: 9 / 16 },
+  { ratio: '3:4', value: 3 / 4 },
+  { ratio: '4:5', value: 4 / 5 },
+  { ratio: '1:1', value: 1 },
+  { ratio: '4:3', value: 4 / 3 },
+  { ratio: '16:9', value: 16 / 9 },
+];
+
+export function computeExactAspectRatio(videoWidth: number, videoHeight: number): AspectRatioType {
+  const safeW = Math.max(1, Number(videoWidth) || 1080);
+  const safeH = Math.max(1, Number(videoHeight) || 1920);
+  const actual = safeW / safeH;
+
+  let best: AspectRatioType = '9:16';
+  let minDiff = Infinity;
+  for (const candidate of ASPECT_CANDIDATES) {
+    const diff = Math.abs(actual - candidate.value);
+    if (diff < minDiff) {
+      minDiff = diff;
+      best = candidate.ratio;
+    }
+  }
+  return best;
+}
 
 function encodeWav16kMono(samples: Float32Array, sampleRate = 16000): string {
   const numSamples = samples.length;
@@ -55,7 +86,9 @@ function encodeWav16kMono(samples: Float32Array, sampleRate = 16000): string {
 async function extractAudio16kMonoWav(file: File, maxSeconds = 25): Promise<string | null> {
   try {
     const arrayBuffer = await file.arrayBuffer();
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const decodeCtx = new AudioCtx();
     const decoded = await decodeCtx.decodeAudioData(arrayBuffer.slice(0));
     await decodeCtx.close();
@@ -97,10 +130,14 @@ export async function extractReferenceMedia(
       video.onerror = () => reject(new Error('Gagal membaca metadata video referensi.'));
     });
 
+    const videoWidth = Math.max(1, video.videoWidth || 1080);
+    const videoHeight = Math.max(1, video.videoHeight || 1920);
+    const detectedAspectRatio = computeExactAspectRatio(videoWidth, videoHeight);
     const duration = Math.max(1, video.duration || 10);
+
     const canvas = document.createElement('canvas');
     const targetWidth = 540;
-    const targetHeight = Math.round((video.videoHeight / Math.max(1, video.videoWidth)) * targetWidth) || 960;
+    const targetHeight = Math.max(160, Math.round((videoHeight / videoWidth) * targetWidth));
     canvas.width = targetWidth;
     canvas.height = targetHeight;
     const ctx = canvas.getContext('2d');
@@ -140,6 +177,9 @@ export async function extractReferenceMedia(
       audioWavBase64,
       audioMimeType: 'audio/wav',
       duration,
+      videoWidth,
+      videoHeight,
+      detectedAspectRatio,
     };
   } finally {
     URL.revokeObjectURL(objectUrl);

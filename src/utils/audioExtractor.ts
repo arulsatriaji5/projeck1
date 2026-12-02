@@ -82,9 +82,15 @@ async function renderMonoWavAtSampleRate(
   return encodePcm16MonoWavBlob(monoSamples, sampleRate);
 }
 
+export interface ExtractAudioOptions {
+  maxDurationSeconds?: number;
+  maxWavBytes?: number;
+}
+
 export async function extractLocalAudioWavBase64(
   file: File,
-  offsetSeconds = 0
+  offsetSeconds = 0,
+  options?: ExtractAudioOptions
 ): Promise<ExtractedWavAudioPayload | null> {
   if (typeof window === 'undefined') return null;
 
@@ -96,6 +102,9 @@ export async function extractLocalAudioWavBase64(
     (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
 
   if (!AudioCtx || !OfflineCtx) return null;
+
+  const maxLimitBytes =
+    options?.maxWavBytes && options.maxWavBytes > 0 ? options.maxWavBytes : MAX_INLINE_WAV_BYTES;
 
   let decodeCtx: AudioContext | null = null;
   try {
@@ -114,17 +123,21 @@ export async function extractLocalAudioWavBase64(
       };
     }
 
-    const safeOffset = Math.max(0, Math.min(Math.max(0, fullDuration - 1), offsetSeconds));
-    let windowDuration = Math.min(MAX_AUDIO_WINDOW_SECONDS, Math.max(0.5, fullDuration - safeOffset));
+    const safeOffset = Math.max(0, Math.min(Math.max(0, fullDuration - 0.5), offsetSeconds));
+    const requestedMaxDur =
+      options?.maxDurationSeconds && options.maxDurationSeconds > 0
+        ? Math.min(MAX_AUDIO_WINDOW_SECONDS, options.maxDurationSeconds)
+        : MAX_AUDIO_WINDOW_SECONDS;
+    let windowDuration = Math.min(requestedMaxDur, Math.max(0.5, fullDuration - safeOffset));
 
     // Try 16kHz mono WAV first
     let chosenRate = PRIMARY_SAMPLE_RATE;
     let wavBlob = await renderMonoWavAtSampleRate(decodedBuffer, PRIMARY_SAMPLE_RATE, safeOffset, windowDuration);
 
     // Fallback to 8kHz mono WAV if exceeding safe inlineData limit (< 8 MB Base64)
-    if (wavBlob.size > MAX_INLINE_WAV_BYTES) {
+    if (wavBlob.size > maxLimitBytes) {
       chosenRate = FALLBACK_SAMPLE_RATE;
-      const maxDurationAt8k = Math.floor((MAX_INLINE_WAV_BYTES - 1024) / (FALLBACK_SAMPLE_RATE * 2));
+      const maxDurationAt8k = Math.floor((maxLimitBytes - 1024) / (FALLBACK_SAMPLE_RATE * 2));
       windowDuration = Math.min(windowDuration, Math.max(10, maxDurationAt8k));
       wavBlob = await renderMonoWavAtSampleRate(decodedBuffer, FALLBACK_SAMPLE_RATE, safeOffset, windowDuration);
     }

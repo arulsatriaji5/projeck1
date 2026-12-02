@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Play, 
-  Pause, 
-  Download, 
-  Sparkles, 
-  Cpu, 
-  CheckCircle2, 
-  AlertCircle, 
-  RefreshCw, 
-  FileVideo, 
-  Scissors, 
-  Crop, 
-  Type, 
-  Clock, 
-  ChevronRight, 
-  Flame 
+import {
+  Play,
+  Pause,
+  Download,
+  Sparkles,
+  Cpu,
+  AlertCircle,
+  RefreshCw,
+  FileVideo,
+  Scissors,
+  Crop,
+  Type,
 } from 'lucide-react';
 import { useFFmpeg, VideoBlueprint, FFmpegProcessResult } from '../hooks/useFFmpeg';
+import { ReferenceStyleRecipe } from '../types';
+import {
+  formatSubtitleTextByCase,
+  getAspectRatioTailwindClass,
+  getFramingLayoutLabel,
+  resolveClipSubtitleRenderSpec,
+} from '../utils/subtitleStyleMatcher';
 
 interface ClientVideoProcessorProps {
   sourceFile: File | null;
   blueprint: VideoBlueprint | null;
+  styleRecipe?: ReferenceStyleRecipe | null;
   onBlueprintChange?: (bp: VideoBlueprint) => void;
   onRequestAnalyze?: () => Promise<void>;
   isAnalyzing?: boolean;
@@ -29,38 +33,36 @@ interface ClientVideoProcessorProps {
 export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
   sourceFile,
   blueprint: initialBlueprint,
+  styleRecipe,
   onBlueprintChange,
   onRequestAnalyze,
   isAnalyzing = false
 }) => {
   const {
-    isLoaded,
     isLoading: isFfmpegLoading,
     isProcessing,
     progress,
     statusMessage,
     error: ffmpegError,
-    loadFFmpeg,
     processVideoClip
   } = useFFmpeg();
 
-  // Local Blueprint State
   const [blueprint, setBlueprint] = useState<VideoBlueprint | null>(initialBlueprint);
   const [processedResult, setProcessedResult] = useState<FFmpegProcessResult | null>(null);
 
-  // Player Preview State
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const bgVideoRef = useRef<HTMLVideoElement | null>(null);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialBlueprint) {
       setBlueprint(initialBlueprint);
+      onBlueprintChange?.(initialBlueprint);
     }
-  }, [initialBlueprint]);
+  }, [initialBlueprint, onBlueprintChange]);
 
-  // Create preview URL from local file
   useEffect(() => {
     if (sourceFile) {
       const url = URL.createObjectURL(sourceFile);
@@ -73,17 +75,25 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
     }
   }, [sourceFile]);
 
-  // Video timeupdate sync for preview player
+  const effectiveRatio = blueprint?.aspectRatio || styleRecipe?.aspectRatio || '9:16';
+  const effectiveFraming = blueprint?.framingLayout || styleRecipe?.framingLayout || 'full-bleed';
+  const subSpec = resolveClipSubtitleRenderSpec(styleRecipe);
+
   const handleTimeUpdate = () => {
     if (!videoRef.current || !blueprint) return;
     const current = videoRef.current.currentTime;
     setCurrentTime(current);
 
-    // Loop within subclip segment
+    if (bgVideoRef.current && Math.abs(bgVideoRef.current.currentTime - current) > 0.2) {
+      bgVideoRef.current.currentTime = current;
+    }
+
     if (current >= blueprint.end_time) {
       videoRef.current.currentTime = blueprint.start_time;
+      if (bgVideoRef.current) bgVideoRef.current.currentTime = blueprint.start_time;
       if (!isPlaying) {
         videoRef.current.pause();
+        bgVideoRef.current?.pause();
       }
     }
   };
@@ -92,28 +102,33 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
     if (!videoRef.current || !blueprint) return;
     if (isPlaying) {
       videoRef.current.pause();
+      bgVideoRef.current?.pause();
       setIsPlaying(false);
     } else {
       if (videoRef.current.currentTime < blueprint.start_time || videoRef.current.currentTime >= blueprint.end_time) {
         videoRef.current.currentTime = blueprint.start_time;
+        if (bgVideoRef.current) bgVideoRef.current.currentTime = blueprint.start_time;
       }
-      videoRef.current.play();
+      videoRef.current.play().catch(() => {});
+      bgVideoRef.current?.play().catch(() => {});
       setIsPlaying(true);
     }
   };
 
-  // Determine active subtitle line
   const activeSubtitle = React.useMemo(() => {
     if (!blueprint || !blueprint.subtitles) return null;
     const relativeTime = Math.max(0, currentTime - blueprint.start_time);
     return blueprint.subtitles.find(sub => relativeTime >= sub.start && relativeTime <= sub.end);
   }, [blueprint, currentTime]);
 
-  // Execute FFmpeg.wasm processing
   const handleRenderVideo = async () => {
     if (!sourceFile || !blueprint) return;
     try {
-      const result = await processVideoClip(sourceFile, blueprint);
+      const result = await processVideoClip(sourceFile, {
+        ...blueprint,
+        aspectRatio: effectiveRatio,
+        framingLayout: effectiveFraming,
+      });
       setProcessedResult(result);
     } catch (err) {
       console.error('Rendering gagal:', err);
@@ -144,8 +159,7 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 space-y-6 text-left shadow-sm relative overflow-hidden">
-      
-      {/* Top Banner: Client-Side Engine Status */}
+      {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-2xl bg-[#EEF2F7] text-[#0B1F3A]">
@@ -186,13 +200,9 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
         )}
       </div>
 
-      {/* Main Grid: Left Blueprint & Controls, Right 9:16 Video Canvas Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* Left Panel: Controls & Blueprint Info */}
+        {/* Left Panel */}
         <div className="lg:col-span-7 space-y-5">
-          
-          {/* File Info Card */}
           <div className="bg-[#F8F9FA] rounded-2xl p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="p-2 rounded-xl bg-white shadow-sm text-[#1D4ED8] shrink-0">
@@ -211,7 +221,6 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
             </span>
           </div>
 
-          {/* Gemini AI Blueprint Summary */}
           {blueprint ? (
             <div className="bg-[#F8F9FA] rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-200/80">
@@ -235,10 +244,10 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
 
                 <div className="p-2.5 rounded-xl bg-white shadow-sm">
                   <p className="text-[10px] text-slate-500 uppercase font-semibold flex items-center justify-center gap-1">
-                    <Crop className="w-3 h-3 text-emerald-600" /> Rasio Vertikal
+                    <Crop className="w-3 h-3 text-emerald-600" /> Rasio &amp; Framing
                   </p>
-                  <p className="text-xs font-bold text-[#0B1F3A] mt-1 font-mono">
-                    9:16 (Center)
+                  <p className="text-xs font-bold text-[#0B1F3A] mt-1 font-mono truncate">
+                    {effectiveRatio} ({getFramingLayoutLabel(effectiveFraming)})
                   </p>
                 </div>
 
@@ -252,19 +261,18 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
                 </div>
               </div>
 
-              {/* Blueprint Subtitles List */}
               {blueprint.subtitles && blueprint.subtitles.length > 0 && (
                 <div className="space-y-1.5 pt-1">
                   <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                    Pratinjau Garis Waktu Subtitle (Hormozi Style):
+                    Pratinjau Garis Waktu Subtitle ({subSpec.presetName || 'Kustom Referensi'}):
                   </p>
                   <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1 text-xs">
                     {blueprint.subtitles.map((sub, idx) => (
-                      <div 
+                      <div
                         key={idx}
                         className={`p-2.5 rounded-xl text-[11px] flex items-center justify-between transition-colors ${
-                          activeSubtitle?.text === sub.text 
-                            ? 'bg-[#0B1F3A] text-white' 
+                          activeSubtitle?.text === sub.text
+                            ? 'bg-[#0B1F3A] text-white'
                             : 'bg-white text-[#0B1F3A] shadow-sm'
                         }`}
                       >
@@ -284,7 +292,6 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
             </div>
           )}
 
-          {/* Rendering Progress & Feedback */}
           {(isProcessing || isFfmpegLoading) && (
             <div className="p-4 rounded-2xl bg-[#EEF2F7] space-y-3 animate-in fade-in">
               <div className="flex items-center justify-between text-xs">
@@ -296,14 +303,14 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
               </div>
 
               <div className="w-full h-2.5 bg-white rounded-full overflow-hidden">
-                <div 
+                <div
                   className="h-full bg-gradient-to-r from-[#0B1F3A] to-[#1D4ED8] transition-all duration-300 rounded-full"
                   style={{ width: `${progress}%` }}
                 />
               </div>
 
               <p className="text-[11px] text-slate-600 leading-relaxed font-mono">
-                FFmpeg.wasm sedang merender subclip, memotong frame 9:16, dan mengkodekan berkas MP4 langsung pada RAM peramban Anda.
+                FFmpeg.wasm sedang merender subclip, memotong frame {effectiveRatio}, dan mengkodekan berkas MP4 langsung pada RAM peramban Anda.
               </p>
             </div>
           )}
@@ -315,7 +322,6 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
             </div>
           )}
 
-          {/* Action Execution Button */}
           <div className="flex items-center gap-3 pt-2">
             {!processedResult ? (
               <button
@@ -347,40 +353,84 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
               </button>
             )}
           </div>
-
         </div>
 
-        {/* Right Panel: Interactive 9:16 Vertical Preview */}
+        {/* Right Panel: Dynamic Aspect Ratio Interactive Preview */}
         <div className="lg:col-span-5 flex flex-col items-center">
-          <div className="relative w-full max-w-[260px] aspect-[9/16] bg-[#071324] rounded-3xl overflow-hidden shadow-xl flex items-center justify-center group">
-            
-            {previewObjectUrl && (
+          <div className={`relative w-full max-w-[280px] ${getAspectRatioTailwindClass(effectiveRatio)} bg-[#071324] rounded-3xl overflow-hidden shadow-xl flex items-center justify-center group`}>
+            {previewObjectUrl && effectiveFraming === 'blur-backdrop-center' ? (
+              <>
+                <video
+                  ref={bgVideoRef}
+                  src={previewObjectUrl}
+                  playsInline
+                  muted
+                  className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 brightness-50 pointer-events-none"
+                />
+                <video
+                  ref={videoRef}
+                  src={previewObjectUrl}
+                  onTimeUpdate={handleTimeUpdate}
+                  playsInline
+                  className="relative z-[1] w-full h-full object-contain pointer-events-none"
+                />
+              </>
+            ) : previewObjectUrl ? (
               <video
                 ref={videoRef}
                 src={previewObjectUrl}
                 onTimeUpdate={handleTimeUpdate}
                 playsInline
-                className="w-full h-full object-contain pointer-events-none bg-[#071324]"
+                className="w-full h-full object-cover pointer-events-none bg-[#071324]"
               />
-            )}
+            ) : null}
 
-            {/* Subtitle Overlay Simulation */}
             {activeSubtitle && (
-              <div className="absolute bottom-16 inset-x-3 text-center pointer-events-none z-20 animate-in fade-in duration-100">
-                <span className="inline-block bg-[#071324]/85 text-yellow-300 font-black text-sm px-2.5 py-1 rounded-lg shadow-xl uppercase tracking-wide">
-                  {activeSubtitle.text}
+              <div
+                style={{ top: `${subSpec.subtitleY}%` }}
+                className="absolute -translate-y-1/2 inset-x-3 text-center pointer-events-none z-20"
+              >
+                <span
+                  style={{
+                    fontFamily: subSpec.fontFamily,
+                    fontWeight: subSpec.fontWeight,
+                    color: subSpec.primaryTextColor,
+                    backgroundColor:
+                      subSpec.backgroundShape === 'none'
+                        ? 'transparent'
+                        : subSpec.backgroundColor,
+                    borderRadius:
+                      subSpec.backgroundShape === 'pill'
+                        ? '9999px'
+                        : subSpec.backgroundShape === 'box'
+                        ? '8px'
+                        : undefined,
+                    padding: subSpec.backgroundShape === 'none' ? '2px 4px' : '4px 12px',
+                    textShadow: subSpec.hasDropShadow
+                      ? '0 2px 8px rgba(0, 0, 0, 0.95)'
+                      : undefined,
+                    WebkitTextStroke:
+                      subSpec.strokeWidth > 0
+                        ? `${Math.max(1, subSpec.strokeWidth)}px ${subSpec.strokeColor}`
+                        : undefined,
+                  }}
+                  className="inline-block text-sm"
+                >
+                  {formatSubtitleTextByCase(
+                    activeSubtitle.text,
+                    subSpec.textTransform,
+                    subSpec.wordsPerCue
+                  )}
                 </span>
               </div>
             )}
 
-            {/* 9:16 Safe Zone Overlay */}
             <div className="absolute top-3 left-3 z-20 pointer-events-none">
-              <span className="text-[10px] font-bold text-white/90 bg-[#0B1F3A]/80 backdrop-blur-md px-2 py-0.5 rounded">
-                9:16 Vertikal
+              <span className="text-[10px] font-bold text-white/90 bg-[#0B1F3A]/80 backdrop-blur-md px-2 py-0.5 rounded font-mono">
+                {effectiveRatio} · {getFramingLayoutLabel(effectiveFraming)}
               </span>
             </div>
 
-            {/* Play/Pause Button */}
             <button
               type="button"
               onClick={togglePlay}
@@ -390,16 +440,13 @@ export const ClientVideoProcessor: React.FC<ClientVideoProcessorProps> = ({
                 {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
               </div>
             </button>
-
           </div>
 
           <p className="text-[11px] text-slate-500 mt-2.5 text-center">
-            Pratinjau Instan 9:16 (Klik video untuk memutar segmen klip)
+            Pratinjau Instan {effectiveRatio} (Klik video untuk memutar segmen klip)
           </p>
         </div>
-
       </div>
-
     </div>
   );
 };

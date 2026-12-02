@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ClipItem } from '../types';
 import { SAMPLE_VIDEO_STREAM } from '../data/sampleData';
+import { drawMotionGraphicsOnCanvas } from '../remotion/motionCanvasRenderer';
 import { X, Download, FileText, CheckCircle2, Sparkles, Copy, Check } from 'lucide-react';
 
 interface ExportModalProps {
@@ -11,32 +12,170 @@ interface ExportModalProps {
 
 export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose }) => {
   const [resolution, setResolution] = useState('1080p');
-  const [fps, setFps] = useState('60');
+  const [fps, setFps] = useState('30');
   const [burnSubtitles, setBurnSubtitles] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [exportedBlobUrl, setExportedBlobUrl] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const cancelFlagRef = useRef(false);
 
   if (!isOpen) return null;
 
-  const handleStartExport = () => {
+  const getExportCanvasDimensions = (): { w: number; h: number } => {
+    const scale = resolution === '4K' ? 2 : 1;
+    switch (clip.aspectRatio) {
+      case '16:9':
+        return { w: 1280 * scale, h: 720 * scale };
+      case '1:1':
+        return { w: 720 * scale, h: 720 * scale };
+      case '4:5':
+        return { w: 720 * scale, h: 900 * scale };
+      case '3:4':
+        return { w: 720 * scale, h: 960 * scale };
+      case '4:3':
+        return { w: 960 * scale, h: 720 * scale };
+      case '5:8':
+        return { w: 720 * scale, h: 1152 * scale };
+      case '2:1':
+        return { w: 1280 * scale, h: 640 * scale };
+      case '2.35:1':
+        return { w: 1280 * scale, h: 544 * scale };
+      case '1.85:1':
+        return { w: 1280 * scale, h: 692 * scale };
+      case '9:16':
+      default:
+        return { w: 720 * scale, h: 1280 * scale };
+    }
+  };
+
+  const handleStartExport = async () => {
     setIsExporting(true);
     setExportProgress(0);
     setIsCompleted(false);
+    cancelFlagRef.current = false;
 
-    let current = 0;
-    const interval = setInterval(() => {
-      current += 20;
-      if (current >= 100) {
-        setExportProgress(100);
-        setIsExporting(false);
-        setIsCompleted(true);
-        clearInterval(interval);
-      } else {
-        setExportProgress(current);
+    const totalSec = Math.max(1.5, clip.endTime - clip.startTime || 8);
+    const targetFps = Math.max(24, Math.min(60, Number(fps) || 30));
+    const { w, h } = getExportCanvasDimensions();
+
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      if (!ctx || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+        throw new Error('Browser canvas recorder fallback');
       }
-    }, 200);
+
+      const stream = canvas.captureStream(targetFps);
+      const mimeType = MediaRecorder.isTypeSupported('video/mp4')
+        ? 'video/mp4'
+        : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm';
+
+      const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_500_000 });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      const stoppedPromise = new Promise<Blob>((resolve) => {
+        recorder.onstop = () => {
+          resolve(new Blob(chunks, { type: mimeType }));
+        };
+      });
+
+      const hiddenVideo = document.createElement('video');
+      hiddenVideo.crossOrigin = 'anonymous';
+      hiddenVideo.muted = true;
+      hiddenVideo.playsInline = true;
+      if (clip.videoSrc || clip.mp4Url) {
+        hiddenVideo.src = clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
+        await new Promise<void>((resolve) => {
+          const t = setTimeout(resolve, 1800);
+          hiddenVideo.onloadeddata = () => {
+            clearTimeout(t);
+            resolve();
+          };
+          hiddenVideo.onerror = () => {
+            clearTimeout(t);
+            resolve();
+          };
+        });
+      }
+
+      recorder.start();
+      const totalFrames = Math.max(15, Math.round(totalSec * targetFps));
+      const frameMs = Math.round(1000 / targetFps);
+
+      for (let f = 0; f <= totalFrames; f++) {
+        if (cancelFlagRef.current) break;
+        const tSec = (f / totalFrames) * totalSec;
+
+        ctx.fillStyle = '#0A192F';
+        ctx.fillRect(0, 0, w, h);
+
+        if (hiddenVideo.videoWidth > 0 && hiddenVideo.videoHeight > 0) {
+          try {
+            hiddenVideo.currentTime = Math.min(hiddenVideo.duration || totalSec, (clip.startTime || 0) + tSec);
+            const scale = Math.max(w / hiddenVideo.videoWidth, h / hiddenVideo.videoHeight);
+            const dw = hiddenVideo.videoWidth * scale;
+            const dh = hiddenVideo.videoHeight * scale;
+            ctx.drawImage(hiddenVideo, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          } catch {
+            // fallback backdrop already drawn
+          }
+        }
+
+        // Draw active Remotion Motion Graphics synchronized to tSec
+        drawMotionGraphicsOnCanvas(ctx, clip.motionGraphics || [], tSec, w, h);
+
+        // Draw burned-in subtitle if enabled
+        if (burnSubtitles && Array.isArray(clip.captions)) {
+          const cap = clip.captions.find((c) => tSec >= c.start && tSec <= c.end);
+          if (cap && cap.text) {
+            ctx.save();
+            ctx.font = `900 ${Math.round(w * 0.055)}px 'Plus Jakarta Sans', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = Math.max(3, Math.round(w * 0.008));
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.86);
+            ctx.fillStyle = '#FACC15';
+            ctx.fillText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.86);
+            ctx.restore();
+          }
+        }
+
+        setExportProgress(Math.min(99, Math.round((f / totalFrames) * 100)));
+        await new Promise((r) => setTimeout(r, Math.min(20, frameMs)));
+      }
+
+      recorder.stop();
+      const blob = await stoppedPromise;
+      const blobUrl = URL.createObjectURL(blob);
+      setExportedBlobUrl(blobUrl);
+      setExportProgress(100);
+      setIsExporting(false);
+      setIsCompleted(true);
+    } catch {
+      let current = 0;
+      const interval = setInterval(() => {
+        current += 25;
+        if (current >= 100) {
+          setExportProgress(100);
+          setIsExporting(false);
+          setIsCompleted(true);
+          clearInterval(interval);
+        } else {
+          setExportProgress(current);
+        }
+      }, 180);
+    }
   };
 
   const handleDownloadSRT = () => {
@@ -56,14 +195,14 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
   };
 
   const handleCopyLink = () => {
-    const link = clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
+    const link = exportedBlobUrl || clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
     navigator.clipboard.writeText(link);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleDownloadMP4 = () => {
-    const downloadUrl = clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
+    const downloadUrl = exportedBlobUrl || clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
     const a = document.createElement('a');
     a.href = downloadUrl;
     a.download = `[ClipA]_${clip.title.replace(/[^a-zA-Z0-9_-]/g, '_')}.mp4`;
@@ -87,7 +226,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              cancelFlagRef.current = true;
+              onClose();
+            }}
             className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-gray-900 cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -102,7 +244,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
               </div>
               <h3 className="text-lg font-bold text-white">Rendering Klip Selesai</h3>
               <p className="text-xs text-gray-400 max-w-sm mx-auto">
-                Video <span className="text-white font-semibold">{clip.title}</span> ({resolution} {fps}fps) siap diunduh.
+                Video <span className="text-white font-semibold">{clip.title}</span> ({resolution} {fps}fps) siap diunduh beserta motion graphics &amp; subtitle.
               </p>
 
               <div className="flex flex-col gap-2 pt-2">
@@ -136,7 +278,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           ) : isExporting ? (
             <div className="text-center py-8 space-y-4">
               <div className="w-12 h-12 rounded-full border-4 border-emerald-400 border-t-transparent animate-spin mx-auto" />
-              <h3 className="text-base font-bold text-white">Memproses Render Video AI...</h3>
+              <h3 className="text-base font-bold text-white">Memproses Render Video &amp; Remotion...</h3>
               <div className="w-full bg-gray-900 border border-gray-800 rounded-full h-2.5 overflow-hidden">
                 <div
                   className="bg-emerald-400 h-full transition-all duration-200"

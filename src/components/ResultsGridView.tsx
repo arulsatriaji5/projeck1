@@ -13,6 +13,13 @@ import {
 import { VideoData, ClipItem } from '../types';
 import { CLIP_THUMBNAILS, SAMPLE_VIDEO_STREAM } from '../data/sampleData';
 import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
+import {
+  formatSubtitleTextByCase,
+  getAspectRatioTailwindClass,
+  getFramingLayoutLabel,
+  resolveClipFraming,
+  resolveClipSubtitleRenderSpec,
+} from '../utils/subtitleStyleMatcher';
 
 interface ResultsGridViewProps {
   videoData: VideoData;
@@ -115,73 +122,153 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
           {visibleClips.map((clip, index) => {
             const thumb = getClipThumbnail(clip, index);
             const timeRange = formatSecondsRange(clip.startTime, clip.endTime);
+            const { aspectRatio, framingLayout } = resolveClipFraming(clip);
+            const aspectClass = getAspectRatioTailwindClass(aspectRatio);
+            const subSpec = resolveClipSubtitleRenderSpec(clip.styleRecipe);
+            const firstCapText =
+              clip.captions && clip.captions.length > 0
+                ? formatSubtitleTextByCase(
+                    clip.captions[0].text,
+                    subSpec.textTransform,
+                    subSpec.wordsPerCue
+                  )
+                : '';
 
             return (
               <article
                 key={clip.id}
                 className="bg-gray-950 border border-gray-800 hover:border-gray-700 rounded-2xl overflow-hidden flex flex-col transition-colors group"
               >
-                {/* 9:16 Vertical Thumbnail + Absolute Center Play Button + Top-Left Viral Score */}
-                <div className="relative aspect-[9/16] w-full bg-gray-950 overflow-hidden">
-                  <img
-                    src={thumb}
-                    alt={clip.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-                  />
+                {/* Dynamic Aspect Ratio Stage + Framing Layout */}
+                <div className="w-full bg-black flex items-center justify-center p-2">
+                  <div className={`relative ${aspectClass} w-full max-h-[380px] bg-gray-950 rounded-xl overflow-hidden flex items-center justify-center`}>
+                    {framingLayout === 'blur-backdrop-center' ? (
+                      <>
+                        <img
+                          src={thumb}
+                          alt=""
+                          className="absolute inset-0 w-full h-full object-cover blur-lg scale-110 brightness-50"
+                        />
+                        <img
+                          src={thumb}
+                          alt={clip.title}
+                          className="relative z-[1] w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
+                        />
+                      </>
+                    ) : framingLayout === 'split-screen' ? (
+                      <div className="w-full h-full flex flex-col">
+                        <img
+                          src={thumb}
+                          alt={clip.title}
+                          className="w-full h-1/2 object-cover object-top border-b border-white/15"
+                        />
+                        <img
+                          src={thumb}
+                          alt=""
+                          className="w-full h-1/2 object-cover object-bottom"
+                        />
+                      </div>
+                    ) : (
+                      <img
+                        src={thumb}
+                        alt={clip.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                      />
+                    )}
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-black/15 to-black/45 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-black/15 to-black/45 pointer-events-none z-[2]" />
 
-                  {/* Top-Left Large Colored Viral Score */}
-                  <button
-                    type="button"
-                    onClick={() => onOpenAnalysis(clip)}
-                    className="absolute top-3 left-3 z-20 px-2.5 py-1.5 rounded-xl bg-gray-950/90 border border-emerald-500/40 backdrop-blur-xs flex items-baseline gap-1 cursor-pointer hover:border-emerald-400 transition-colors"
-                    title="Lihat analisis skor viral AI"
-                  >
-                    <span className="text-2xl font-black font-mono tabular-nums text-emerald-400 leading-none">
-                      {clip.viralScore}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase text-emerald-300/80">
-                      Skor
-                    </span>
-                  </button>
+                    {/* Top-Left Large Colored Viral Score */}
+                    <button
+                      type="button"
+                      onClick={() => onOpenAnalysis(clip)}
+                      className="absolute top-2.5 left-2.5 z-20 px-2.5 py-1.5 rounded-xl bg-gray-950/90 border border-emerald-500/40 backdrop-blur-xs flex items-baseline gap-1 cursor-pointer hover:border-emerald-400 transition-colors"
+                      title="Lihat analisis skor viral AI"
+                    >
+                      <span className="text-xl font-black font-mono tabular-nums text-emerald-400 leading-none">
+                        {clip.viralScore}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-emerald-300/80">
+                        Skor
+                      </span>
+                    </button>
 
-                  {/* Top-Right Duration Badge */}
-                  <div className="absolute top-3 right-3 z-20 px-2 py-1 rounded-lg bg-gray-950/85 border border-gray-800 text-[11px] font-mono tabular-nums text-gray-200 font-semibold">
-                    {clip.duration}
-                  </div>
-
-                  {/* Prominent Clickable Play Overlay in Absolute Center */}
-                  <button
-                    type="button"
-                    onClick={() => setPreviewClip(clip)}
-                    aria-label={`Putar pratinjau ${clip.title}`}
-                    className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
-                  >
-                    <div className="w-14 h-14 rounded-full bg-white/95 hover:bg-emerald-400 text-gray-950 flex items-center justify-center shadow-2xl transition-all group-hover:scale-110">
-                      <Play className="w-6 h-6 fill-current ml-0.5" />
-                    </div>
-                  </button>
-
-                  {/* Bottom Subtitle Preview Hint */}
-                  {clip.captions && clip.captions.length > 0 && (
-                    <div className="absolute bottom-3 inset-x-3 z-10 text-center pointer-events-none">
-                      <span className="inline-block bg-black/80 px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase text-yellow-300 truncate max-w-full">
-                        {clip.captions[0].text}
+                    {/* Top-Right Ratio & Duration Badges */}
+                    <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1">
+                      <span className="px-1.5 py-1 rounded-lg bg-gray-950/85 border border-gray-800 text-[10px] font-mono tabular-nums text-emerald-300 font-bold">
+                        {aspectRatio}
+                      </span>
+                      <span className="px-2 py-1 rounded-lg bg-gray-950/85 border border-gray-800 text-[11px] font-mono tabular-nums text-gray-200 font-semibold">
+                        {clip.duration}
                       </span>
                     </div>
-                  )}
+
+                    {/* Prominent Clickable Play Overlay in Absolute Center */}
+                    <button
+                      type="button"
+                      onClick={() => setPreviewClip(clip)}
+                      aria-label={`Putar pratinjau ${clip.title}`}
+                      className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-white/95 hover:bg-emerald-400 text-gray-950 flex items-center justify-center shadow-2xl transition-all group-hover:scale-110">
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      </div>
+                    </button>
+
+                    {/* Bottom Subtitle Preview Hint */}
+                    {firstCapText && (
+                      <div
+                        style={{ top: `${Math.min(78, subSpec.subtitleY)}%` }}
+                        className="absolute -translate-y-1/2 inset-x-3 z-10 text-center pointer-events-none"
+                      >
+                        <span
+                          style={{
+                            fontFamily: subSpec.fontFamily,
+                            fontWeight: subSpec.fontWeight,
+                            color: subSpec.primaryTextColor,
+                            backgroundColor:
+                              subSpec.backgroundShape === 'none'
+                                ? 'transparent'
+                                : subSpec.backgroundColor,
+                            borderRadius:
+                              subSpec.backgroundShape === 'pill'
+                                ? '9999px'
+                                : subSpec.backgroundShape === 'box'
+                                ? '8px'
+                                : undefined,
+                            padding:
+                              subSpec.backgroundShape === 'none' ? '2px 4px' : '4px 10px',
+                            textShadow: subSpec.hasDropShadow
+                              ? '0 2px 6px rgba(0,0,0,0.95)'
+                              : undefined,
+                            WebkitTextStroke:
+                              subSpec.strokeWidth > 0
+                                ? `1px ${subSpec.strokeColor}`
+                                : undefined,
+                          }}
+                          className="inline-block text-[11px] truncate max-w-full"
+                        >
+                          {firstCapText}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Card Bottom Section: Clamped 2-Line Title + Time Range + Action Icons */}
+                {/* Card Bottom Section */}
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-bold text-white line-clamp-2 leading-snug">
                       {clip.title}
                     </h2>
-                    <p className="text-xs font-mono tabular-nums text-gray-400 mt-1.5">
-                      {timeRange}
-                    </p>
+                    <div className="flex items-center justify-between gap-2 mt-1.5">
+                      <p className="text-xs font-mono tabular-nums text-gray-400">
+                        {timeRange}
+                      </p>
+                      <span className="text-[10px] font-semibold text-gray-400 truncate">
+                        {getFramingLayoutLabel(framingLayout)}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="pt-3 border-t border-gray-800 flex items-center justify-between gap-2">
@@ -223,106 +310,150 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
         </div>
       </div>
 
-      {/* Playable 9:16 Video Preview Modal */}
-      {previewClip && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-gray-950 border border-gray-800 rounded-2xl p-4 space-y-4 shadow-2xl relative">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-800">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono tabular-nums font-bold text-emerald-400">
-                    Skor {previewClip.viralScore}
-                  </span>
-                  <span className="text-xs text-gray-500">·</span>
-                  <span className="text-xs font-mono tabular-nums text-gray-400">
-                    {previewClip.duration}
-                  </span>
+      {/* Playable Video Preview Modal */}
+      {previewClip && (() => {
+        const { aspectRatio: modalRatio, framingLayout: modalFraming } = resolveClipFraming(previewClip);
+        const modalAspectClass = getAspectRatioTailwindClass(modalRatio);
+        return (
+          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-gray-950 border border-gray-800 rounded-2xl p-4 space-y-4 shadow-2xl relative">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-gray-800">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono tabular-nums font-bold text-emerald-400">
+                      Skor {previewClip.viralScore}
+                    </span>
+                    <span className="text-xs text-gray-500">·</span>
+                    <span className="text-xs font-mono tabular-nums text-emerald-300">
+                      {modalRatio}
+                    </span>
+                    <span className="text-xs text-gray-500">·</span>
+                    <span className="text-xs font-mono tabular-nums text-gray-400">
+                      {previewClip.duration}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-white line-clamp-1 mt-0.5">
+                    {previewClip.title}
+                  </h3>
                 </div>
-                <h3 className="text-sm font-bold text-white line-clamp-1 mt-0.5">
-                  {previewClip.title}
-                </h3>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted(!isMuted)}
+                    className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-300 cursor-pointer"
+                    title={isMuted ? 'Aktifkan suara' : 'Bisukan'}
+                  >
+                    {isMuted ? (
+                      <VolumeX className="w-4 h-4 text-rose-400" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-emerald-400" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewClip(null)}
+                    className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white cursor-pointer"
+                    aria-label="Tutup pratinjau"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="w-full flex items-center justify-center bg-black rounded-xl overflow-hidden">
+                <div className={`relative w-full ${modalAspectClass} max-h-[520px] bg-black overflow-hidden flex items-center justify-center`}>
+                  {(() => {
+                    const directUrl = previewClip.mp4Url || previewClip.videoSrc || '';
+                    const hasDirect = isDirectPlayableMediaUrl(directUrl);
+                    const ytId = !hasDirect
+                      ? extractYouTubeVideoId(previewClip.youtubeVideoId || videoData.videoId || previewClip.thumbnailUrl || '')
+                      : null;
+                    if (ytId) {
+                      return (
+                        <iframe
+                          src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(previewClip.startTime))}&end=${Math.max(Math.floor(previewClip.startTime) + 1, Math.ceil(previewClip.endTime))}&autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`}
+                          title={previewClip.title}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          className={`w-full h-full border-0 ${
+                            modalFraming === 'blur-backdrop-center'
+                              ? 'scale-100'
+                              : modalRatio === '9:16'
+                              ? 'scale-[1.85]'
+                              : modalRatio === '4:5' || modalRatio === '3:4'
+                              ? 'scale-[1.55]'
+                              : modalRatio === '1:1'
+                              ? 'scale-[1.35]'
+                              : 'scale-100'
+                          }`}
+                        />
+                      );
+                    }
+                    if (modalFraming === 'blur-backdrop-center') {
+                      return (
+                        <>
+                          <video
+                            src={getClipVideoUrl(previewClip)}
+                            poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
+                            playsInline
+                            autoPlay
+                            muted
+                            loop
+                            className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 brightness-50"
+                          />
+                          <video
+                            src={getClipVideoUrl(previewClip)}
+                            poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
+                            playsInline
+                            autoPlay
+                            controls
+                            muted={isMuted}
+                            className="relative z-[1] w-full h-full object-contain"
+                          />
+                        </>
+                      );
+                    }
+                    return (
+                      <video
+                        src={getClipVideoUrl(previewClip)}
+                        poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
+                        playsInline
+                        autoPlay
+                        controls
+                        muted={isMuted}
+                        className="w-full h-full object-cover"
+                      />
+                    );
+                  })()}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setIsMuted(!isMuted)}
-                  className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-300 cursor-pointer"
-                  title={isMuted ? 'Aktifkan suara' : 'Bisukan'}
+                  onClick={() => onDownloadClip(previewClip)}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  {isMuted ? (
-                    <VolumeX className="w-4 h-4 text-rose-400" />
-                  ) : (
-                    <Volume2 className="w-4 h-4 text-emerald-400" />
-                  )}
+                  <Download className="w-4 h-4" />
+                  <span>Unduh MP4</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPreviewClip(null)}
-                  className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white cursor-pointer"
-                  aria-label="Tutup pratinjau"
+                  onClick={() => {
+                    const target = previewClip;
+                    setPreviewClip(null);
+                    onEditManual(target);
+                  }}
+                  className="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <X className="w-4 h-4" />
+                  <Pencil className="w-4 h-4 text-emerald-400" />
+                  <span>Edit Klip</span>
                 </button>
               </div>
-            </div>
-
-            <div className="relative w-full aspect-[9/16] max-h-[520px] bg-black rounded-xl overflow-hidden flex items-center justify-center">
-              {(() => {
-                const directUrl = previewClip.mp4Url || previewClip.videoSrc || '';
-                const hasDirect = isDirectPlayableMediaUrl(directUrl);
-                const ytId = !hasDirect
-                  ? extractYouTubeVideoId(previewClip.youtubeVideoId || videoData.videoId || previewClip.thumbnailUrl || '')
-                  : null;
-                if (ytId) {
-                  return (
-                    <iframe
-                      src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(previewClip.startTime))}&end=${Math.max(Math.floor(previewClip.startTime) + 1, Math.ceil(previewClip.endTime))}&autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`}
-                      title={previewClip.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      className="w-full h-full border-0 scale-[1.85]"
-                    />
-                  );
-                }
-                return (
-                  <video
-                    src={getClipVideoUrl(previewClip)}
-                    poster={previewClip.thumbnailUrl || CLIP_THUMBNAILS[0]}
-                    playsInline
-                    autoPlay
-                    controls
-                    muted={isMuted}
-                    className="w-full h-full object-cover"
-                  />
-                );
-              })()}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => onDownloadClip(previewClip)}
-                className="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Download className="w-4 h-4" />
-                <span>Unduh MP4</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = previewClip;
-                  setPreviewClip(null);
-                  onEditManual(target);
-                }}
-                className="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 border border-gray-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <Pencil className="w-4 h-4 text-emerald-400" />
-                <span>Edit Klip</span>
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

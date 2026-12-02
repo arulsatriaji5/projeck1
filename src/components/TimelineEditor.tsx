@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { ClipItem, CaptionItem } from '../types';
+import { ClipItem, CaptionItem, MotionGraphicItem } from '../types';
 import {
   Play,
   Pause,
@@ -18,6 +18,7 @@ import {
   Plus,
   Trash2,
   GripHorizontal,
+  Sparkles,
 } from 'lucide-react';
 
 interface TimelineEditorProps {
@@ -27,6 +28,7 @@ interface TimelineEditorProps {
   isPlaying: boolean;
   setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
   onUpdateCaptions?: (updatedCaptions: CaptionItem[]) => void;
+  onUpdateMotionGraphics?: (updatedMotionGraphics: MotionGraphicItem[]) => void;
 }
 
 export const TimelineEditor: React.FC<TimelineEditorProps> = ({
@@ -36,11 +38,13 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   isPlaying,
   setIsPlaying,
   onUpdateCaptions,
+  onUpdateMotionGraphics,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [showCaptionsTrack, setShowCaptionsTrack] = useState(true);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+  const [selectedMotionId, setSelectedMotionId] = useState<string | null>(null);
 
   const timelineTrackContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -353,26 +357,33 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
           </div>
         </div>
 
-        {/* Track 1: Video */}
+        {/* Track 1: Video Filmstrip */}
         <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 p-2 rounded-lg text-xs font-bold text-white">
+          <div className="w-28 sm:w-36 h-[62px] md:h-[76px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
             <span className="flex items-center gap-1.5">
-              <Film className="w-3.5 h-3.5 text-emerald-400" /> Video
+              <Film className="w-3.5 h-3.5 text-emerald-400" /> Track Video
             </span>
             <Lock className="w-3 h-3 text-gray-500" />
           </div>
 
           <div
             onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-12 bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
+            className="relative flex-1 h-[62px] md:h-[76px] bg-gray-950 border border-gray-800 rounded-lg p-0.5 flex items-center overflow-hidden cursor-pointer"
           >
-            <div className="h-full w-full bg-gray-800 text-white rounded-md flex items-center justify-between px-3">
-              <div className="w-1.5 h-6 bg-emerald-400 rounded-full" />
-              <span className="text-xs font-bold truncate mx-2 flex items-center gap-2">
-                <span>{clip.title}</span>
-                <span className="text-[11px] text-emerald-400 font-mono">({clip.duration})</span>
+            <div className="relative h-full w-full bg-gray-900 rounded-md overflow-hidden border border-white/10">
+              <div className="w-full h-full flex flex-nowrap">
+                {Array.from({ length: 12 }).map((_, idx) => (
+                  <img
+                    key={idx}
+                    src={clip.thumbnailUrl}
+                    alt=""
+                    className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0"
+                  />
+                ))}
+              </div>
+              <span className="absolute top-1 left-1.5 px-1.5 py-0.5 rounded bg-[#0A192F]/80 text-white text-[10px] font-mono font-bold leading-none pointer-events-none">
+                {clip.duration}
               </span>
-              <div className="w-1.5 h-6 bg-emerald-400 rounded-full" />
             </div>
 
             <div
@@ -384,7 +395,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
         {/* Track 2: Audio */}
         <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 p-2 rounded-lg text-xs font-bold text-gray-300">
+          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-gray-300">
             <span className="flex items-center gap-1.5">
               <Music className="w-3.5 h-3.5 text-gray-400" /> Audio
             </span>
@@ -399,14 +410,14 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
           <div
             onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-10 bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
+            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
           >
             <div
               className={`w-full h-full rounded-md flex items-center px-2 bg-gray-900 ${
                 isAudioMuted ? 'opacity-40' : ''
               }`}
             >
-              <div className="w-full flex items-center gap-0.5 h-6 overflow-hidden">
+              <div className="w-full flex items-center gap-0.5 h-5 overflow-hidden">
                 {Array.from({ length: 64 }).map((_, i) => {
                   const height = Math.floor(Math.sin(i * 0.4) * 45 + 50);
                   return (
@@ -431,7 +442,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
         {/* Track 3: Interactive Subtitle Blocks */}
         <div className="flex items-center gap-2">
-          <div className="w-28 sm:w-36 shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 p-2 rounded-lg text-xs font-bold text-white">
+          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
             <span className="flex items-center gap-1.5">
               <MessageSquareText className="w-3.5 h-3.5 text-emerald-400" /> Subtitle
             </span>
@@ -450,7 +461,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
           <div
             onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-12 bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-crosshair"
+            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-crosshair"
           >
             {showCaptionsTrack &&
               clip.captions &&
@@ -465,7 +476,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
                   <div
                     key={cap.id}
                     onMouseDown={(e) => handleSubtitleMouseDown(e, cap, 'move-subtitle')}
-                    className={`absolute h-10 rounded-lg text-[11px] font-bold flex items-center justify-between px-1.5 transition-colors select-none cursor-grab active:cursor-grabbing ${
+                    className={`absolute h-[26px] md:h-[28px] rounded-md text-[11px] font-bold flex items-center justify-between px-1.5 transition-colors select-none cursor-grab active:cursor-grabbing ${
                       isSelected
                         ? 'bg-emerald-500 text-gray-950 ring-2 ring-white z-20'
                         : isPlayheadOver
@@ -502,6 +513,148 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
             />
           </div>
         </div>
+
+        {/* Track 4: Overlay & Efek (Remotion Motion Graphics) */}
+        <div className="flex items-center gap-2">
+          <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
+            <span className="flex items-center gap-1.5 truncate">
+              <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" /> Overlay &amp; Efek
+            </span>
+          </div>
+
+          <div
+            onMouseDown={handleRulerMouseDown}
+            className="relative flex-1 h-[34px] md:h-[36px] bg-gray-950 border border-gray-800 rounded-lg p-1 flex items-center overflow-hidden cursor-pointer"
+          >
+            {(clip.motionGraphics || []).map((mg) => {
+              const startPct = Math.max(0, Math.min(100, (mg.startTime / totalDurationSeconds) * 100));
+              const widthPct = Math.max(4, Math.min(100 - startPct, (mg.duration / totalDurationSeconds) * 100));
+              const isSelected = selectedMotionId === mg.id;
+              return (
+                <div
+                  key={mg.id}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    setSelectedMotionId(mg.id);
+                    setCurrentTime(mg.startTime);
+                  }}
+                  className={`absolute h-[26px] md:h-[28px] rounded-md text-[10px] font-bold flex items-center justify-between gap-1 px-2 cursor-pointer select-none ${
+                    isSelected
+                      ? 'bg-[#2563EB] text-white ring-2 ring-white z-20'
+                      : 'bg-indigo-600/90 text-white hover:bg-[#2563EB] z-10'
+                  }`}
+                  style={{ left: `${startPct}%`, width: `${widthPct}%` }}
+                  title={`${mg.title} (${mg.startTime.toFixed(1)}s, ${mg.duration}s)`}
+                >
+                  <span className="truncate">{mg.title || mg.type}</span>
+                </div>
+              );
+            })}
+
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
+              style={{ left: `${playheadPercentage}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Quick Edit Bar for Selected Remotion Motion Graphic */}
+        {selectedMotionId &&
+          (() => {
+            const activeMg = (clip.motionGraphics || []).find((m) => m.id === selectedMotionId);
+            if (!activeMg || !onUpdateMotionGraphics) return null;
+            const updateField = (patch: Partial<MotionGraphicItem>) => {
+              onUpdateMotionGraphics(
+                (clip.motionGraphics || []).map((m) =>
+                  m.id === activeMg.id ? { ...m, ...patch } : m
+                )
+              );
+            };
+            return (
+              <div className="mt-1 p-2.5 rounded-xl bg-gray-950 border border-blue-500/40 flex flex-wrap items-center gap-2 text-xs text-white">
+                <span className="text-[11px] font-bold text-blue-400 whitespace-nowrap">
+                  Remotion ({activeMg.type}):
+                </span>
+                <input
+                  type="text"
+                  value={activeMg.title}
+                  onChange={(e) => updateField({ title: e.target.value })}
+                  placeholder="Judul"
+                  className="bg-gray-900 border border-gray-800 rounded-lg px-2 py-1 text-xs text-white w-36"
+                />
+                <input
+                  type="text"
+                  value={activeMg.subtitle}
+                  onChange={(e) => updateField({ subtitle: e.target.value })}
+                  placeholder="Subjudul"
+                  className="bg-gray-900 border border-gray-800 rounded-lg px-2 py-1 text-xs text-white w-40"
+                />
+                <input
+                  type="color"
+                  value={activeMg.accentColor || '#2563EB'}
+                  onChange={(e) => updateField({ accentColor: e.target.value })}
+                  title="Warna Aksen"
+                  className="w-7 h-7 rounded border border-gray-700 bg-transparent cursor-pointer"
+                />
+                <label className="flex items-center gap-1 text-[11px] text-gray-300 font-mono">
+                  <span>Mulai</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min={0}
+                    max={Math.max(0, totalDurationSeconds - 0.5)}
+                    value={activeMg.startTime}
+                    onChange={(e) =>
+                      updateField({
+                        startTime: Math.max(
+                          0,
+                          Math.min(
+                            totalDurationSeconds - 0.5,
+                            Math.round((Number(e.target.value) || 0) * 10) / 10
+                          )
+                        ),
+                      })
+                    }
+                    className="bg-gray-900 border border-gray-800 rounded-lg px-1.5 py-1 text-xs text-white w-14"
+                  />
+                </label>
+                <label className="flex items-center gap-1 text-[11px] text-gray-300 font-mono">
+                  <span>Durasi</span>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0.5}
+                    max={Math.max(0.5, totalDurationSeconds - activeMg.startTime)}
+                    value={activeMg.duration}
+                    onChange={(e) =>
+                      updateField({
+                        duration: Math.max(
+                          0.5,
+                          Math.min(
+                            totalDurationSeconds - activeMg.startTime,
+                            Math.round((Number(e.target.value) || 4) * 10) / 10
+                          )
+                        ),
+                      })
+                    }
+                    className="bg-gray-900 border border-gray-800 rounded-lg px-1.5 py-1 text-xs text-white w-14"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateMotionGraphics(
+                      (clip.motionGraphics || []).filter((m) => m.id !== activeMg.id)
+                    );
+                    setSelectedMotionId(null);
+                  }}
+                  className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 font-bold cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Hapus
+                </button>
+              </div>
+            );
+          })()}
       </div>
     </div>
   );
