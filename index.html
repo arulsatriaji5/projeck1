@@ -5226,6 +5226,7 @@
       font-weight: 500;
       line-height: 1.4;
       box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+      white-space: pre-wrap;
       word-break: break-word;
     }
 
@@ -5332,7 +5333,7 @@
 
     .ai-edit-input-bar {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 0.38rem;
       padding: 0.45rem 0.65rem 0.55rem;
       border-top: 1px solid rgba(163, 177, 198, 0.32);
@@ -5342,12 +5343,21 @@
 
     .ai-edit-input-field {
       flex: 1 1 0;
+      width: 100%;
       min-width: 0;
+      resize: none;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      overflow-y: auto;
+      line-height: 1.35;
+      min-height: 32px;
+      max-height: 112px;
+      font-family: inherit;
       border: 1px solid rgba(148, 163, 184, 0.45);
       background: #FFFFFF;
       color: #0F172A;
       border-radius: 0.65rem;
-      padding: 0.36rem 0.62rem;
+      padding: 0.38rem 0.62rem;
       font-size: 0.74rem;
       outline: none;
     }
@@ -5363,7 +5373,7 @@
       align-items: center;
       justify-content: center;
       gap: 0.24rem;
-      height: 30px;
+      height: 32px;
       padding: 0 0.68rem;
       border-radius: 0.65rem;
       border: 0;
@@ -9785,13 +9795,15 @@
           </div>
 
           <form class="ai-edit-input-bar" onsubmit="handleVideoAiEditSubmit(event)">
-            <input
-              type="text"
+            <textarea
               id="aiEditInputField"
+              rows="1"
               class="ai-edit-input-field"
-              placeholder="Contoh: Ubah 9:16, subtitle kuning..."
+              placeholder="Contoh: Ubah 9:16, subtitle kuning, atau tempel catatan klip..."
               autocomplete="off"
-            />
+              oninput="autoResizeAiEditTextarea(this)"
+              onkeydown="handleAiEditTextareaKeydown(event)"
+            ></textarea>
             <button type="submit" id="aiEditSendBtn" class="ai-edit-send-btn" title="Kirim perintah AI Edit">
               <i class="bi bi-send-fill" style="font-size: 0.66rem;"></i>
               <span>Kirim</span>
@@ -37578,6 +37590,20 @@
       });
     })();
 
+    function autoResizeAiEditTextarea(el) {
+      const target = el || document.getElementById("aiEditInputField");
+      if (!target) return;
+      target.style.height = "auto";
+      target.style.height = Math.min(112, Math.max(32, target.scrollHeight)) + "px";
+    }
+
+    function handleAiEditTextareaKeydown(ev) {
+      if (ev.key === "Enter" && !ev.shiftKey && window.innerWidth >= 768) {
+        ev.preventDefault();
+        handleVideoAiEditSubmit(ev);
+      }
+    }
+
     function toggleVideoAiEditWidget(forceState) {
       aiEditWidgetOpen = typeof forceState === "boolean" ? forceState : !aiEditWidgetOpen;
       const triggerEl = document.getElementById("aiEditFloatingTrigger");
@@ -37588,13 +37614,19 @@
       if (aiEditWidgetOpen) {
         renderVideoAiEditMessages();
         const inp = document.getElementById("aiEditInputField");
-        if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+        if (inp) {
+          autoResizeAiEditTextarea(inp);
+          setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+        }
       }
     }
 
     function sendPresetVideoAiEdit(promptText) {
       const inp = document.getElementById("aiEditInputField");
-      if (inp) inp.value = promptText;
+      if (inp) {
+        inp.value = promptText;
+        autoResizeAiEditTextarea(inp);
+      }
       executeVideoAiEditPrompt(promptText);
     }
 
@@ -37603,7 +37635,10 @@
       const inp = document.getElementById("aiEditInputField");
       const promptText = inp ? String(inp.value || "").trim() : "";
       if (!promptText || aiEditSending) return;
-      if (inp) inp.value = "";
+      if (inp) {
+        inp.value = "";
+        autoResizeAiEditTextarea(inp);
+      }
       executeVideoAiEditPrompt(promptText);
     }
 
@@ -37838,7 +37873,7 @@
         needsAudioRender = true;
         needsOverlayRender = true;
         needsSubRender = true;
-        appliedBadges.push("✓ Dipotong ke " + formatSeconds(s) + " – " + formatSeconds(e) + " (" + dur.toFixed(1) + "d)");
+        appliedBadges.push("✓ Klip dipotong (" + formatSeconds(s) + " - " + formatSeconds(e) + ")");
       }
 
       // 1A. Acoustic Quote-to-Trim (when pasted timestamp exceeds uploaded recording length)
@@ -37868,9 +37903,14 @@
             });
             const locData = await locRes.json().catch(function () { return null; });
             if (locRes.ok && locData && locData.success && locData.found) {
-              applyAiTrimRangeBounds(locData.startSeconds, locData.endSeconds);
-              if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
-                prePopulatedTrimSubs = locData.subtitles;
+              const mStart = Number(locData.matchedStartSeconds !== undefined ? locData.matchedStartSeconds : locData.startSeconds) || 0;
+              const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (mStart + 5);
+              applyAiTrimRangeBounds(mStart, mEnd);
+              const rawSegs = Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0
+                ? locData.wordSegments
+                : (Array.isArray(locData.subtitles) ? locData.subtitles : []);
+              if (rawSegs.length > 0) {
+                prePopulatedTrimSubs = rawSegs;
               }
               quoteLocated = true;
               break;
@@ -37890,9 +37930,14 @@
           });
           const locData = await locRes.json().catch(function () { return null; });
           if (locRes.ok && locData && locData.success && locData.found) {
-            applyAiTrimRangeBounds(locData.startSeconds, locData.endSeconds);
-            if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
-              prePopulatedTrimSubs = locData.subtitles;
+            const mStart = Number(locData.matchedStartSeconds !== undefined ? locData.matchedStartSeconds : locData.startSeconds) || 0;
+            const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (mStart + 5);
+            applyAiTrimRangeBounds(mStart, mEnd);
+            const rawSegs = Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0
+              ? locData.wordSegments
+              : (Array.isArray(locData.subtitles) ? locData.subtitles : []);
+            if (rawSegs.length > 0) {
+              prePopulatedTrimSubs = rawSegs;
             }
             quoteLocated = true;
           }
@@ -38017,35 +38062,42 @@
       }
 
       // 6. Generate auto subtitles for trimmed clip (or manual request)
-      const wantsAutoSubs = (actions.autoGenerateSubtitlesForTrim === true || actions.generateAutoSubtitles === true) && actions.clearSubtitles !== true;
+      const wantsAutoSubs = (
+        actions.autoGenerateSubtitlesForTrim === true ||
+        actions.generateAutoSubtitles === true ||
+        (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0)
+      ) && actions.clearSubtitles !== true;
       if (wantsAutoSubs) {
         if (actions.setSubtitleTemplate) {
           const preKey = resolveAiEditSubtitlePresetKey(actions.setSubtitleTemplate);
           if (preKey) activeClip.style = preKey;
         }
-        if (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0 && actions.autoGenerateSubtitlesForTrim === true) {
+        if (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0) {
           const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
           const mappedSubs = prePopulatedTrimSubs.map(function (s, idx) {
+            const sRaw = Number(s.start !== undefined ? s.start : s.start_sec) || 0;
+            const eRaw = Number(s.end !== undefined ? s.end : s.end_sec) || (sRaw + 1.5);
             return {
               id: "sub-ai-trim-" + idx + "-" + Date.now(),
-              start_sec: Number(s.start_sec) || 0,
-              end_sec: Number(s.end_sec) || 1.5,
+              start_sec: sRaw,
+              end_sec: eRaw,
               text: String(s.text || "").trim()
             };
           });
           activeClip.subtitles = cleanAndDeduplicateSubtitles(mappedSubs, activeClip.start_sec, activeClip.end_sec, styleMeta, 0);
           if (activeClip.subtitles.length > 0) {
             selectedSubtitleId = activeClip.subtitles[0].id;
+            editorSelectedTarget = "subtitle";
           }
           editorLastRenderedSubId = "";
           editorLastRenderedSubKey = "";
           needsSubRender = true;
-          appliedBadges.push("✓ Subtitle otomatis dibuat");
+          appliedBadges.push("✓ Subtitle otomatis dibuat (" + activeClip.subtitles.length + " segmen)");
         } else {
           await generateAutoSubtitlesWithAI();
           if (Array.isArray(activeClip.subtitles) && activeClip.subtitles.length > 0) {
             needsSubRender = true;
-            appliedBadges.push(didTrimRange || actions.autoGenerateSubtitlesForTrim ? "✓ Subtitle otomatis dibuat" : "✓ Subtitle Otomatis");
+            appliedBadges.push("✓ Subtitle otomatis dibuat (" + activeClip.subtitles.length + " segmen)");
           }
         }
       }
@@ -38100,12 +38152,13 @@
       if (actions.addHookOverlay && actions.addHookOverlay.text) {
         const hText = String(actions.addHookOverlay.text).trim();
         const reqDur = Number(actions.addHookOverlay.durationSeconds);
-        const hDur = didTrimRange
-          ? (reqDur > 0 && reqDur < activeSegmentDuration - 1.0 ? Math.max(1.5, reqDur) : activeSegmentDuration)
-          : Math.max(1.0, Math.min(activeSegmentDuration, reqDur || 3.5));
+        const hDur = (didTrimRange || !reqDur || reqDur >= activeSegmentDuration - 1.0)
+          ? activeSegmentDuration
+          : Math.max(1.0, Math.min(activeSegmentDuration, reqDur));
+        const reqTpl = String(actions.addHookOverlay.template || "").trim();
         const tplObj = HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) {
-          return t.id === actions.addHookOverlay.template || t.label.toLowerCase() === String(actions.addHookOverlay.template || "").toLowerCase();
-        }) || HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === "red_tag_quote"; }) || HOOK_TEXT_TEMPLATES_CATALOG[0];
+          return t.id === reqTpl || t.label.toLowerCase() === reqTpl.toLowerCase();
+        }) || HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === "quote_white"; }) || HOOK_TEXT_TEMPLATES_CATALOG[0];
 
         activeClip.effects.autoHook = true;
         const toggleHook = document.getElementById("editorToggleHook");
@@ -38118,25 +38171,25 @@
           text: hText,
           subLabel: tplObj.hasSubLabel ? (tplObj.defaultSubLabel || "HOOK") : "",
           posX: 50,
-          posY: didTrimRange ? 16 : 22,
+          posY: 16,
           scalePercent: 100,
-          templateId: tplObj.id || "default",
-          fontSize: tplObj.fontSize || 20,
+          templateId: tplObj.id || "quote_white",
+          fontSize: tplObj.fontSize || 18,
           fontWeight: tplObj.fontWeight,
-          fontFamily: tplObj.fontFamily || "'Montserrat', sans-serif",
+          fontFamily: tplObj.fontFamily || "'Plus Jakarta Sans', sans-serif",
           opacity: tplObj.opacity !== undefined ? tplObj.opacity : 100,
-          color: tplObj.color || "#FFFFFF",
+          color: tplObj.color || "#0F172A",
           highlightColor: tplObj.highlightColor || "none",
-          strokeColor: tplObj.strokeColor || "#000000",
+          strokeColor: tplObj.strokeColor || "#FFFFFF",
           strokeWidth: tplObj.strokeWidth || 0,
           glowColor: tplObj.glowColor || "#000000",
           glowBlur: tplObj.glowBlur || 0,
-          bgColor: tplObj.bgColor || "transparent",
+          bgColor: tplObj.bgColor || "#FFFFFF",
           bgGradient: tplObj.bgGradient,
           bgGradientColors: tplObj.bgGradientColors,
           bgBorderColor: tplObj.bgBorderColor,
-          bgRadius: tplObj.bgRadius !== undefined ? tplObj.bgRadius : 10,
-          bgPadding: tplObj.bgPadding !== undefined ? tplObj.bgPadding : 10,
+          bgRadius: tplObj.bgRadius !== undefined ? tplObj.bgRadius : 14,
+          bgPadding: tplObj.bgPadding !== undefined ? tplObj.bgPadding : 14,
           textEffect: tplObj.textEffect || "none",
           textTransform: tplObj.textTransform,
           uppercase: Boolean(tplObj.uppercase),
@@ -38156,7 +38209,8 @@
         selectedHookId = newHook.id;
         editorLastRenderedHookKey = "";
         needsSubRender = true;
-        appliedBadges.push(didTrimRange ? "✓ Hook Heading terpasang" : ('✓ Hook "' + (hText.length > 18 ? hText.slice(0, 17) + "…" : hText) + '"'));
+        needsOverlayRender = true;
+        appliedBadges.push("✓ Hook Heading terpasang");
       } else if (actions.updateExistingHookText) {
         const nextHookText = String(actions.updateExistingHookText).trim();
         if (nextHookText) {

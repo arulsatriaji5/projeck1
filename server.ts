@@ -12,13 +12,21 @@ const PORT = 3000;
 
 app.use(express.json({ limit: "50mb" }));
 
-// Lazy Google GenAI Client (Server-only: GEMINI_API -> GEMINI_API_KEY)
-function getGenAI() {
-  const apiKey =
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
-    "";
-  if (!apiKey) return null;
+// Lazy Google GenAI Client (Server-only: GEMINI_API -> GEMINI_API_KEY, skipping placeholders)
+function isValidCandidateKey(val: unknown): val is string {
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!trimmed) return false;
+  if (/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(trimmed)) return false;
+  return true;
+}
+
+function getOrderedGeminiApiKeys(): string[] {
+  const candidates = [process.env.GEMINI_API, process.env.GEMINI_API_KEY].filter(isValidCandidateKey);
+  return Array.from(new Set(candidates.map((k) => k.trim())));
+}
+
+function createGenAIClient(apiKey: string): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
@@ -27,6 +35,12 @@ function getGenAI() {
       },
     },
   });
+}
+
+function getGenAI() {
+  const keys = getOrderedGeminiApiKeys();
+  if (keys.length === 0) return null;
+  return createGenAIClient(keys[0]);
 }
 
 function getServerPixabayApiKey(overrideKey?: string): string {
@@ -170,6 +184,20 @@ async function generateContentWithRetry(
     }
   }
 
+  // Fallback to secondary env key if primary key failed with auth error (401/403)
+  if (lastError && extractGeminiErrorMeta(lastError).isAuthError) {
+    const allKeys = getOrderedGeminiApiKeys();
+    for (let kIdx = 1; kIdx < allKeys.length; kIdx++) {
+      try {
+        const altAi = createGenAIClient(allKeys[kIdx]);
+        return await altAi.models.generateContent(requestParams);
+      } catch (altErr: any) {
+        lastError = altErr;
+        if (!extractGeminiErrorMeta(altErr).isAuthError) break;
+      }
+    }
+  }
+
   // Optional separate-quota text model fallback on persistent 429 rate-limit
   if (options?.fallbackTextModel && extractGeminiErrorMeta(lastError).isRateLimit) {
     const cleanFallbackConfig: Record<string, any> = { ...(requestParams.config || {}) };
@@ -206,10 +234,7 @@ initDatabase().catch(err => console.warn("Turso init non-fatal note:", err));
 
 // Env status check (boolean only — never leaks secret values)
 app.get("/api/env-status", (_req, res) => {
-  const hasGeminiKey = Boolean(
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim())
-  );
+  const hasGeminiKey = getOrderedGeminiApiKeys().length > 0;
   const hasPixabayKey = Boolean(
     typeof process.env.PIXABAY_API_KEY === "string" && process.env.PIXABAY_API_KEY.trim()
   );
@@ -219,10 +244,7 @@ app.get("/api/env-status", (_req, res) => {
 // Expose Pixabay key & key availability status safely for client-side B-Roll fetching
 app.get("/api/config/keys", (_req, res) => {
   const pixabayApiKey = getServerPixabayApiKey();
-  const hasGeminiKey = Boolean(
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim())
-  );
+  const hasGeminiKey = getOrderedGeminiApiKeys().length > 0;
   return res.json({
     pixabayApiKey,
     hasPixabayKey: Boolean(pixabayApiKey),
@@ -3491,11 +3513,7 @@ app.post("/api/publish/execute", async (req, res) => {
 });
 
 function getGeminiApiKey() {
-  return (
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    ""
-  );
+  return getOrderedGeminiApiKeys()[0] || "";
 }
 
 const VIDEO_AI_EDIT_SCHEMA = {
@@ -3648,31 +3666,98 @@ const VIDEO_AI_EDIT_SCHEMA = {
           description: "Isi jika user meminta menambah grafik animasi, lower-third nama pembicara, callout card, atau badge angka berhitung Remotion, atau null.",
         },
       },
+      required: [
+        "setAspectRatio",
+        "enableAutoReframe",
+        "setPlaybackSpeed",
+        "setSubtitleTemplate",
+        "setSubtitleHighlightColor",
+        "generateAutoSubtitles",
+        "clearSubtitles",
+        "addHookOverlay",
+        "updateExistingHookText",
+        "addSfx",
+        "trimEndSeconds",
+        "trimRange",
+        "matchQuoteToTrim",
+        "setVideoTitle",
+        "autoGenerateSubtitlesForTrim",
+        "addMotionGraphic",
+      ],
     },
   },
   required: ["replyMessage", "actions"],
 };
 
+function extractClipNoteField(prompt: string, labelPattern: string): string {
+  const re = new RegExp(`(?:^|\\n)\\s*(?:[-*]\\s*)?(?:${labelPattern})\\s*[:\\-]\\s*(.+)`, "i");
+  const m = prompt.match(re);
+  if (!m || !m[1]) return "";
+  return m[1].trim().replace(/^["""']+|["""']+$/g, "").trim();
+}
+
+function normalizeAiEditStructuredClipNotes(
+  cleanPrompt: string,
+  rawActions: Record<string, any>,
+  sourceDurationSeconds: number,
+  durationSeconds: number
+) {
+  const actions: Record<string, any> = { ...(rawActions || {}) };
+  const parsedTitle = extractClipNoteField(cleanPrompt, "Judul\\s*Video|Judul\\s*Klip|Title");
+  const parsedHook = extractClipNoteField(cleanPrompt, "Hook\\s*Heading|Hook\\s*Pembuka|Headline\\s*Hook");
+  const parsedQuote = extractClipNoteField(cleanPrompt, "Kutipan\\s*Inti|Core\\s*Quote|Kutipan");
+
+  if (parsedTitle && !actions.setVideoTitle) {
+    actions.setVideoTitle = parsedTitle;
+  }
+  if (parsedHook) {
+    if (!actions.addHookOverlay || !actions.addHookOverlay.text) {
+      actions.addHookOverlay = {
+        text: parsedHook,
+        template: "quote_white",
+        durationSeconds: Math.max(3.5, durationSeconds || 30),
+      };
+    } else if (!actions.addHookOverlay.template || actions.addHookOverlay.template === "red_tag_quote") {
+      actions.addHookOverlay.template = "quote_white";
+    }
+  }
+
+  if (actions.trimRange && Number(actions.trimRange.endSeconds) > sourceDurationSeconds + 1.0) {
+    const fallbackQuote = String(actions.matchQuoteToTrim || parsedQuote || parsedHook || "").trim();
+    if (fallbackQuote) {
+      actions.trimRange = null;
+      actions.matchQuoteToTrim = fallbackQuote;
+    } else {
+      actions.trimRange.endSeconds = Math.round(sourceDurationSeconds * 100) / 100;
+      actions.trimRange.startSeconds = Math.min(
+        Math.max(0, actions.trimRange.endSeconds - 1.5),
+        Math.max(0, Number(actions.trimRange.startSeconds) || 0)
+      );
+    }
+  } else if (!actions.trimRange && parsedQuote && !actions.matchQuoteToTrim) {
+    actions.matchQuoteToTrim = parsedQuote;
+  }
+
+  if ((actions.trimRange || actions.matchQuoteToTrim) && actions.clearSubtitles !== true) {
+    if (actions.autoGenerateSubtitlesForTrim === null || actions.autoGenerateSubtitlesForTrim === undefined) {
+      actions.autoGenerateSubtitlesForTrim = true;
+    }
+  }
+
+  return actions;
+}
+
 // Endpoint AI Edit Floating Chat Assistant (Natural Language -> Timeline Actions via Gemini 2.5 Flash)
 app.post("/api/video-ai-edit", async (req, res) => {
   try {
-    const apiKey = getGeminiApiKey();
-    if (!apiKey) {
+    const ai = getGenAI();
+    if (!ai) {
       return res.status(400).json({
         success: false,
         code: "NO_API_KEY",
         error: "API Key Gemini belum diatur di server (Settings > Secrets). Tambahkan GEMINI_API_KEY agar AI Edit otomatis dapat berjalan.",
       });
     }
-
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
 
     const { userMessage = "", projectState = {} } = req.body || {};
     const cleanPrompt = String(userMessage || "").trim();
@@ -3706,19 +3791,19 @@ app.post("/api/video-ai-edit", async (req, res) => {
     const systemInstruction = `Anda adalah Asisten AI Editor Video profesional di ClipA Studio.
 Tugas Anda adalah menerjemahkan instruksi bahasa natural pengguna maupun catatan klip terstruktur (Bahasa Indonesia / Inggris) menjadi aksi pengeditan timeline terstruktur.
 Aturan ketat:
-- HANYA isi field di dalam "actions" yang benar-benar diminta atau relevan dengan instruksi pengguna; biarkan field lain bernilai null.
-- PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR:
+- WAJIB isi field di dalam "actions" sesuai seluruh instruksi atau catatan klip pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions" ketika pengguna memberikan catatan klip, timestamp, kutipan, judul, atau perintah edit! Biarkan null hanya untuk field yang tidak relevan.
+- PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR (case-insensitive, mis. "Hook heading:", "Hook Heading:", "Judul Video:", "Kutipan Inti:", "[29:43] - [30:06]", "00:05 hingga 00:25"):
   1. Jika pengguna menempelkan catatan klip yang memuat rentang timestamp (mis. "[29:43] hingga [30:06]", "29:43 - 30:06", "01:02:10 - 01:02:40"), konversikan format [MM:SS] menjadi (MM * 60 + SS) dan [HH:MM:SS] menjadi (HH * 3600 + MM * 60 + SS) secara presisi (contoh: 29:43 = 1783 detik, 30:06 = 1806 detik).
   2. Bandingkan endSeconds hasil konversi terhadap durasi asli file video sumber (sourceDurationSeconds = ${stateSummary.sourceDurationSeconds.toFixed(1)} detik):
      - Jika endSeconds <= sourceDurationSeconds + 1.0 (file video penuh memuat rentang waktu tersebut), LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
-     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
-  3. Jika terdapat "Judul Video" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
-  4. Jika terdapat "Hook Heading" (atau judul hook pembuka untuk klip yang diekstrak), isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "red_tag_quote", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar Hook Heading terpasang rapi di bagian atas video sepanjang durasi klip.
-  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
+     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
+  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
+  4. Jika terdapat "Hook Heading:" / "Hook heading:" (atau judul hook pembuka untuk klip yang diekstrak), WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar kartu Hook Heading ("Kutipan Putih") terpasang rapi di bagian atas video sepanjang durasi klip.
+  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim" (atau jika pengguna meminta subtitle), SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
 - Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
 - Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "mozi_pop", "single_yellow_pop", "karaoke_pill", "simple_clean", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", "blue_pill_highlight", "single_word_clean", "handwritten_glow", "neon_glow".
 - Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan jika belum ada template/gaya, boleh set "setSubtitleTemplate": "single_yellow_pop" atau "mozi_pop".
-- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "red_tag_quote" atau "blue_info_banner", durationSeconds: 3.5).
+- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "quote_white" atau "blue_info_banner", durationSeconds: 3.5).
 - Jika pengguna meminta membuat/mengisi subtitle otomatis tanpa pemotongan segmen baru, set "generateAutoSubtitles": true.
 - Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
 - Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart' untuk grafik batang pertumbuhan & angka berhitung, 'lower-third' untuk papan nama pembicara + jabatan, 'callout-card' untuk kartu sorotan poin penting, 'counter-badge' untuk badge persentase/angka ticker). Gunakan atSeconds = ${stateSummary.playheadSeconds} (kecuali user menyebut detik lain) dan durationSeconds = 4 (kecuali user menyebut durasi lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981). Jika transcriptSnippet menyebut nama/topik/angka, jadikan isi title/subtitle/startValue/endValue agar kontekstual.
@@ -3753,10 +3838,16 @@ Perintah Edit Pengguna:
     );
 
     const parsed = JSON.parse((resp.text || "{}").trim());
+    const normalizedActions = normalizeAiEditStructuredClipNotes(
+      cleanPrompt,
+      parsed?.actions || {},
+      stateSummary.sourceDurationSeconds,
+      stateSummary.durationSeconds
+    );
     return res.json({
       success: true,
       replyMessage: String(parsed?.replyMessage || "Perintah edit berhasil diterapkan ke timeline.").trim(),
-      actions: parsed?.actions || {},
+      actions: normalizedActions,
     });
   } catch (err: any) {
     const friendly = buildFriendlyGeminiErrorMessage(err, "Gagal memproses perintah AI Edit.");
@@ -3839,11 +3930,11 @@ Aturan ketat:
 1. Cari kata-kata atau inti kalimat tersebut di dalam audio (perhitungkan variasi ejaan/imbuhan ringan jika ucapan pembicara sedikit berbeda dari catatan).
 2. Jika ditemukan:
    - Set "found": true.
-   - Tentukan "startSeconds" (detik awal kalimat pembuka kutipan tersebut, beri napas ~0.2s sebelum kata pertama) dan "endSeconds" (detik selesainya gagasan/kalimat kutipan tersebut secara tuntas tanpa terpotong di tengah kalimat).
-   - Semua angka detik pada "startSeconds", "endSeconds", dan "subtitles" HARUS mengacu pada waktu di dalam audio yang dikirim ini (mulai dari 0.0).
-   - Pecah ucapan verbatim di dalam rentang [startSeconds, endSeconds] menjadi blok "subtitles" pendek (2 hingga 5 kata utuh per blok, berurutan, tanpa tumpang tindih).
+   - Tentukan "matchedStartSeconds" (detik awal kalimat pembuka kutipan tersebut, beri napas ~0.2s sebelum kata pertama) dan "matchedEndSeconds" (detik selesainya gagasan/kalimat kutipan tersebut secara tuntas tanpa terpotong di tengah kalimat).
+   - Semua angka detik pada "matchedStartSeconds", "matchedEndSeconds", dan "wordSegments" HARUS mengacu pada waktu di dalam audio yang dikirim ini (mulai dari 0.0).
+   - Pecah ucapan verbatim di dalam rentang [matchedStartSeconds, matchedEndSeconds] menjadi array "wordSegments" berisi blok pendek (2 hingga 5 kata utuh per blok dengan field start, end, text), berurutan, tanpa tumpang tindih.
 3. Jika benar-benar tidak terdengar kutipan tersebut di dalam potongan audio ini:
-   - Set "found": false, startSeconds: 0, endSeconds: 0, matchedTranscript: "", subtitles: [].`;
+   - Set "found": false, matchedStartSeconds: 0, matchedEndSeconds: 0, matchedTranscript: "", wordSegments: [].`;
 
     const resp = await generateContentWithRetry(
       ai,
@@ -3857,23 +3948,23 @@ Aturan ketat:
             type: Type.OBJECT,
             properties: {
               found: { type: Type.BOOLEAN },
-              startSeconds: { type: Type.NUMBER },
-              endSeconds: { type: Type.NUMBER },
+              matchedStartSeconds: { type: Type.NUMBER },
+              matchedEndSeconds: { type: Type.NUMBER },
               matchedTranscript: { type: Type.STRING },
-              subtitles: {
+              wordSegments: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    start_sec: { type: Type.NUMBER },
-                    end_sec: { type: Type.NUMBER },
+                    start: { type: Type.NUMBER },
+                    end: { type: Type.NUMBER },
                     text: { type: Type.STRING },
                   },
-                  required: ["start_sec", "end_sec", "text"],
+                  required: ["start", "end", "text"],
                 },
               },
             },
-            required: ["found", "startSeconds", "endSeconds", "matchedTranscript", "subtitles"],
+            required: ["found", "matchedStartSeconds", "matchedEndSeconds", "matchedTranscript", "wordSegments"],
           },
         },
       },
@@ -3888,40 +3979,56 @@ Aturan ketat:
       return res.json({
         success: true,
         found: false,
+        matchedStartSeconds: 0,
+        matchedEndSeconds: 0,
         startSeconds: 0,
         endSeconds: 0,
         matchedTranscript: "",
+        wordSegments: [],
         subtitles: [],
       });
     }
 
-    let absStart = Math.max(0, offset + (Number(parsed.startSeconds) || 0));
-    let absEnd = Math.max(absStart + 1.5, offset + (Number(parsed.endSeconds) || (absStart + 5)));
+    let absStart = Math.max(0, offset + (Number(parsed.matchedStartSeconds ?? parsed.startSeconds) || 0));
+    let absEnd = Math.max(absStart + 1.5, offset + (Number(parsed.matchedEndSeconds ?? parsed.endSeconds) || (absStart + 5)));
     const maxDur = Number(videoDurationSeconds) || 0;
     if (maxDur > 1.5) {
       absEnd = Math.min(maxDur, absEnd);
       absStart = Math.min(Math.max(0, absEnd - 1.5), absStart);
     }
 
-    const rawSubs = Array.isArray(parsed.subtitles) ? parsed.subtitles : [];
-    const shiftedSubtitles = rawSubs
+    const roundedStart = Math.round(absStart * 100) / 100;
+    const roundedEnd = Math.round(absEnd * 100) / 100;
+    const rawSegs = Array.isArray(parsed.wordSegments)
+      ? parsed.wordSegments
+      : (Array.isArray(parsed.subtitles) ? parsed.subtitles : []);
+    const wordSegments = rawSegs
       .map((s: any) => {
-        const sAbs = Math.max(absStart, Math.min(absEnd, offset + (Number(s?.start_sec) || 0)));
-        const eAbs = Math.max(sAbs + 0.12, Math.min(absEnd, offset + (Number(s?.end_sec) || sAbs + 1.2)));
+        const sAbs = Math.max(roundedStart, Math.min(roundedEnd, offset + (Number(s?.start ?? s?.start_sec) || 0)));
+        const eAbs = Math.max(sAbs + 0.12, Math.min(roundedEnd, offset + (Number(s?.end ?? s?.end_sec) || sAbs + 1.2)));
         return {
-          start_sec: Math.round(sAbs * 100) / 100,
-          end_sec: Math.round(eAbs * 100) / 100,
+          start: Math.round(sAbs * 100) / 100,
+          end: Math.round(eAbs * 100) / 100,
           text: String(s?.text || "").trim(),
         };
       })
-      .filter((s: any) => s.text.length > 0 && s.end_sec > s.start_sec);
+      .filter((s: any) => s.text.length > 0 && s.end > s.start);
+
+    const shiftedSubtitles = wordSegments.map((w: any) => ({
+      start_sec: w.start,
+      end_sec: w.end,
+      text: w.text,
+    }));
 
     return res.json({
       success: true,
       found: true,
-      startSeconds: Math.round(absStart * 100) / 100,
-      endSeconds: Math.round(absEnd * 100) / 100,
+      matchedStartSeconds: roundedStart,
+      matchedEndSeconds: roundedEnd,
+      startSeconds: roundedStart,
+      endSeconds: roundedEnd,
       matchedTranscript: String(parsed.matchedTranscript || "").trim(),
+      wordSegments,
       subtitles: shiftedSubtitles,
     });
   } catch (err: any) {

@@ -163,6 +163,19 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const adjustTextareaHeight = useCallback((el?: HTMLTextAreaElement | null) => {
+    const target = el || textareaRef.current;
+    if (!target) return;
+    target.style.height = 'auto';
+    const nextH = Math.min(112, Math.max(32, target.scrollHeight));
+    target.style.height = `${nextH}px`;
+  }, []);
+
+  useEffect(() => {
+    adjustTextareaHeight();
+  }, [inputText, isOpen, adjustTextareaHeight]);
 
   const getExpandedDimensions = useCallback(() => {
     const { vw, vh, isDesktop } = getViewportBounds();
@@ -567,7 +580,7 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
           msg.role === 'user' ? (
             <div
               key={msg.id}
-              className="self-end max-w-[85%] rounded-xl rounded-br-sm bg-[#2563EB] text-white px-3 py-2 text-xs font-medium shadow-sm break-words"
+              className="self-end max-w-[85%] rounded-xl rounded-br-sm bg-[#2563EB] text-white px-3 py-2 text-xs font-medium shadow-sm whitespace-pre-wrap break-words"
             >
               {msg.text}
             </div>
@@ -635,26 +648,37 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
         ))}
       </div>
 
-      {/* Compact Input Bar */}
+      {/* Compact Auto-Expanding Multi-Line Input Bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           handleSend(inputText);
         }}
-        className="flex items-center gap-1.5 px-2.5 py-2 border-t border-slate-300/60 bg-white/75 shrink-0"
+        className="flex items-end gap-1.5 px-2.5 py-2 border-t border-slate-300/60 bg-white/75 shrink-0"
       >
-        <input
-          type="text"
+        <textarea
+          ref={textareaRef}
+          rows={1}
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="Contoh: Ubah 9:16, subtitle kuning..."
-          className="flex-1 min-w-0 bg-white border border-slate-300 focus:border-[#2563EB] rounded-lg px-2.5 py-1.5 text-xs text-[#0A192F] outline-none"
+          onChange={(e) => {
+            setInputText(e.target.value);
+            adjustTextareaHeight(e.currentTarget);
+          }}
+          onKeyDown={(e) => {
+            const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 768;
+            if (e.key === 'Enter' && !e.shiftKey && isDesktop) {
+              e.preventDefault();
+              handleSend(inputText);
+            }
+          }}
+          placeholder="Contoh: Ubah 9:16, subtitle kuning, atau tempel catatan klip..."
+          className="flex-1 w-full min-w-0 resize-none whitespace-pre-wrap break-words overflow-y-auto leading-snug max-h-[112px] min-h-[32px] bg-white border border-slate-300 focus:border-[#2563EB] rounded-lg px-2.5 py-1.5 text-xs text-[#0A192F] outline-none"
         />
         <button
           type="submit"
           disabled={isSending || !inputText.trim()}
           title="Kirim"
-          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-br from-[#0A192F] to-[#2563EB] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="shrink-0 h-8 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-br from-[#0A192F] to-[#2563EB] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
         >
           <Send className="w-3 h-3" />
           <span>Kirim</span>

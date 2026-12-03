@@ -124,6 +124,7 @@ export interface ClipItem {
   sourceDuration?: number;
   hookPosition?: 'top' | 'bottom';
   hookDuration?: number;
+  hookTemplate?: string;
 }
 
 export interface VideoData {

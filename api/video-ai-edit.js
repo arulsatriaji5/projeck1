@@ -1,11 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-function getGeminiApiKey() {
-  return (
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    ""
+function getOrderedGeminiApiKeys() {
+  return Array.from(
+    new Set(
+      [process.env.GEMINI_API, process.env.GEMINI_API_KEY]
+        .filter((v) => typeof v === "string" && v.trim() && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(v.trim()))
+        .map((v) => v.trim())
+    )
   );
+}
+
+function getGeminiApiKey() {
+  return getOrderedGeminiApiKeys()[0] || "";
 }
 
 const VIDEO_AI_EDIT_SCHEMA = {
@@ -158,10 +164,81 @@ const VIDEO_AI_EDIT_SCHEMA = {
           description: "Isi jika user meminta menambah grafik animasi, lower-third nama pembicara, callout card, atau badge angka berhitung Remotion, atau null.",
         },
       },
+      required: [
+        "setAspectRatio",
+        "enableAutoReframe",
+        "setPlaybackSpeed",
+        "setSubtitleTemplate",
+        "setSubtitleHighlightColor",
+        "generateAutoSubtitles",
+        "clearSubtitles",
+        "addHookOverlay",
+        "updateExistingHookText",
+        "addSfx",
+        "trimEndSeconds",
+        "trimRange",
+        "matchQuoteToTrim",
+        "setVideoTitle",
+        "autoGenerateSubtitlesForTrim",
+        "addMotionGraphic",
+      ],
     },
   },
   required: ["replyMessage", "actions"],
 };
+
+function extractClipNoteField(prompt, labelPattern) {
+  const re = new RegExp(`(?:^|\\n)\\s*(?:[-*]\\s*)?(?:${labelPattern})\\s*[:\\-]\\s*(.+)`, "i");
+  const m = prompt.match(re);
+  if (!m || !m[1]) return "";
+  return m[1].trim().replace(/^["""']+|["""']+$/g, "").trim();
+}
+
+function normalizeAiEditStructuredClipNotes(cleanPrompt, rawActions, sourceDurationSeconds, durationSeconds) {
+  const actions = { ...(rawActions || {}) };
+  const parsedTitle = extractClipNoteField(cleanPrompt, "Judul\\s*Video|Judul\\s*Klip|Title");
+  const parsedHook = extractClipNoteField(cleanPrompt, "Hook\\s*Heading|Hook\\s*Pembuka|Headline\\s*Hook");
+  const parsedQuote = extractClipNoteField(cleanPrompt, "Kutipan\\s*Inti|Core\\s*Quote|Kutipan");
+
+  if (parsedTitle && !actions.setVideoTitle) {
+    actions.setVideoTitle = parsedTitle;
+  }
+  if (parsedHook) {
+    if (!actions.addHookOverlay || !actions.addHookOverlay.text) {
+      actions.addHookOverlay = {
+        text: parsedHook,
+        template: "quote_white",
+        durationSeconds: Math.max(3.5, durationSeconds || 30),
+      };
+    } else if (!actions.addHookOverlay.template || actions.addHookOverlay.template === "red_tag_quote") {
+      actions.addHookOverlay.template = "quote_white";
+    }
+  }
+
+  if (actions.trimRange && Number(actions.trimRange.endSeconds) > sourceDurationSeconds + 1.0) {
+    const fallbackQuote = String(actions.matchQuoteToTrim || parsedQuote || parsedHook || "").trim();
+    if (fallbackQuote) {
+      actions.trimRange = null;
+      actions.matchQuoteToTrim = fallbackQuote;
+    } else {
+      actions.trimRange.endSeconds = Math.round(sourceDurationSeconds * 100) / 100;
+      actions.trimRange.startSeconds = Math.min(
+        Math.max(0, actions.trimRange.endSeconds - 1.5),
+        Math.max(0, Number(actions.trimRange.startSeconds) || 0)
+      );
+    }
+  } else if (!actions.trimRange && parsedQuote && !actions.matchQuoteToTrim) {
+    actions.matchQuoteToTrim = parsedQuote;
+  }
+
+  if ((actions.trimRange || actions.matchQuoteToTrim) && actions.clearSubtitles !== true) {
+    if (actions.autoGenerateSubtitlesForTrim === null || actions.autoGenerateSubtitlesForTrim === undefined) {
+      actions.autoGenerateSubtitlesForTrim = true;
+    }
+  }
+
+  return actions;
+}
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -215,19 +292,19 @@ export default async function handler(req, res) {
     const systemInstruction = `Anda adalah Asisten AI Editor Video profesional di ClipA Studio.
 Tugas Anda adalah menerjemahkan instruksi bahasa natural pengguna maupun catatan klip terstruktur (Bahasa Indonesia / Inggris) menjadi aksi pengeditan timeline terstruktur.
 Aturan ketat:
-- HANYA isi field di dalam "actions" yang benar-benar diminta atau relevan dengan instruksi pengguna; biarkan field lain bernilai null.
-- PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR:
+- WAJIB isi field di dalam "actions" sesuai seluruh instruksi atau catatan klip pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions" ketika pengguna memberikan catatan klip, timestamp, kutipan, judul, atau perintah edit! Biarkan null hanya untuk field yang tidak relevan.
+- PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR (case-insensitive, mis. "Hook heading:", "Hook Heading:", "Judul Video:", "Kutipan Inti:", "[29:43] - [30:06]", "00:05 hingga 00:25"):
   1. Jika pengguna menempelkan catatan klip yang memuat rentang timestamp (mis. "[29:43] hingga [30:06]", "29:43 - 30:06", "01:02:10 - 01:02:40"), konversikan format [MM:SS] menjadi (MM * 60 + SS) dan [HH:MM:SS] menjadi (HH * 3600 + MM * 60 + SS) secara presisi (contoh: 29:43 = 1783 detik, 30:06 = 1806 detik).
   2. Bandingkan endSeconds hasil konversi terhadap durasi asli file video sumber (sourceDurationSeconds = ${stateSummary.sourceDurationSeconds.toFixed(1)} detik):
      - Jika endSeconds <= sourceDurationSeconds + 1.0 (file video penuh memuat rentang waktu tersebut), LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
-     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
-  3. Jika terdapat "Judul Video" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
-  4. Jika terdapat "Hook Heading" (atau judul hook pembuka untuk klip yang diekstrak), isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "red_tag_quote", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar Hook Heading terpasang rapi di bagian atas video sepanjang durasi klip.
-  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
+     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
+  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
+  4. Jika terdapat "Hook Heading:" / "Hook heading:" (atau judul hook pembuka untuk klip yang diekstrak), WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar kartu Hook Heading ("Kutipan Putih") terpasang rapi di bagian atas video sepanjang durasi klip.
+  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim" (atau jika pengguna meminta subtitle), SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
 - Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
 - Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "mozi_pop", "single_yellow_pop", "karaoke_pill", "simple_clean", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", "blue_pill_highlight", "single_word_clean", "handwritten_glow", "neon_glow".
 - Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan jika belum ada template/gaya, boleh set "setSubtitleTemplate": "single_yellow_pop" atau "mozi_pop".
-- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "red_tag_quote" atau "blue_info_banner", durationSeconds: 3.5).
+- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "quote_white" atau "blue_info_banner", durationSeconds: 3.5).
 - Jika pengguna meminta membuat/mengisi subtitle otomatis tanpa pemotongan segmen baru, set "generateAutoSubtitles": true.
 - Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
 - Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart' untuk grafik batang pertumbuhan & angka berhitung, 'lower-third' untuk papan nama pembicara + jabatan, 'callout-card' untuk kartu sorotan poin penting, 'counter-badge' untuk badge persentase/angka ticker). Gunakan atSeconds = ${stateSummary.playheadSeconds} (kecuali user menyebut detik lain) dan durationSeconds = 4 (kecuali user menyebut durasi lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981). Jika transcriptSnippet menyebut nama/topik/angka, jadikan isi title/subtitle/startValue/endValue agar kontekstual.
@@ -247,30 +324,50 @@ Aturan ketat:
 Perintah Edit Pengguna:
 "${cleanPrompt}"`;
 
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
-
-    const resp = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [{ text: contentsText }],
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: VIDEO_AI_EDIT_SCHEMA,
-      },
-    });
+    const candidateKeys = getOrderedGeminiApiKeys();
+    let resp = null;
+    let lastErr = null;
+    for (let i = 0; i < candidateKeys.length; i++) {
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: candidateKeys[i],
+          httpOptions: {
+            headers: {
+              "User-Agent": "aistudio-build",
+            },
+          },
+        });
+        resp = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: [{ text: contentsText }],
+          config: {
+            systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: VIDEO_AI_EDIT_SCHEMA,
+          },
+        });
+        break;
+      } catch (e) {
+        lastErr = e;
+        const st = Number(e?.status || e?.code || 0);
+        const msg = String(e?.message || e || "");
+        const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+        if (!isAuth || i >= candidateKeys.length - 1) throw e;
+      }
+    }
+    if (!resp && lastErr) throw lastErr;
 
     const parsed = JSON.parse((resp.text || "{}").trim());
+    const normalizedActions = normalizeAiEditStructuredClipNotes(
+      cleanPrompt,
+      parsed?.actions || {},
+      stateSummary.sourceDurationSeconds,
+      stateSummary.durationSeconds
+    );
     return res.json({
       success: true,
       replyMessage: String(parsed?.replyMessage || "Perintah edit berhasil diterapkan ke timeline.").trim(),
-      actions: parsed?.actions || {},
+      actions: normalizedActions,
     });
   } catch (err) {
     const rawMsg = String(err?.message || err || "");

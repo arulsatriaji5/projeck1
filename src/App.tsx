@@ -660,7 +660,29 @@ export default function App() {
 
       didTrimOrSlice = true;
       setCurrentTime(0);
-      badges.push(`✓ Dipotong ke ${formatClipClock(s)} – ${formatClipClock(e)} (${dur.toFixed(1)}d)`);
+      badges.push(`✓ Klip dipotong (${formatClipClock(s)} - ${formatClipClock(e)})`);
+    };
+
+    const mapLocSubtitlesToCaptions = (locData: any, trimStart: number, trimDur: number): CaptionItem[] => {
+      const rawSegs = Array.isArray(locData?.wordSegments)
+        ? locData.wordSegments
+        : (Array.isArray(locData?.subtitles) ? locData.subtitles : []);
+      return rawSegs
+        .map((s: any, idx: number) => {
+          const rawS = Number(s?.start ?? s?.start_sec) || 0;
+          const rawE = Number(s?.end ?? s?.end_sec) || rawS + 1.2;
+          const rS = Math.max(0, Math.round((rawS - trimStart) * 100) / 100);
+          const rE = Math.min(trimDur, Math.max(rS + 0.15, Math.round((rawE - trimStart) * 100) / 100));
+          const txt = String(s?.text || '').trim();
+          return {
+            id: `cap-ai-trim-${idx}-${Date.now()}`,
+            start: rS,
+            end: rE,
+            text: txt,
+            highlightWord: pickBestHighlightWordClient(txt.split(/\s+/).filter(Boolean), ''),
+          };
+        })
+        .filter((c: CaptionItem) => c.text.length > 0 && c.end > c.start);
     };
 
     // 1A. Acoustic Quote-to-Trim (when pasted timestamp exceeds local screen-recording length)
@@ -688,24 +710,14 @@ export default function App() {
           });
           const locData = await locRes.json().catch(() => null);
           if (locRes.ok && locData?.success && locData.found) {
-            applyTrimBounds(locData.startSeconds, locData.endSeconds);
+            const matchedS = Number(locData.matchedStartSeconds ?? locData.startSeconds) || 0;
+            const matchedE = Number(locData.matchedEndSeconds ?? locData.endSeconds) || (matchedS + 5);
+            applyTrimBounds(matchedS, matchedE);
             const trimStart = nextClip.startTime;
             const trimDur = Math.max(1.5, nextClip.endTime - nextClip.startTime);
-            if (Array.isArray(locData.subtitles) && locData.subtitles.length > 0) {
-              prePopulatedTrimSubs = locData.subtitles
-                .map((s: any, idx: number) => {
-                  const rS = Math.max(0, Math.round(((Number(s.start_sec) || 0) - trimStart) * 100) / 100);
-                  const rE = Math.min(trimDur, Math.max(rS + 0.15, Math.round(((Number(s.end_sec) || 0) - trimStart) * 100) / 100));
-                  const txt = String(s.text || '').trim();
-                  return {
-                    id: `cap-ai-trim-${idx}-${Date.now()}`,
-                    start: rS,
-                    end: rE,
-                    text: txt,
-                    highlightWord: pickBestHighlightWordClient(txt.split(/\s+/).filter(Boolean), ''),
-                  };
-                })
-                .filter((c: CaptionItem) => c.text.length > 0);
+            const mapped = mapLocSubtitlesToCaptions(locData, trimStart, trimDur);
+            if (mapped.length > 0) {
+              prePopulatedTrimSubs = mapped;
             }
             located = true;
             break;
@@ -725,7 +737,15 @@ export default function App() {
         });
         const locData = await locRes.json().catch(() => null);
         if (locRes.ok && locData?.success && locData.found) {
-          applyTrimBounds(locData.startSeconds, locData.endSeconds);
+          const matchedS = Number(locData.matchedStartSeconds ?? locData.startSeconds) || 0;
+          const matchedE = Number(locData.matchedEndSeconds ?? locData.endSeconds) || (matchedS + 5);
+          applyTrimBounds(matchedS, matchedE);
+          const trimStart = nextClip.startTime;
+          const trimDur = Math.max(1.5, nextClip.endTime - nextClip.startTime);
+          const mapped = mapLocSubtitlesToCaptions(locData, trimStart, trimDur);
+          if (mapped.length > 0) {
+            prePopulatedTrimSubs = mapped;
+          }
           located = true;
         }
       }
@@ -799,11 +819,12 @@ export default function App() {
     if (actions.addHookOverlay?.text) {
       const clipDurNow = Math.max(1.5, nextClip.endTime - nextClip.startTime || 30);
       nextClip.hook = actions.addHookOverlay.text.trim();
-      nextClip.hookPosition = didTrimOrSlice ? 'top' : nextClip.hookPosition || 'top';
+      nextClip.hookPosition = 'top';
+      nextClip.hookTemplate = actions.addHookOverlay.template || 'quote_white';
       nextClip.hookDuration = didTrimOrSlice
         ? clipDurNow
         : Math.max(1.5, Math.min(clipDurNow, Number(actions.addHookOverlay.durationSeconds) || clipDurNow));
-      badges.push(didTrimOrSlice ? '✓ Hook Heading terpasang' : `✓ Hook "${actions.addHookOverlay.text.slice(0, 18)}"`);
+      badges.push('✓ Hook Heading terpasang');
     } else if (actions.updateExistingHookText) {
       nextClip.hook = actions.updateExistingHookText.trim();
       badges.push('✓ Update Hook');
@@ -824,11 +845,15 @@ export default function App() {
     // 1C. Auto-generate synced subtitles strictly for the newly trimmed slice
     const shouldGenerateSubs =
       actions.clearSubtitles !== true &&
-      Boolean(actions.autoGenerateSubtitlesForTrim || actions.generateAutoSubtitles);
+      Boolean(
+        actions.autoGenerateSubtitlesForTrim ||
+          actions.generateAutoSubtitles ||
+          (prePopulatedTrimSubs && prePopulatedTrimSubs.length > 0)
+      );
     if (shouldGenerateSubs) {
       if (prePopulatedTrimSubs && prePopulatedTrimSubs.length > 0) {
         nextClip.captions = prePopulatedTrimSubs;
-        badges.push('✓ Subtitle otomatis dibuat');
+        badges.push(`✓ Subtitle otomatis dibuat (${nextClip.captions.length} segmen)`);
       } else {
         const trimS = Math.max(0, Number(nextClip.startTime) || 0);
         const trimE = Math.max(trimS + 1.5, Number(nextClip.endTime) || trimS + 15);
@@ -877,7 +902,7 @@ export default function App() {
                 })
                 .filter((c: CaptionItem) => c.text.length > 0 && c.end > c.start);
               if (nextClip.captions.length > 0) {
-                badges.push('✓ Subtitle otomatis dibuat');
+                badges.push(`✓ Subtitle otomatis dibuat (${nextClip.captions.length} segmen)`);
               }
             }
           } catch {

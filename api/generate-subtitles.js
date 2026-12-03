@@ -1,11 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-function getGeminiApiKey() {
-  return (
-    (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
-    (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
-    ""
+function getOrderedGeminiApiKeys() {
+  return Array.from(
+    new Set(
+      [process.env.GEMINI_API, process.env.GEMINI_API_KEY]
+        .filter((v) => typeof v === "string" && v.trim() && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME|undefined|null)$/i.test(v.trim()))
+        .map((v) => v.trim())
+    )
   );
+}
+
+function getGeminiApiKey() {
+  return getOrderedGeminiApiKeys()[0] || "";
 }
 
 export default async function handler(req, res) {
@@ -81,41 +87,55 @@ Tugas Anda:
       });
     }
 
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
-
-    const resp = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [...mediaParts, { text: prompt }],
-      config: {
-        temperature: 0.0,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            subtitles: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  start_sec: { type: Type.NUMBER },
-                  end_sec: { type: Type.NUMBER },
-                  text: { type: Type.STRING },
-                },
-                required: ["start_sec", "end_sec", "text"],
-              },
+    const candidateKeys = getOrderedGeminiApiKeys();
+    let resp = null;
+    let lastErr = null;
+    for (let i = 0; i < candidateKeys.length; i++) {
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: candidateKeys[i],
+          httpOptions: {
+            headers: {
+              "User-Agent": "aistudio-build",
             },
           },
-          required: ["subtitles"],
-        },
-      },
-    });
+        });
+        resp = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: [...mediaParts, { text: prompt }],
+          config: {
+            temperature: 0.0,
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                subtitles: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      start_sec: { type: Type.NUMBER },
+                      end_sec: { type: Type.NUMBER },
+                      text: { type: Type.STRING },
+                    },
+                    required: ["start_sec", "end_sec", "text"],
+                  },
+                },
+              },
+              required: ["subtitles"],
+            },
+          },
+        });
+        break;
+      } catch (e) {
+        lastErr = e;
+        const st = Number(e?.status || e?.code || 0);
+        const msg = String(e?.message || e || "");
+        const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+        if (!isAuth || i >= candidateKeys.length - 1) throw e;
+      }
+    }
+    if (!resp && lastErr) throw lastErr;
 
     const rawJson = (resp.text || "").trim();
     const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());

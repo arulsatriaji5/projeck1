@@ -134,6 +134,69 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
         // Draw active Remotion Motion Graphics synchronized to tSec
         drawMotionGraphicsOnCanvas(ctx, clip.motionGraphics || [], tSec, w, h);
 
+        // Draw active Hook Heading overlay (Kutipan Putih / dark fallback)
+        if (
+          clip.hook &&
+          clip.hook.trim().length > 0 &&
+          (!clip.hookDuration || tSec <= clip.hookDuration)
+        ) {
+          ctx.save();
+          const scaleFactor = w / 720;
+          const fontSize = Math.max(18, Math.round(28 * scaleFactor));
+          ctx.font = `800 ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const maxTextW = Math.round(w * 0.78);
+          const words = clip.hook.trim().split(/\s+/).filter(Boolean);
+          const lines: string[] = [];
+          let currentLine = '';
+          for (const word of words) {
+            const candidate = currentLine ? `${currentLine} ${word}` : word;
+            if (ctx.measureText(candidate).width <= maxTextW || !currentLine) {
+              currentLine = candidate;
+            } else {
+              lines.push(currentLine);
+              currentLine = word;
+              if (lines.length >= 3) break;
+            }
+          }
+          if (currentLine && lines.length < 3) lines.push(currentLine);
+
+          const lineHeight = Math.round(fontSize * 1.32);
+          const padX = Math.round(28 * scaleFactor);
+          const padY = Math.round(18 * scaleFactor);
+          const widestLine = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+          const boxW = Math.min(Math.round(w * 0.88), Math.max(Math.round(w * 0.36), widestLine + padX * 2));
+          const boxH = lines.length * lineHeight + padY * 2;
+          const centerY = clip.hookPosition === 'bottom' ? h * 0.76 : h * 0.16;
+          const boxX = (w - boxW) / 2;
+          const boxY = centerY - boxH / 2;
+          const radius = Math.round(18 * scaleFactor);
+
+          const isWhiteCard = clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white';
+          ctx.shadowColor = 'rgba(10, 25, 47, 0.25)';
+          ctx.shadowBlur = Math.round(18 * scaleFactor);
+          ctx.shadowOffsetY = Math.round(6 * scaleFactor);
+          ctx.fillStyle = isWhiteCard ? 'rgba(255, 255, 255, 0.96)' : 'rgba(10, 25, 47, 0.86)';
+          ctx.beginPath();
+          ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.lineWidth = Math.max(1.5, Math.round(2 * scaleFactor));
+          ctx.strokeStyle = isWhiteCard ? 'rgba(226, 232, 240, 0.95)' : 'rgba(255, 255, 255, 0.2)';
+          ctx.stroke();
+
+          ctx.fillStyle = isWhiteCard ? '#0F172A' : '#FFFFFF';
+          const firstLineY = boxY + padY + lineHeight / 2;
+          lines.forEach((line, idx) => {
+            ctx.fillText(line, w / 2, firstLineY + idx * lineHeight, boxW - padX * 1.4);
+          });
+          ctx.restore();
+        }
+
         // Draw burned-in subtitle if enabled
         if (burnSubtitles && Array.isArray(clip.captions)) {
           const cap = clip.captions.find((c) => tSec >= c.start && tSec <= c.end);

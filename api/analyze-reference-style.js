@@ -17,8 +17,8 @@ export default async function handler(req, res) {
       videoMetadata = null,
     } = req.body || {};
     const apiKey =
-      (typeof process.env.GEMINI_API_KEY === "string" && process.env.GEMINI_API_KEY.trim()) ||
       (typeof process.env.GEMINI_API === "string" && process.env.GEMINI_API.trim()) ||
+      (typeof process.env.GEMINI_API_KEY === "string" && !/^(MY_GEMINI_API_KEY|YOUR_GEMINI_API_KEY|REPLACE_ME)$/i.test(process.env.GEMINI_API_KEY.trim()) && process.env.GEMINI_API_KEY.trim()) ||
       "";
 
     if (!apiKey) {

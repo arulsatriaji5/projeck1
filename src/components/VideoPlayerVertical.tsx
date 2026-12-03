@@ -571,10 +571,16 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             (!clip.hookDuration || currentTime <= clip.hookDuration) && (
               <div
                 className={`absolute ${
-                  clip.hookPosition === 'top' ? 'top-[14%]' : 'top-[76%]'
+                  clip.hookPosition === 'top' ? 'top-[16%]' : 'top-[76%]'
                 } -translate-y-1/2 left-1/2 -translate-x-1/2 max-w-[88%] max-h-[36%] overflow-hidden w-max z-20 pointer-events-none text-center`}
               >
-                <div className="bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden">
+                <div
+                  className={
+                    clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white'
+                      ? 'bg-white/95 text-[#0F172A] font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-xl border border-slate-200/90 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden'
+                      : 'bg-black/80 text-white font-extrabold text-[11px] px-3.5 py-2.5 rounded-xl shadow-lg border border-white/15 leading-snug line-clamp-3 text-center whitespace-normal break-words overflow-hidden'
+                  }
+                >
                   {clip.hook}
                 </div>
               </div>
