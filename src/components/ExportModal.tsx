@@ -23,8 +23,21 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
 
   if (!isOpen) return null;
 
-  const getExportCanvasDimensions = (): { w: number; h: number } => {
+  const getExportCanvasDimensions = (srcW = 1280, srcH = 720): { w: number; h: number } => {
     const scale = resolution === '4K' ? 2 : 1;
+    const toEven = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+    if (clip.aspectRatio === 'original') {
+      const safeW = Math.max(1, srcW);
+      const safeH = Math.max(1, srcH);
+      if (safeW >= safeH) {
+        const w = 1280 * scale;
+        return { w, h: toEven((w * safeH) / safeW) };
+      }
+      const w = 720 * scale;
+      return { w, h: toEven((w * safeH) / safeW) };
+    }
+
     switch (clip.aspectRatio) {
       case '16:9':
         return { w: 1280 * scale, h: 720 * scale };
@@ -58,9 +71,32 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
 
     const totalSec = Math.max(1.5, clip.endTime - clip.startTime || 8);
     const targetFps = Math.max(24, Math.min(60, Number(fps) || 30));
-    const { w, h } = getExportCanvasDimensions();
 
     try {
+      const hiddenVideo = document.createElement('video');
+      hiddenVideo.crossOrigin = 'anonymous';
+      hiddenVideo.muted = true;
+      hiddenVideo.playsInline = true;
+      if (clip.videoSrc || clip.mp4Url) {
+        hiddenVideo.src = clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
+        await new Promise<void>((resolve) => {
+          const t = setTimeout(resolve, 1800);
+          hiddenVideo.onloadeddata = () => {
+            clearTimeout(t);
+            resolve();
+          };
+          hiddenVideo.onerror = () => {
+            clearTimeout(t);
+            resolve();
+          };
+        });
+      }
+
+      const { w, h } = getExportCanvasDimensions(
+        hiddenVideo.videoWidth || 1280,
+        hiddenVideo.videoHeight || 720
+      );
+
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -89,43 +125,65 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
         };
       });
 
-      const hiddenVideo = document.createElement('video');
-      hiddenVideo.crossOrigin = 'anonymous';
-      hiddenVideo.muted = true;
-      hiddenVideo.playsInline = true;
-      if (clip.videoSrc || clip.mp4Url) {
-        hiddenVideo.src = clip.mp4Url || clip.videoSrc || SAMPLE_VIDEO_STREAM;
-        await new Promise<void>((resolve) => {
-          const t = setTimeout(resolve, 1800);
-          hiddenVideo.onloadeddata = () => {
-            clearTimeout(t);
-            resolve();
-          };
-          hiddenVideo.onerror = () => {
-            clearTimeout(t);
-            resolve();
-          };
-        });
-      }
-
       recorder.start();
       const totalFrames = Math.max(15, Math.round(totalSec * targetFps));
       const frameMs = Math.round(1000 / targetFps);
+
+      const framingMode = clip.framingLayout || clip.styleRecipe?.framingLayout || 'full-bleed';
+      const bgMode = clip.canvasBgMode || 'blur';
+      const bgColor = clip.canvasBgColor || '#FFFFFF';
+      const cropZoom = Math.max(0.5, Math.min(2.5, (Number(clip.clipCropZoom) || 100) / 100));
+      const cropPanX = Math.max(-0.5, Math.min(0.5, (Number(clip.clipCropPanX) || 0) / 100));
+      const cropPanY = Math.max(-0.5, Math.min(0.5, (Number(clip.clipCropPanY) || 0) / 100));
+      const rawCrop = clip.cropRect || { x: 0, y: 0, width: 100, height: 100 };
+      const cropW = Math.max(10, Math.min(100, Number(rawCrop.width ?? 100)));
+      const cropH = Math.max(10, Math.min(100, Number(rawCrop.height ?? 100)));
+      const cropX = Math.max(0, Math.min(100 - cropW, Number(rawCrop.x ?? 0)));
+      const cropY = Math.max(0, Math.min(100 - cropH, Number(rawCrop.y ?? 0)));
+      const hookScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.hookScale ?? 100) || 100) / 100));
+      const subScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.subtitleScale ?? 100) || 100) / 100));
 
       for (let f = 0; f <= totalFrames; f++) {
         if (cancelFlagRef.current) break;
         const tSec = (f / totalFrames) * totalSec;
 
-        ctx.fillStyle = '#0A192F';
+        ctx.fillStyle =
+          framingMode === 'blur-backdrop-center' && bgMode === 'white'
+            ? bgColor
+            : framingMode === 'blur-backdrop-center' && bgMode === 'black'
+            ? '#000000'
+            : '#0A192F';
         ctx.fillRect(0, 0, w, h);
 
         if (hiddenVideo.videoWidth > 0 && hiddenVideo.videoHeight > 0) {
           try {
             hiddenVideo.currentTime = Math.min(hiddenVideo.duration || totalSec, (clip.startTime || 0) + tSec);
-            const scale = Math.max(w / hiddenVideo.videoWidth, h / hiddenVideo.videoHeight);
-            const dw = hiddenVideo.videoWidth * scale;
-            const dh = hiddenVideo.videoHeight * scale;
-            ctx.drawImage(hiddenVideo, (w - dw) / 2, (h - dh) / 2, dw, dh);
+            const vw = hiddenVideo.videoWidth;
+            const vh = hiddenVideo.videoHeight;
+            const sx = (cropX / 100) * vw;
+            const sy = (cropY / 100) * vh;
+            const sw = Math.max(1, (cropW / 100) * vw);
+            const sh = Math.max(1, (cropH / 100) * vh);
+
+            if (framingMode === 'blur-backdrop-center' && bgMode === 'blur') {
+              ctx.save();
+              ctx.filter = 'blur(26px) brightness(0.55)';
+              const bgScale = Math.max(w / sw, h / sh) * 1.1;
+              const bgW = sw * bgScale;
+              const bgH = sh * bgScale;
+              ctx.drawImage(hiddenVideo, sx, sy, sw, sh, (w - bgW) / 2, (h - bgH) / 2, bgW, bgH);
+              ctx.restore();
+            }
+            const baseScale =
+              framingMode === 'blur-backdrop-center'
+                ? Math.min(w / sw, h / sh)
+                : Math.max(w / sw, h / sh);
+            const scale = baseScale * cropZoom;
+            const dw = sw * scale;
+            const dh = sh * scale;
+            const dx = (w - dw) / 2 + cropPanX * w;
+            const dy = (h - dh) / 2 + cropPanY * h;
+            ctx.drawImage(hiddenVideo, sx, sy, sw, sh, dx, dy, dw, dh);
           } catch {
             // fallback backdrop already drawn
           }
@@ -141,13 +199,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           (!clip.hookDuration || tSec <= clip.hookDuration)
         ) {
           ctx.save();
-          const scaleFactor = w / 720;
-          const fontSize = Math.max(18, Math.round(28 * scaleFactor));
+          const scaleFactor = (w / 720) * hookScaleMult;
+          const fontSize = Math.max(12, Math.round(28 * scaleFactor));
           ctx.font = `800 ${fontSize}px 'Plus Jakarta Sans', sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
-          const maxTextW = Math.round(w * 0.78);
+          const maxTextW = Math.round(w * Math.min(0.9, 0.78 * hookScaleMult));
           const words = clip.hook.trim().split(/\s+/).filter(Boolean);
           const lines: string[] = [];
           let currentLine = '';
@@ -167,7 +225,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           const padX = Math.round(28 * scaleFactor);
           const padY = Math.round(18 * scaleFactor);
           const widestLine = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
-          const boxW = Math.min(Math.round(w * 0.88), Math.max(Math.round(w * 0.36), widestLine + padX * 2));
+          const boxW = Math.min(
+            Math.round(w * 0.94),
+            Math.max(Math.round(w * 0.36 * hookScaleMult), widestLine + padX * 2)
+          );
           const boxH = lines.length * lineHeight + padY * 2;
           const centerY = clip.hookPosition === 'bottom' ? h * 0.76 : h * 0.16;
           const boxX = (w - boxW) / 2;
@@ -202,14 +263,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           const cap = clip.captions.find((c) => tSec >= c.start && tSec <= c.end);
           if (cap && cap.text) {
             ctx.save();
-            ctx.font = `900 ${Math.round(w * 0.055)}px 'Plus Jakarta Sans', sans-serif`;
+            const subFontPx = Math.max(14, Math.round(w * 0.055 * subScaleMult));
+            ctx.font = `900 ${subFontPx}px 'Plus Jakarta Sans', sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.lineWidth = Math.max(3, Math.round(w * 0.008));
+            ctx.lineWidth = Math.max(2, Math.round(w * 0.008 * subScaleMult));
             ctx.strokeStyle = '#000000';
-            ctx.strokeText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.86);
+            ctx.strokeText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.9);
             ctx.fillStyle = '#FACC15';
-            ctx.fillText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.86);
+            ctx.fillText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.9);
             ctx.restore();
           }
         }
@@ -307,7 +369,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
               </div>
               <h3 className="text-lg font-bold text-white">Rendering Klip Selesai</h3>
               <p className="text-xs text-gray-400 max-w-sm mx-auto">
-                Video <span className="text-white font-semibold">{clip.title}</span> ({resolution} {fps}fps) siap diunduh beserta motion graphics &amp; subtitle.
+                Video <span className="text-white font-semibold">{clip.title}</span> ({resolution} {fps}fps) siap diunduh beserta motion graphics & subtitle.
               </p>
 
               <div className="flex flex-col gap-2 pt-2">
@@ -341,7 +403,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           ) : isExporting ? (
             <div className="text-center py-8 space-y-4">
               <div className="w-12 h-12 rounded-full border-4 border-emerald-400 border-t-transparent animate-spin mx-auto" />
-              <h3 className="text-base font-bold text-white">Memproses Render Video &amp; Remotion...</h3>
+              <h3 className="text-base font-bold text-white">Memproses Render Video & Remotion...</h3>
               <div className="w-full bg-gray-900 border border-gray-800 rounded-full h-2.5 overflow-hidden">
                 <div
                   className="bg-emerald-400 h-full transition-all duration-200"

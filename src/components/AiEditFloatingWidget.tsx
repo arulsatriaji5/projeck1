@@ -421,7 +421,7 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
         if (res.status === 429 || data?.code === 'QUOTA_EXCEEDED') {
           errMsg = 'Kuota Gemini API sedang penuh sementara (429). Tunggu beberapa detik lalu coba lagi.';
         } else if (data?.code === 'NO_API_KEY' || /GEMINI_API_KEY|API Key/i.test(errMsg)) {
-          errMsg = 'API Key Gemini belum diatur di Settings > Secrets server. Tambahkan GEMINI_API_KEY agar AI Edit otomatis dapat berjalan.';
+          errMsg = 'API Key Gemini belum diisi di menu Settings (atau Settings > Secrets server). Tambahkan API Key Gemini agar AI Edit otomatis dapat berjalan.';
         }
         setMessages((prev) => [
           ...prev,

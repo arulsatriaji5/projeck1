@@ -20,6 +20,76 @@ import {
   GripHorizontal,
   Sparkles,
 } from 'lucide-react';
+import { isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
+
+interface CachedThumbEntry {
+  time: number;
+  url: string;
+}
+
+const filmstripTimeCache = new Map<string, CachedThumbEntry[]>();
+
+const captureVideoFrameToThumb = (video: HTMLVideoElement): string | null => {
+  try {
+    if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 54;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, 96, 54);
+    return canvas.toDataURL('image/jpeg', 0.55);
+  } catch {
+    return null;
+  }
+};
+
+const getCachedFramesInRange = (
+  urlKey: string,
+  startSec: number,
+  endSec: number
+): string[] => {
+  const entries = filmstripTimeCache.get(urlKey);
+  if (!entries || entries.length === 0) return [];
+  const tol = 0.35;
+  return entries
+    .filter((entry) => entry.time >= startSec - tol && entry.time <= endSec + tol)
+    .sort((a, b) => a.time - b.time)
+    .map((entry) => entry.url);
+};
+
+const upsertCacheEntry = (urlKey: string, time: number, url: string) => {
+  const existing = filmstripTimeCache.get(urlKey) || [];
+  const filtered = existing.filter((e) => Math.abs(e.time - time) > 0.15);
+  filtered.push({ time, url });
+  filtered.sort((a, b) => a.time - b.time);
+  filmstripTimeCache.set(urlKey, filtered.slice(0, 48));
+};
+
+const seekVideoWithTimeout = (
+  video: HTMLVideoElement,
+  targetTime: number,
+  timeoutMs = 500
+): Promise<boolean> => {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      video.removeEventListener('seeked', onSeeked);
+      resolve(ok);
+    };
+    const onSeeked = () => finish(true);
+    const timer = window.setTimeout(() => finish(video.readyState >= 2), timeoutMs);
+    video.addEventListener('seeked', onSeeked, { once: true });
+    try {
+      video.currentTime = targetTime;
+    } catch {
+      finish(false);
+    }
+  });
+};
 
 interface TimelineEditorProps {
   clip: ClipItem;
@@ -29,6 +99,9 @@ interface TimelineEditorProps {
   setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
   onUpdateCaptions?: (updatedCaptions: CaptionItem[]) => void;
   onUpdateMotionGraphics?: (updatedMotionGraphics: MotionGraphicItem[]) => void;
+  onExplicitSeek?: (seconds: number) => void;
+  onTogglePlay?: () => void;
+  instantFrameThumb?: string | null;
 }
 
 export const TimelineEditor: React.FC<TimelineEditorProps> = ({
@@ -39,6 +112,9 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   setIsPlaying,
   onUpdateCaptions,
   onUpdateMotionGraphics,
+  onExplicitSeek,
+  onTogglePlay,
+  instantFrameThumb,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
@@ -57,7 +133,124 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     initialCurrentTime?: number;
   } | null>(null);
 
+  const [filmstripFrames, setFilmstripFrames] = useState<string[]>([]);
+
   const totalDurationSeconds = Math.max(5, clip.endTime - clip.startTime || 30);
+
+  // Instant 0ms frame fallback + cached trim reuse + background 10%–90% 6-frame extraction (max 500ms/frame)
+  useEffect(() => {
+    const directUrl = clip.mp4Url || clip.videoSrc || '';
+    if (!directUrl || !isDirectPlayableMediaUrl(directUrl)) {
+      const fallback = instantFrameThumb || clip.thumbnailUrl || '';
+      setFilmstripFrames(fallback ? [fallback] : []);
+      return;
+    }
+
+    let cancelled = false;
+    const trimStart = Math.max(0, Number(clip.startTime) || 0);
+    const trimEnd = Math.max(trimStart + 1, Number(clip.endTime) || trimStart + 30);
+    const clipDur = Math.max(1, trimEnd - trimStart);
+
+    // 1. Gunakan kembali cache thumbnail pada rentang baru terlebih dahulu (hindari kotak hitam)
+    const cachedInRange = getCachedFramesInRange(directUrl, trimStart, trimEnd);
+    if (cachedInRange.length > 0) {
+      setFilmstripFrames(cachedInRange);
+    } else if (instantFrameThumb) {
+      upsertCacheEntry(directUrl, trimStart, instantFrameThumb);
+      setFilmstripFrames([instantFrameThumb]);
+    } else if (clip.thumbnailUrl) {
+      setFilmstripFrames([clip.thumbnailUrl]);
+    }
+
+    // Jika sudah ada >= 6 frame di cache dalam rentang ini, tidak perlu ekstraksi ulang
+    if (cachedInRange.length >= 6) {
+      return;
+    }
+
+    // 2. Ekstraksi latar belakang cepat: 6 frame merata di [trimStart + 0.1*dur, trimEnd - 0.1*dur]
+    const rangeStart = trimStart + clipDur * 0.1;
+    const rangeEnd = trimEnd - clipDur * 0.1;
+    const frameCount = 6;
+    const sampleTimes = Array.from({ length: frameCount }, (_, i) => {
+      const ratio = i / Math.max(1, frameCount - 1);
+      return Math.round((rangeStart + (rangeEnd - rangeStart) * ratio) * 100) / 100;
+    });
+
+    const extractor = document.createElement('video');
+    extractor.muted = true;
+    extractor.playsInline = true;
+    extractor.preload = 'auto';
+    if (!directUrl.startsWith('blob:') && !directUrl.startsWith('data:')) {
+      extractor.crossOrigin = 'anonymous';
+    }
+    extractor.src = directUrl;
+
+    const runBackgroundExtraction = async () => {
+      await new Promise<void>((resolve) => {
+        if (extractor.readyState >= 2) {
+          resolve();
+          return;
+        }
+        const timer = window.setTimeout(resolve, 700);
+        extractor.addEventListener(
+          'loadeddata',
+          () => {
+            window.clearTimeout(timer);
+            resolve();
+          },
+          { once: true }
+        );
+        extractor.addEventListener(
+          'error',
+          () => {
+            window.clearTimeout(timer);
+            resolve();
+          },
+          { once: true }
+        );
+      });
+
+      if (cancelled || extractor.readyState < 2) return;
+
+      const progressive: string[] = [...cachedInRange];
+      for (const targetTime of sampleTimes) {
+        if (cancelled) break;
+        await seekVideoWithTimeout(extractor, targetTime, 500);
+        if (cancelled) break;
+        const thumb = captureVideoFrameToThumb(extractor);
+        if (thumb) {
+          upsertCacheEntry(directUrl, targetTime, thumb);
+          progressive.push(thumb);
+          if (!cancelled) {
+            setFilmstripFrames([...progressive]);
+          }
+        }
+      }
+    };
+
+    void runBackgroundExtraction();
+
+    return () => {
+      cancelled = true;
+      try {
+        extractor.pause();
+        extractor.removeAttribute('src');
+        extractor.load();
+      } catch {
+        // ignore cleanup error
+      }
+    };
+  }, [clip.id, clip.mp4Url, clip.videoSrc, clip.startTime, clip.endTime, clip.thumbnailUrl]);
+
+  // Saat instantFrameThumb tiba (0ms dari videoRef.current), isi segera jika barisan thumbnail masih kosong/1 placeholder
+  useEffect(() => {
+    if (!instantFrameThumb) return;
+    const directUrl = clip.mp4Url || clip.videoSrc || '';
+    if (directUrl && isDirectPlayableMediaUrl(directUrl)) {
+      upsertCacheEntry(directUrl, Math.max(0, Number(clip.startTime) || 0), instantFrameThumb);
+    }
+    setFilmstripFrames((prev) => (prev.length === 0 ? [instantFrameThumb] : prev));
+  }, [instantFrameThumb, clip.mp4Url, clip.videoSrc, clip.startTime]);
 
   const formatTime = (secs: number) => {
     const safeSecs = Math.max(0, secs);
@@ -81,7 +274,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   const handleRulerMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
     const newSeconds = getSecondsFromClientX(e.clientX);
-    setCurrentTime(newSeconds);
+    if (onExplicitSeek) onExplicitSeek(newSeconds);
+    else setCurrentTime(newSeconds);
     setDragState({
       type: 'scrub-playhead',
       startX: e.clientX,
@@ -116,7 +310,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
       if (dragState.type === 'scrub-playhead') {
         const newTime = getSecondsFromClientX(e.clientX);
-        setCurrentTime(newTime);
+        if (onExplicitSeek) onExplicitSeek(newTime);
+        else setCurrentTime(newTime);
         return;
       }
 
@@ -171,7 +366,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [dragState, clip.captions, totalDurationSeconds, getSecondsFromClientX, setCurrentTime, onUpdateCaptions]);
+  }, [dragState, clip.captions, totalDurationSeconds, getSecondsFromClientX, setCurrentTime, onExplicitSeek, onUpdateCaptions]);
 
   const handleAddSubtitleAtPlayhead = () => {
     if (!onUpdateCaptions) return;
@@ -231,7 +426,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setCurrentTime(0)}
+            onClick={() => (onExplicitSeek ? onExplicitSeek(0) : setCurrentTime(0))}
             className="p-2 rounded-lg bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-300 cursor-pointer"
             title="Reset ke awal klip"
           >
@@ -240,7 +435,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsPlaying(!isPlaying)}
+            onClick={() => (onTogglePlay ? onTogglePlay() : setIsPlaying(!isPlaying))}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-extrabold text-xs cursor-pointer whitespace-nowrap"
           >
             {isPlaying ? (
@@ -372,14 +567,25 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
           >
             <div className="relative h-full w-full bg-gray-900 rounded-md overflow-hidden border border-white/10">
               <div className="w-full h-full flex flex-nowrap">
-                {Array.from({ length: 12 }).map((_, idx) => (
-                  <img
-                    key={idx}
-                    src={clip.thumbnailUrl}
-                    alt=""
-                    className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0"
-                  />
-                ))}
+                {Array.from({ length: 12 }).map((_, idx) => {
+                  const frameSrc =
+                    filmstripFrames.length > 0
+                      ? filmstripFrames[idx % filmstripFrames.length]
+                      : instantFrameThumb || clip.thumbnailUrl || '';
+                  return frameSrc ? (
+                    <img
+                      key={idx}
+                      src={frameSrc}
+                      alt=""
+                      className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0"
+                    />
+                  ) : (
+                    <div
+                      key={idx}
+                      className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0"
+                    />
+                  );
+                })}
               </div>
               <span className="absolute top-1 left-1.5 px-1.5 py-0.5 rounded bg-[#0A192F]/80 text-white text-[10px] font-mono font-bold leading-none pointer-events-none">
                 {clip.duration}
@@ -518,7 +724,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
         <div className="flex items-center gap-2">
           <div className="w-28 sm:w-36 h-[34px] md:h-[36px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
             <span className="flex items-center gap-1.5 truncate">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" /> Overlay &amp; Efek
+              <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" /> Overlay & Efek
             </span>
           </div>
 
@@ -536,7 +742,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
                   onMouseDown={(e) => {
                     e.stopPropagation();
                     setSelectedMotionId(mg.id);
-                    setCurrentTime(mg.startTime);
+                    if (onExplicitSeek) onExplicitSeek(mg.startTime);
+                    else setCurrentTime(mg.startTime);
                   }}
                   className={`absolute h-[26px] md:h-[28px] rounded-md text-[10px] font-bold flex items-center justify-between gap-1 px-2 cursor-pointer select-none ${
                     isSelected

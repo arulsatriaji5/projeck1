@@ -1,4 +1,15 @@
-export type AspectRatioType = '9:16' | '16:9' | '1:1' | '4:5' | '3:4' | '4:3' | '5:8' | '2:1' | '2.35:1' | '1.85:1';
+export type AspectRatioType =
+  | 'original'
+  | '9:16'
+  | '16:9'
+  | '1:1'
+  | '4:5'
+  | '3:4'
+  | '4:3'
+  | '5:8'
+  | '2:1'
+  | '2.35:1'
+  | '1.85:1';
 
 export type FramingLayoutType = 'full-bleed' | 'blur-backdrop-center' | 'split-screen';
 
@@ -29,33 +40,28 @@ export interface TranscriptSegment {
 
 export interface CornerBadgeConfig {
   enabled: boolean;
-  text: string; // mis. "KODE: AJAIBKLIP"
+  text: string;
   position: 'top-left' | 'top-right';
-  accentColor: string; // mis. "#DC2626" untuk garis siku merah
+  accentColor: string;
   hasLeftBracket: boolean;
 }
 
 export interface EditorialCardConfig {
-  channelBadge: string; // mis. "@Insight_Cuan"
-  badgeBgColor: string; // mis. "#991B1B" (merah tua)
-  cardBgColor: string; // mis. "#FFFFFF"
-  textColor: string; // mis. "#0A192F" / "#111827"
-  highlightColor: string; // mis. "#DC2626"
+  channelBadge: string;
+  badgeBgColor: string;
+  cardBgColor: string;
+  textColor: string;
+  highlightColor: string;
 }
 
 export interface ReferenceStyleRecipe {
-  // Framing & Aspect Ratio terdeteksi dari video referensi
   aspectRatio?: AspectRatioType;
   framingLayout?: FramingLayoutType;
   sourceWidth?: number;
   sourceHeight?: number;
-
-  // Overlay & Lencana
   cornerBadge: CornerBadgeConfig;
   hasEditorialCard: boolean;
   editorialCard?: EditorialCardConfig;
-
-  // Anatomi Subtitle Lengkap (Preset Bawaan atau Gaya Kustom 1:1)
   matchesExistingPreset?: string | null;
   subtitleMode: 'single-word' | 'multi-word';
   wordsPerCue?: number;
@@ -73,10 +79,8 @@ export interface ReferenceStyleRecipe {
   backgroundColor?: string;
   animationStyle?: 'pop' | 'slide-up' | 'fade' | 'karaoke' | 'none';
   subtitleY?: number;
-
-  // Audio & Transisi Kondisional
-  hasSfx: boolean; // true HANYA jika audio referensi memakai whoosh/pop/riser
-  hasZoomTransitions: boolean; // true HANYA jika video referensi memakai zoom/punch-in
+  hasSfx: boolean;
+  hasZoomTransitions: boolean;
   detectedSfxNotes?: string;
 }
 
@@ -114,7 +118,6 @@ export interface ClipItem {
   thumbnailUrl?: string;
   youtubeVideoId?: string;
   sourceMode?: 'local' | 'youtube';
-  // Replikasi Gaya Referensi & Audio Kondisional
   styleRecipe?: ReferenceStyleRecipe;
   editorialHeadline?: string;
   editorialHighlightWord?: string;
@@ -125,6 +128,33 @@ export interface ClipItem {
   hookPosition?: 'top' | 'bottom';
   hookDuration?: number;
   hookTemplate?: string;
+  canvasBgMode?: 'black' | 'blur' | 'white';
+  canvasBgColor?: string;
+  clipCropZoom?: number;
+  clipCropPanX?: number;
+  clipCropPanY?: number;
+  cropRect?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  cropPreset?:
+    | 'free'
+    | 'original'
+    | '9:16'
+    | '16:9'
+    | '1:1'
+    | '4:3'
+    | '3:4'
+    | '5:8'
+    | '2:1'
+    | '2.35:1'
+    | '1.85:1';
+  subtitleScale?: number;
+  hookScale?: number;
+  autoReframeEnabled?: boolean;
+  autoReframeSpeed?: 'slow' | 'normal' | 'fast';
 }
 
 export interface VideoData {

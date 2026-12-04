@@ -161,6 +161,7 @@ async function generateContentWithRetry(
   options?: {
     maxRetries?: number;
     fallbackTextModel?: string;
+    fallbackModels?: string[];
   }
 ) {
   const maxRetries = options?.maxRetries ?? 3;
@@ -184,8 +185,9 @@ async function generateContentWithRetry(
     }
   }
 
-  // Fallback to secondary env key if primary key failed with auth error (401/403)
-  if (lastError && extractGeminiErrorMeta(lastError).isAuthError) {
+  // Fallback to secondary env key if primary key failed with auth error (401/403) or rate limit (429)
+  const lastMeta = lastError ? extractGeminiErrorMeta(lastError) : null;
+  if (lastError && lastMeta && (lastMeta.isAuthError || lastMeta.isRateLimit)) {
     const allKeys = getOrderedGeminiApiKeys();
     for (let kIdx = 1; kIdx < allKeys.length; kIdx++) {
       try {
@@ -193,36 +195,61 @@ async function generateContentWithRetry(
         return await altAi.models.generateContent(requestParams);
       } catch (altErr: any) {
         lastError = altErr;
-        if (!extractGeminiErrorMeta(altErr).isAuthError) break;
+        const altMeta = extractGeminiErrorMeta(altErr);
+        if (!altMeta.isAuthError && !altMeta.isRateLimit) break;
       }
     }
   }
 
-  // Optional separate-quota text model fallback on persistent 429 rate-limit
-  if (options?.fallbackTextModel && extractGeminiErrorMeta(lastError).isRateLimit) {
-    const cleanFallbackConfig: Record<string, any> = { ...(requestParams.config || {}) };
-    delete cleanFallbackConfig.thinkingConfig;
-    try {
-      return await ai.models.generateContent({
-        model: options.fallbackTextModel,
-        contents: requestParams.contents,
-        config: cleanFallbackConfig,
-      });
-    } catch (fbErr: any) {
-      const fbMeta = extractGeminiErrorMeta(fbErr);
-      if (fbMeta.isRateLimit) {
-        const waitMs =
-          fbMeta.retryDelayMs !== null
-            ? Math.min(15000, Math.max(1500, fbMeta.retryDelayMs + 700))
-            : 3000;
-        await sleepMs(waitMs);
+  // Separate-quota fallback models on persistent 429 rate-limit or 404
+  const candidateFallbacks = Array.from(
+    new Set([
+      ...(Array.isArray(options?.fallbackModels) ? options.fallbackModels : []),
+      ...(options?.fallbackTextModel ? [options.fallbackTextModel] : []),
+    ].filter((m) => m && m !== requestParams.model))
+  );
+
+  const postKeyMeta = lastError ? extractGeminiErrorMeta(lastError) : null;
+  if (candidateFallbacks.length > 0 && postKeyMeta && (postKeyMeta.isRateLimit || postKeyMeta.isNotFound)) {
+    for (const fbModel of candidateFallbacks) {
+      const cleanFallbackConfig: Record<string, any> = { ...(requestParams.config || {}) };
+      delete cleanFallbackConfig.thinkingConfig;
+      if (/^gemini-[34]/.test(fbModel)) {
+        delete cleanFallbackConfig.temperature;
+        delete cleanFallbackConfig.topP;
+        delete cleanFallbackConfig.topK;
+        delete cleanFallbackConfig.candidateCount;
+      }
+      try {
         return await ai.models.generateContent({
-          model: options.fallbackTextModel,
+          model: fbModel,
           contents: requestParams.contents,
           config: cleanFallbackConfig,
         });
+      } catch (fbErr: any) {
+        const fbMeta = extractGeminiErrorMeta(fbErr);
+        if (fbMeta.isRateLimit) {
+          const waitMs =
+            fbMeta.retryDelayMs !== null
+              ? Math.min(12000, Math.max(1500, fbMeta.retryDelayMs + 700))
+              : 2500;
+          await sleepMs(waitMs);
+          try {
+            return await ai.models.generateContent({
+              model: fbModel,
+              contents: requestParams.contents,
+              config: cleanFallbackConfig,
+            });
+          } catch (fbRetryErr: any) {
+            lastError = fbRetryErr;
+            continue;
+          }
+        }
+        if (fbMeta.isNotFound) {
+          continue;
+        }
+        lastError = fbErr;
       }
-      throw fbErr;
     }
   }
 
@@ -2995,7 +3022,7 @@ Tugas Anda:
           required: ["subtitles"],
         },
       },
-    }, { maxRetries: 0 });
+    }, { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] });
 
     const rawJson = (resp.text || "").trim();
     const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
@@ -3704,7 +3731,7 @@ function normalizeAiEditStructuredClipNotes(
 ) {
   const actions: Record<string, any> = { ...(rawActions || {}) };
   const parsedTitle = extractClipNoteField(cleanPrompt, "Judul\\s*Video|Judul\\s*Klip|Title");
-  const parsedHook = extractClipNoteField(cleanPrompt, "Hook\\s*Heading|Hook\\s*Pembuka|Headline\\s*Hook");
+  const parsedHook = extractClipNoteField(cleanPrompt, "Hook\\s*Heading|Hook\\s*Pembuka|Headline\\s*Hook|Hook");
   const parsedQuote = extractClipNoteField(cleanPrompt, "Kutipan\\s*Inti|Core\\s*Quote|Kutipan");
 
   if (parsedTitle && !actions.setVideoTitle) {
@@ -3834,7 +3861,7 @@ Perintah Edit Pengguna:
           responseSchema: VIDEO_AI_EDIT_SCHEMA,
         },
       },
-      { fallbackTextModel: "gemini-3.1-flash-lite" }
+      { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] }
     );
 
     const parsed = JSON.parse((resp.text || "{}").trim());
@@ -3860,7 +3887,7 @@ Perintah Edit Pengguna:
   }
 });
 
-// Endpoint Quote-to-Trim Locator (Scan 16kHz WAV audio via Gemini 2.5 Flash to locate exact spoken quote range)
+// Endpoint Quote-to-Trim Locator (Scan 16kHz WAV audio via Gemini 2.5 Flash to locate exact/semantic spoken quote range)
 app.post("/api/locate-quote-trim", async (req, res) => {
   try {
     const ai = getGenAI();
@@ -3922,19 +3949,22 @@ app.post("/api/locate-quote-trim", async (req, res) => {
       });
     }
 
+    const knownDur = Math.max(0, Number(videoDurationSeconds) || 0);
+    const durHint = knownDur > 0 ? `Durasi media saat ini: sekitar ${knownDur.toFixed(1)} detik.` : "";
+
     const prompt = `Anda adalah editor audio-video forensik di ClipA Studio.
-Dengarkan audio yang diberikan dan temukan segmen ucapan yang paling cocok dengan Kutipan Inti berikut:
+Dengarkan SELURUH audio/video yang diberikan dari awal hingga akhir, lalu temukan potongan rentang waktu paling presisi yang mengucapkan Kutipan Inti berikut:
 "${cleanQuote}"
+${durHint}
 
 Aturan ketat:
-1. Cari kata-kata atau inti kalimat tersebut di dalam audio (perhitungkan variasi ejaan/imbuhan ringan jika ucapan pembicara sedikit berbeda dari catatan).
-2. Jika ditemukan:
-   - Set "found": true.
-   - Tentukan "matchedStartSeconds" (detik awal kalimat pembuka kutipan tersebut, beri napas ~0.2s sebelum kata pertama) dan "matchedEndSeconds" (detik selesainya gagasan/kalimat kutipan tersebut secara tuntas tanpa terpotong di tengah kalimat).
-   - Semua angka detik pada "matchedStartSeconds", "matchedEndSeconds", dan "wordSegments" HARUS mengacu pada waktu di dalam audio yang dikirim ini (mulai dari 0.0).
-   - Pecah ucapan verbatim di dalam rentang [matchedStartSeconds, matchedEndSeconds] menjadi array "wordSegments" berisi blok pendek (2 hingga 5 kata utuh per blok dengan field start, end, text), berurutan, tanpa tumpang tindih.
-3. Jika benar-benar tidak terdengar kutipan tersebut di dalam potongan audio ini:
-   - Set "found": false, matchedStartSeconds: 0, matchedEndSeconds: 0, matchedTranscript: "", wordSegments: [].`;
+1. PERTAMA transkripsikan seluruh ucapan manusia di media ini dari awal sampai akhir ke dalam array "segments" berisi blok subtitle pendek berurutan (2 hingga 5 kata utuh per blok dengan field start, end, text) tanpa tumpang tindih.
+2. KEDUA cari rentang segmen paling ketat (tightest span) yang secara verbatim atau semantik paling cocok dengan Kutipan Inti di atas (toleransi perbedaan tanda baca ASR, kata sambung, atau parafrase ringan pembicara).
+3. JANGAN mengembalikan "matchedStartSeconds": 0 dan "matchedEndSeconds": ${knownDur > 1 ? knownDur.toFixed(2) : "durasi penuh"} apabila ada kalimat pengantar, jeda hening panjang, atau kalimat penutup di luar Kutipan Inti! Potong ketat HANYA bagian ucapan yang membahas Kutipan Inti: "matchedStartSeconds" = ~0.25s sebelum kata pertama kutipan dimulai, dan "matchedEndSeconds" = ~0.25s setelah kalimat penutup kutipan selesai.
+4. Kembalikan seluruh rentang media hanya jika Kutipan Inti benar-benar diucapkan sejak detik awal hingga akhir media.
+5. Semua angka detik pada "matchedStartSeconds", "matchedEndSeconds", dan "segments" HARUS mengacu pada waktu di dalam media yang dikirim ini (mulai dari 0.0).
+6. Isi "confidence" antara 0.0 hingga 1.0 sesuai tingkat kemiripan semantik (minimal 0.5 jika topik/makna sama).
+7. Jangan mengembalikan segments kosong selama ada suara ucapan manusia di media ini.`;
 
     const resp = await generateContentWithRetry(
       ai,
@@ -3947,11 +3977,10 @@ Aturan ketat:
           responseSchema: {
             type: Type.OBJECT,
             properties: {
-              found: { type: Type.BOOLEAN },
               matchedStartSeconds: { type: Type.NUMBER },
               matchedEndSeconds: { type: Type.NUMBER },
-              matchedTranscript: { type: Type.STRING },
-              wordSegments: {
+              confidence: { type: Type.NUMBER },
+              segments: {
                 type: Type.ARRAY,
                 items: {
                   type: Type.OBJECT,
@@ -3964,18 +3993,155 @@ Aturan ketat:
                 },
               },
             },
-            required: ["found", "matchedStartSeconds", "matchedEndSeconds", "matchedTranscript", "wordSegments"],
+            required: ["matchedStartSeconds", "matchedEndSeconds", "confidence", "segments"],
           },
         },
       },
-      { maxRetries: 0 }
+      { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] }
     );
 
     const rawJson = (resp.text || "{}").trim();
     const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
 
     const offset = Math.max(0, Number(audioOffsetSeconds) || 0);
-    if (!parsed?.found) {
+    const rawSegs = Array.isArray(parsed?.segments)
+      ? parsed.segments
+      : (Array.isArray(parsed?.wordSegments)
+          ? parsed.wordSegments
+          : (Array.isArray(parsed?.subtitles) ? parsed.subtitles : []));
+    const confidence = Math.max(0, Math.min(1, Number(parsed?.confidence) || (rawSegs.length > 0 ? 0.8 : 0)));
+
+    const findTightestMatchingSegmentRange = (segs: any[], quote: string, maxClipDur: number) => {
+      if (!Array.isArray(segs) || segs.length < 2) return null;
+      const STOPWORDS = new Set([
+        "yang", "dan", "di", "ke", "dari", "itu", "ini", "ada", "untuk", "dengan", "apa",
+        "kalau", "jika", "kita", "kami", "aku", "kamu", "saya", "anda", "atau", "juga",
+        "pada", "dalam", "bisa", "akan", "sudah", "belum", "tidak", "bukan", "jadi",
+        "karena", "agar", "supaya", "oleh", "saat", "ketika", "seperti", "hanya", "lagi",
+        "the", "and", "for", "that", "this", "with", "from", "you", "are", "was", "have"
+      ]);
+      const normalizeWords = (str: string) =>
+        String(str || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+      const rawQuoteTokens = normalizeWords(quote);
+      let quoteTokens = rawQuoteTokens.filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+      if (quoteTokens.length < 2) {
+        quoteTokens = rawQuoteTokens.filter((w) => w.length >= 2);
+      }
+      if (quoteTokens.length < 2) return null;
+
+      const uniqueQuoteTokens = Array.from(new Set(quoteTokens));
+      const openTokens = uniqueQuoteTokens.slice(0, Math.min(4, uniqueQuoteTokens.length));
+      const closeTokens = uniqueQuoteTokens.slice(Math.max(0, uniqueQuoteTokens.length - 4));
+
+      const tokensFuzzyMatch = (segWord: string, qWord: string) => {
+        if (segWord === qWord) return true;
+        if (segWord.length >= 4 && qWord.length >= 4) {
+          if (segWord.includes(qWord) || qWord.includes(segWord)) return true;
+          if (segWord.slice(0, 4) === qWord.slice(0, 4)) return true;
+        }
+        return false;
+      };
+
+      const normSegs = segs
+        .map((s: any) => {
+          const st = Math.max(0, Number(s?.start ?? s?.start_sec) || 0);
+          const en = Math.max(st + 0.12, Number(s?.end ?? s?.end_sec) || st + 1.0);
+          const words = normalizeWords(String(s?.text || ""));
+          const matchedSet = new Set<string>();
+          for (const qTok of uniqueQuoteTokens) {
+            if (words.some((w) => tokensFuzzyMatch(w, qTok))) {
+              matchedSet.add(qTok);
+            }
+          }
+          const hasOpenHit = openTokens.some((qTok) => words.some((w) => tokensFuzzyMatch(w, qTok)));
+          const hasCloseHit = closeTokens.some((qTok) => words.some((w) => tokensFuzzyMatch(w, qTok)));
+          return { st, en, matchedSet, hasOpenHit, hasCloseHit };
+        })
+        .filter((s) => s.en > s.st);
+
+      if (normSegs.length < 2) return null;
+
+      let bestScore = -Infinity;
+      let bestWindow: { start: number; end: number; matchCount: number; spanCount: number } | null = null;
+
+      for (let i = 0; i < normSegs.length; i++) {
+        if (normSegs[i].matchedSet.size === 0) continue;
+        const union = new Set<string>();
+        let nonMatching = 0;
+        for (let j = i; j < normSegs.length; j++) {
+          if (normSegs[j].matchedSet.size === 0) {
+            nonMatching += 1;
+          } else {
+            normSegs[j].matchedSet.forEach((tok) => union.add(tok));
+          }
+          if (normSegs[j].matchedSet.size === 0) continue;
+          const spanLen = j - i + 1;
+          const coverage = union.size / uniqueQuoteTokens.length;
+          const boundaryBonus = (normSegs[i].hasOpenHit ? 0.5 : 0) + (normSegs[j].hasCloseHit ? 0.5 : 0);
+          const score = union.size * 2.2 + boundaryBonus - nonMatching * 0.45 - spanLen * 0.08;
+          if (
+            coverage >= 0.35 &&
+            (union.size >= 2 || uniqueQuoteTokens.length <= 2) &&
+            score > bestScore
+          ) {
+            bestScore = score;
+            bestWindow = {
+              start: normSegs[i].st,
+              end: normSegs[j].en,
+              matchCount: union.size,
+              spanCount: spanLen,
+            };
+          }
+        }
+      }
+
+      if (!bestWindow) return null;
+      const paddedStart = Math.max(0, bestWindow.start - 0.3);
+      const paddedEnd = maxClipDur > 0
+        ? Math.min(maxClipDur, Math.max(paddedStart + 1.0, bestWindow.end + 0.3))
+        : Math.max(paddedStart + 1.0, bestWindow.end + 0.3);
+
+      return {
+        start: Math.round(paddedStart * 100) / 100,
+        end: Math.round(paddedEnd * 100) / 100,
+        coverage: bestWindow.matchCount / uniqueQuoteTokens.length,
+        spanCount: bestWindow.spanCount,
+      };
+    };
+
+    let parsedStart = Number(parsed?.matchedStartSeconds ?? parsed?.startSeconds);
+    let parsedEnd = Number(parsed?.matchedEndSeconds ?? parsed?.endSeconds);
+    if (!Number.isFinite(parsedStart) || parsedStart < 0) parsedStart = 0;
+    if (!Number.isFinite(parsedEnd) || parsedEnd <= parsedStart) {
+      if (rawSegs.length > 0) {
+        parsedStart = Math.max(0, Number(rawSegs[0]?.start ?? rawSegs[0]?.start_sec) || 0);
+        parsedEnd = Math.max(parsedStart + 1.0, Number(rawSegs[rawSegs.length - 1]?.end ?? rawSegs[rawSegs.length - 1]?.end_sec) || (knownDur || parsedStart + 5));
+      } else if (knownDur >= 1.0) {
+        parsedStart = 0;
+        parsedEnd = knownDur;
+      } else {
+        parsedEnd = 0;
+      }
+    }
+
+    const tightMatch = findTightestMatchingSegmentRange(rawSegs, cleanQuote, knownDur);
+    if (tightMatch) {
+      const geminiReturnedFullRange = knownDur > 4 && parsedStart <= 0.6 && parsedEnd >= knownDur - 0.8;
+      const tightSavesMeaningfulTime = tightMatch.end - tightMatch.start <= Math.max(1.2, (parsedEnd - parsedStart) - 1.5);
+      const geminiOutOfTightSpan = parsedStart < tightMatch.start - 1.2 || parsedEnd > tightMatch.end + 1.2;
+      if ((geminiReturnedFullRange && tightSavesMeaningfulTime) || (tightMatch.coverage >= 0.5 && geminiOutOfTightSpan && tightSavesMeaningfulTime)) {
+        parsedStart = tightMatch.start;
+        parsedEnd = tightMatch.end;
+      }
+    }
+
+    const hasValidRange = parsedEnd > parsedStart + 0.5 || rawSegs.length > 0;
+    const isFound = Boolean(hasValidRange && (confidence >= 0.15 || rawSegs.length > 0 || knownDur >= 1.0));
+    if (!isFound) {
       return res.json({
         success: true,
         found: false,
@@ -3983,42 +4149,45 @@ Aturan ketat:
         matchedEndSeconds: 0,
         startSeconds: 0,
         endSeconds: 0,
+        confidence: 0,
         matchedTranscript: "",
+        segments: [],
         wordSegments: [],
         subtitles: [],
       });
     }
 
-    let absStart = Math.max(0, offset + (Number(parsed.matchedStartSeconds ?? parsed.startSeconds) || 0));
-    let absEnd = Math.max(absStart + 1.5, offset + (Number(parsed.matchedEndSeconds ?? parsed.endSeconds) || (absStart + 5)));
+    let absStart = Math.max(0, offset + parsedStart);
+    let absEnd = Math.max(absStart + 1.0, offset + parsedEnd);
     const maxDur = Number(videoDurationSeconds) || 0;
-    if (maxDur > 1.5) {
+    if (maxDur >= 1.0) {
       absEnd = Math.min(maxDur, absEnd);
-      absStart = Math.min(Math.max(0, absEnd - 1.5), absStart);
+      absStart = Math.min(Math.max(0, absEnd - 1.0), absStart);
     }
 
     const roundedStart = Math.round(absStart * 100) / 100;
     const roundedEnd = Math.round(absEnd * 100) / 100;
-    const rawSegs = Array.isArray(parsed.wordSegments)
-      ? parsed.wordSegments
-      : (Array.isArray(parsed.subtitles) ? parsed.subtitles : []);
     const wordSegments = rawSegs
       .map((s: any) => {
-        const sAbs = Math.max(roundedStart, Math.min(roundedEnd, offset + (Number(s?.start ?? s?.start_sec) || 0)));
-        const eAbs = Math.max(sAbs + 0.12, Math.min(roundedEnd, offset + (Number(s?.end ?? s?.end_sec) || sAbs + 1.2)));
+        const rawS = offset + (Number(s?.start ?? s?.start_sec) || 0);
+        const rawE = offset + (Number(s?.end ?? s?.end_sec) || rawS + 1.2);
+        if (rawE <= roundedStart + 0.05 || rawS >= roundedEnd - 0.05) return null;
+        const sAbs = Math.max(roundedStart, Math.min(roundedEnd, rawS));
+        const eAbs = Math.max(sAbs + 0.12, Math.min(roundedEnd, rawE));
         return {
           start: Math.round(sAbs * 100) / 100,
           end: Math.round(eAbs * 100) / 100,
           text: String(s?.text || "").trim(),
         };
       })
-      .filter((s: any) => s.text.length > 0 && s.end > s.start);
+      .filter((s: any) => s && s.text.length > 0 && s.end > s.start);
 
     const shiftedSubtitles = wordSegments.map((w: any) => ({
       start_sec: w.start,
       end_sec: w.end,
       text: w.text,
     }));
+    const matchedTranscript = wordSegments.map((w: any) => w.text).join(" ").trim();
 
     return res.json({
       success: true,
@@ -4027,7 +4196,9 @@ Aturan ketat:
       matchedEndSeconds: roundedEnd,
       startSeconds: roundedStart,
       endSeconds: roundedEnd,
-      matchedTranscript: String(parsed.matchedTranscript || "").trim(),
+      confidence,
+      matchedTranscript,
+      segments: wordSegments,
       wordSegments,
       subtitles: shiftedSubtitles,
     });

@@ -39,6 +39,8 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isMuted, setIsMuted] = React.useState(false);
+  const [isAutoMutedByPolicy, setIsAutoMutedByPolicy] = React.useState(false);
+  const prevParentTimeRef = useRef<number>(currentTime);
 
   // Guarantee valid playable MP4 stream to avoid broken media icons
   const effectiveVideoSrc = React.useMemo(() => {
@@ -50,23 +52,65 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
     return 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   }, [videoSrc]);
 
-  // Sync video currentTime with parent state on explicit seeks
+  // Only seek <video>.currentTime on explicit manual seek (when paused or large jump > 0.6s)
   useEffect(() => {
-    if (videoRef.current) {
-      if (Math.abs(videoRef.current.currentTime - currentTime) > 0.3) {
-        videoRef.current.currentTime = currentTime;
+    const v = videoRef.current;
+    const prev = prevParentTimeRef.current;
+    prevParentTimeRef.current = currentTime;
+    if (!v) return;
+    if (v.paused || Math.abs(currentTime - prev) > 0.6) {
+      if (Math.abs(v.currentTime - currentTime) > 0.3) {
+        try {
+          v.currentTime = currentTime;
+        } catch {
+          // ignore
+        }
       }
     }
   }, [currentTime]);
 
-  // Sync play/pause with parent state
-  useEffect(() => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.play().catch(() => {});
-      } else {
-        videoRef.current.pause();
+  const handleDirectTogglePlay = async () => {
+    const v = videoRef.current;
+    if (!v) {
+      onTogglePlay();
+      return;
+    }
+    if (!v.paused && !v.ended) {
+      v.pause();
+      if (isPlaying) onTogglePlay();
+      return;
+    }
+    try {
+      v.muted = isMuted;
+      await v.play();
+      setIsAutoMutedByPolicy(false);
+      if (!isPlaying) onTogglePlay();
+    } catch {
+      try {
+        v.muted = true;
+        setIsMuted(true);
+        setIsAutoMutedByPolicy(true);
+        await v.play();
+        if (!isPlaying) onTogglePlay();
+      } catch {
+        if (isPlaying) onTogglePlay();
       }
+    }
+  };
+
+  // Sync play/pause triggered by external hotkeys (e.g. Spacebar)
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (isPlaying && v.paused) {
+      v.play().catch(() => {
+        v.muted = true;
+        setIsMuted(true);
+        setIsAutoMutedByPolicy(true);
+        v.play().catch(() => {});
+      });
+    } else if (!isPlaying && !v.paused) {
+      v.pause();
     }
   }, [isPlaying]);
 
@@ -223,8 +267,17 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
             src={effectiveVideoSrc}
             poster="/assets/thumbnails/clip_podcast_studio.jpg"
             playsInline
+            preload="auto"
             muted={isMuted}
-            loop
+            onPlay={() => {
+              if (!isPlaying) onTogglePlay();
+            }}
+            onPause={() => {
+              if (isPlaying) onTogglePlay();
+            }}
+            onEnded={() => {
+              if (isPlaying) onTogglePlay();
+            }}
             onError={(e) => {
               if (e.currentTarget.src !== 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4') {
                 e.currentTarget.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
@@ -233,6 +286,21 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
             }}
             className="w-full h-full object-contain pointer-events-none bg-[#071324]"
           />
+
+          {isAutoMutedByPolicy && isMuted && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsMuted(false);
+                setIsAutoMutedByPolicy(false);
+                if (videoRef.current) videoRef.current.muted = false;
+              }}
+              className="absolute top-2.5 right-2.5 z-30 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-400 text-[#0B1F3A] text-[10px] font-extrabold shadow cursor-pointer"
+            >
+              <VolumeX className="w-3 h-3" />
+              <span>Aktifkan Suara</span>
+            </button>
+          )}
 
           {/* Subtitle Overlay Layer */}
           {activeSubtitle && (
@@ -250,7 +318,7 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
           {/* Play/Pause Hover Overlay */}
           <button
             type="button"
-            onClick={onTogglePlay}
+            onClick={handleDirectTogglePlay}
             className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer"
           >
             <div className="w-14 h-14 rounded-full bg-[#0B1F3A]/95 text-white flex items-center justify-center shadow-xl transform group-hover:scale-105 transition-transform">
@@ -284,7 +352,7 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
 
           <button
             type="button"
-            onClick={onTogglePlay}
+            onClick={handleDirectTogglePlay}
             className="px-4 py-2 rounded-xl bg-[#0B1F3A] hover:bg-[#122E56] text-white font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm whitespace-nowrap"
           >
             {isPlaying ? (

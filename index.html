@@ -3060,40 +3060,127 @@
       box-shadow: var(--neu-shadow-raised);
     }
 
-    /* Subtle 3x3 Rule-of-Thirds Crop Grid Overlay (Only visible in Pangkas mode) */
+    /* Interactive 3x3 Rule-of-Thirds Crop Frame Overlay (Snapped Strictly to Source Video Rect) */
+    .editor-video-crop-frame {
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .editor-crop-grid-overlay {
       position: absolute;
       inset: 0;
-      z-index: 7;
+      z-index: 12;
       pointer-events: none;
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      box-shadow: inset 0 0 0 1px rgba(10, 25, 47, 0.35);
-      transition: all 0.15s ease;
     }
 
-    .editor-crop-grid-overlay::before,
-    .editor-crop-grid-overlay::after {
-      content: "";
+    .editor-crop-edit-surface {
       position: absolute;
       pointer-events: none;
+      overflow: hidden;
     }
 
-    .editor-crop-grid-overlay::before {
-      top: 0;
-      bottom: 0;
+    .editor-crop-dim-mask {
+      position: absolute;
+      background: rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .editor-crop-box {
+      position: absolute;
+      z-index: 2;
+      border: 2px dashed #ffffff;
+      box-shadow: 0 0 0 1px rgba(10, 25, 47, 0.45);
+      cursor: move;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .editor-crop-thirds-v,
+    .editor-crop-thirds-h {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .editor-crop-grid-overlay.hide-thirds .editor-crop-thirds-v,
+    .editor-crop-grid-overlay.hide-thirds .editor-crop-thirds-h {
+      display: none;
+    }
+
+    .editor-crop-thirds-v {
       left: 33.333%;
       width: 33.334%;
-      border-left: 1px dashed rgba(255, 255, 255, 0.58);
-      border-right: 1px dashed rgba(255, 255, 255, 0.58);
+      border-left: 1px dashed rgba(255, 255, 255, 0.62);
+      border-right: 1px dashed rgba(255, 255, 255, 0.62);
     }
 
-    .editor-crop-grid-overlay::after {
-      left: 0;
-      right: 0;
+    .editor-crop-thirds-h {
       top: 33.333%;
       height: 33.334%;
-      border-top: 1px dashed rgba(255, 255, 255, 0.58);
-      border-bottom: 1px dashed rgba(255, 255, 255, 0.58);
+      border-top: 1px dashed rgba(255, 255, 255, 0.62);
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.62);
+    }
+
+    .editor-crop-handle {
+      position: absolute;
+      z-index: 3;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .editor-crop-handle.corner {
+      width: 26px;
+      height: 26px;
+    }
+
+    .editor-crop-handle.corner::after {
+      content: "";
+      width: 12px;
+      height: 12px;
+      display: block;
+    }
+
+    .editor-crop-handle.corner.nw { top: -11px; left: -11px; cursor: nwse-resize; }
+    .editor-crop-handle.corner.nw::after { border-top: 3px solid #34d399; border-left: 3px solid #34d399; border-top-left-radius: 3px; }
+    .editor-crop-handle.corner.ne { top: -11px; right: -11px; cursor: nesw-resize; }
+    .editor-crop-handle.corner.ne::after { border-top: 3px solid #34d399; border-right: 3px solid #34d399; border-top-right-radius: 3px; }
+    .editor-crop-handle.corner.sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
+    .editor-crop-handle.corner.sw::after { border-bottom: 3px solid #34d399; border-left: 3px solid #34d399; border-bottom-left-radius: 3px; }
+    .editor-crop-handle.corner.se { bottom: -11px; right: -11px; cursor: nwse-resize; }
+    .editor-crop-handle.corner.se::after { border-bottom: 3px solid #34d399; border-right: 3px solid #34d399; border-bottom-right-radius: 3px; }
+
+    .editor-crop-handle.edge.n { top: -11px; left: 50%; transform: translateX(-50%); width: 38px; height: 22px; cursor: ns-resize; }
+    .editor-crop-handle.edge.s { bottom: -11px; left: 50%; transform: translateX(-50%); width: 38px; height: 22px; cursor: ns-resize; }
+    .editor-crop-handle.edge.w { left: -11px; top: 50%; transform: translateY(-50%); width: 22px; height: 38px; cursor: ew-resize; }
+    .editor-crop-handle.edge.e { right: -11px; top: 50%; transform: translateY(-50%); width: 22px; height: 38px; cursor: ew-resize; }
+
+    .editor-crop-handle.edge::after {
+      content: "";
+      background: #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    }
+
+    .editor-crop-handle.edge.n::after,
+    .editor-crop-handle.edge.s::after {
+      width: 24px;
+      height: 4px;
+    }
+
+    .editor-crop-handle.edge.w::after,
+    .editor-crop-handle.edge.e::after {
+      width: 4px;
+      height: 24px;
     }
 
     /* Interactive Edit Sub-Tabs, Speed Curves, Rotation Tick Ruler & Aspect Cards */
@@ -3537,6 +3624,27 @@
       max-width: 90%;
       user-select: none;
       touch-action: none;
+    }
+
+    .editor-pinch-scale-badge {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      pointer-events: none;
+      background-color: rgba(10, 25, 47, 0.92);
+      color: #FFFFFF;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 18px rgba(10, 25, 47, 0.35);
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .editor-text-resize-handle {
@@ -8309,14 +8417,18 @@
                         class="editor-blur-bg-video d-none"
                         muted
                         playsinline
+                        preload="auto"
                       ></video>
                       <div id="editorVideoAspectViewport" class="position-relative w-100 h-100 overflow-hidden" style="z-index: 2; background: transparent;">
-                        <div id="editorVideoPanStage" class="editor-video-pan-stage" title="Seret untuk menggeser atau scroll untuk zoom video">
-                          <video
-                            id="editorVideoPlayer"
-                            class="video-contain editor-fg-video d-none"
-                            playsinline
-                          ></video>
+                        <div id="editorVideoPanStage" class="editor-video-pan-stage d-flex align-items-center justify-content-center" title="Seret untuk menggeser atau scroll untuk zoom video">
+                          <div id="editorVideoCropFrame" class="editor-video-crop-frame">
+                            <video
+                              id="editorVideoPlayer"
+                              class="video-contain editor-fg-video d-none"
+                              playsinline
+                              preload="auto"
+                            ></video>
+                          </div>
                           <div id="editorYoutubeWrap" class="w-100 h-100 position-relative d-none" style="z-index: 2;"></div>
                           <div id="editorVideoBBox" class="editor-video-bbox" aria-hidden="true">
                             <button type="button" class="editor-video-resize-handle nw" data-resize-corner="nw" title="Tarik sudut untuk ubah ukuran video"></button>
@@ -8336,8 +8448,27 @@
                       <div id="editorCenterGuideH" class="editor-center-guide-h"><span class="editor-snap-badge">Tengah Vertikal</span></div>
                     </div>
 
-                    <!-- 3x3 Rule-of-Thirds Crop Frame Overlay (Only active when Pangkas is open) -->
-                    <div id="editorCropGridOverlay" class="editor-crop-grid-overlay d-none"></div>
+                    <!-- Interactive 3x3 Rule-of-Thirds Crop Frame Overlay (Snapped strictly to Source Video Rect) -->
+                    <div id="editorCropGridOverlay" class="editor-crop-grid-overlay d-none">
+                      <div id="editorCropEditSurface" class="editor-crop-edit-surface">
+                        <div id="editorCropDimTop" class="editor-crop-dim-mask"></div>
+                        <div id="editorCropDimBottom" class="editor-crop-dim-mask"></div>
+                        <div id="editorCropDimLeft" class="editor-crop-dim-mask"></div>
+                        <div id="editorCropDimRight" class="editor-crop-dim-mask"></div>
+                        <div id="editorCropBox" class="editor-crop-box" data-crop-handle="move">
+                          <div class="editor-crop-thirds-v"></div>
+                          <div class="editor-crop-thirds-h"></div>
+                          <div class="editor-crop-handle corner nw" data-crop-handle="nw"></div>
+                          <div class="editor-crop-handle corner ne" data-crop-handle="ne"></div>
+                          <div class="editor-crop-handle corner sw" data-crop-handle="sw"></div>
+                          <div class="editor-crop-handle corner se" data-crop-handle="se"></div>
+                          <div class="editor-crop-handle edge n" data-crop-handle="n"></div>
+                          <div class="editor-crop-handle edge s" data-crop-handle="s"></div>
+                          <div class="editor-crop-handle edge w" data-crop-handle="w"></div>
+                          <div class="editor-crop-handle edge e" data-crop-handle="e"></div>
+                        </div>
+                      </div>
+                    </div>
 
                     <!-- Multi-Layer Teks Overlays (Freely Draggable 0-100% X/Y + Corner Resize) -->
                     <div id="editorTextLayersContainer" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; z-index: 9;"></div>
@@ -8353,15 +8484,18 @@
                       <span id="editorCornerBadgeText" class="clipa-corner-bracket-badge" style="font-size: 0.62rem;"></span>
                     </div>
 
-                    <!-- Dynamic Real-Time Subtitle Overlay (Freely Draggable 5-95% X/Y) -->
+                    <!-- Dynamic Real-Time Subtitle Overlay (Freely Draggable 5-95% X/Y + 2-Finger Pinch Zoom) -->
                     <div
                       id="editorSubtitleOverlay"
                       class="sub-safe-zone editor-sub-free editor-overlay-draggable"
-                      style="left: 50%; top: 56%; bottom: auto; transform: translate(-50%, -50%); z-index: 10;"
+                      style="left: 50%; top: 56%; bottom: auto; transform: translate(-50%, -50%); z-index: 10; touch-action: none;"
                     >
                       <span id="editorSubtitleDragReadout" class="editor-sub-coord-readout d-none">X: 50% · Y: 56%</span>
                       <span id="editorSubtitleText" class="d-inline-block px-2 py-1 fw-bold" style="display: none;"></span>
                     </div>
+
+                    <!-- Floating Two-Finger Pinch Zoom Indicator Badge -->
+                    <div id="editorPinchScaleBadge" class="editor-pinch-scale-badge d-none">100%</div>
                   </div>
                 </div>
               </div>
@@ -8374,6 +8508,9 @@
                 <div class="d-flex align-items-center gap-1 flex-nowrap">
                   <button type="button" class="btn btn-sm btn-capcut-cyan rounded-pill px-2 py-0 d-flex align-items-center gap-1 text-nowrap" style="height: 24px; font-size: 0.7rem;" id="btnTogglePlay" onclick="toggleEditorPlay()">
                     <i class="bi bi-play-fill"></i><span>Putar</span>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-warning rounded-pill px-2 py-0 d-none align-items-center gap-1 text-nowrap fw-bold" style="height: 24px; font-size: 0.66rem;" id="btnEditorAutoMutedUnmute" onclick="unmuteEditorAfterAutoPolicy()" title="Suara dibisukan otomatis oleh browser, ketuk untuk aktifkan">
+                    <i class="bi bi-volume-mute-fill"></i><span>Suara</span>
                   </button>
                   <span class="badge neu-badge font-mono-tabular py-1 px-2 text-nowrap" style="font-size: 0.66rem;" id="editorTimeDisplay">00:00 / 00:30</span>
                 </div>
@@ -8460,6 +8597,9 @@
                   <button type="button" class="capcut-dock-btn" data-dock-tab="edit" onclick="openEditorDockTab('edit', false, true)">
                     <i class="bi bi-scissors"></i><span>Edit</span>
                   </button>
+                  <button type="button" class="capcut-dock-btn" data-dock-tab="aspect" onclick="openEditorDockTab('aspect', false, true)">
+                    <i class="bi bi-aspect-ratio"></i><span>Rasio Aspek</span>
+                  </button>
                   <button type="button" class="capcut-dock-btn" data-dock-tab="background" onclick="openEditorDockTab('background', false, true)">
                     <i class="bi bi-card-image"></i><span>Latar</span>
                   </button>
@@ -8483,10 +8623,13 @@
                   </button>
                 </div>
 
-                <!-- Mobile Level 1: Root Categories (Dedicated Subtitle next to Teks) -->
+                <!-- Mobile Level 1: Root Categories (Separate Rasio Aspek + Edit + Audio + Teks + Subtitle + Latar) -->
                 <div id="editorMobileLevel1Dock" class="capcut-mobile-dock-level1">
                   <button type="button" class="capcut-dock-btn" data-mobile-root="edit" onclick="handleMobileDockRootTap('edit')">
                     <i class="bi bi-scissors"></i><span>Edit</span>
+                  </button>
+                  <button type="button" class="capcut-dock-btn" data-mobile-root="rasio" onclick="handleMobileDockRootTap('rasio')">
+                    <i class="bi bi-aspect-ratio"></i><span>Rasio Aspek</span>
                   </button>
                   <button type="button" class="capcut-dock-btn" data-mobile-root="audio" onclick="handleMobileDockRootTap('audio')">
                     <i class="bi bi-music-note-beamed"></i><span>Audio</span>
@@ -8541,12 +8684,12 @@
                 </div>
 
                 <div class="mobile-sheet-scroll-body">
-                <!-- Pane 1: Edit (Kanvas & Pangkas -> Ubah Bingkai Otomatis -> Kecepatan & Durasi) -->
+                <!-- Pane 1: Edit (Pangkas (Crop) -> Ubah Bingkai Otomatis -> Kecepatan & Durasi) -->
                 <div id="editorDrawer-edit" class="editor-drawer-pane d-none">
                   <div id="editorEditTopToolbar" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <div class="edit-subtab-bar flex-wrap" role="tablist" aria-label="Submenu Edit">
                       <button type="button" id="btnEditSubCrop" class="edit-subtab-btn active" onclick="switchEditSubTab('crop')">
-                        <i class="bi bi-aspect-ratio me-1"></i>Kanvas &amp; Pangkas
+                        <i class="bi bi-crop me-1"></i>Pangkas (Crop)
                       </button>
                       <button type="button" id="btnEditSubReframe" class="edit-subtab-btn" onclick="switchEditSubTab('reframe')">
                         <i class="bi bi-person-bounding-box me-1"></i>Ubah Bingkai Otomatis
@@ -8658,124 +8801,145 @@
                     </div>
                   </div>
 
-                  <!-- Sub-Pane A: Rasio Lembar Kerja, Skala/Zoom & Pangkas -->
+                  <!-- Sub-Pane A: Pangkas (Crop) Klip Video Secara Spesifik (CropRect Ratio Grid + Zoom/Geser/Rotasi/Flip) -->
                   <div id="editorEditSubCrop" class="row g-2">
-                    <div class="col-12 col-xl-6">
-                      <div class="capcut-drawer-surface h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <span class="small fw-bold text-navy"><i class="bi bi-aspect-ratio text-primary me-1"></i>Rasio Lembar Kerja</span>
-                          <span class="small text-secondary font-mono-tabular" id="propCanvasAspectLabel" style="font-size: 0.64rem;">Asli</span>
-                        </div>
-                        <div class="row row-cols-5 g-1 mb-2" id="editorAspectRatioGrid">
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100 active" data-aspect="asli" onclick="setEditorCropAspectRatio('asli')" title="Ukuran & Rasio Asli Video">
-                              <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
-                              <span>Asli</span>
-                            </button>
+                    <div class="col-12 col-xl-7">
+                      <div class="capcut-drawer-surface h-100 d-flex flex-column justify-content-between">
+                        <div>
+                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                            <span class="small fw-bold text-navy">
+                              <i class="bi bi-crop text-primary me-1"></i>Rasio Potong Video
+                              <span id="propCropRectReadout" class="badge bg-primary bg-opacity-10 text-primary font-mono-tabular ms-1" style="font-size: 0.64rem;">100% × 100%</span>
+                            </span>
+                            <div class="d-flex align-items-center gap-1">
+                              <button type="button" class="btn btn-sm btn-capcut-ghost text-danger fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="resetClipCropOnly()" title="Reset area pangkas video">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pangkas
+                              </button>
+                              <button type="button" class="btn btn-sm btn-capcut-cyan fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="confirmEditorPangkasCrop()" title="Terapkan &amp; Tutup Pangkas">
+                                <i class="bi bi-check-lg me-1"></i>Selesai
+                              </button>
+                            </div>
                           </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="9:16" onclick="setEditorCropAspectRatio('9:16')" title="TikTok / Reels / Shorts (1080x1920)">
-                              <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
-                              <span>9:16</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="16:9" onclick="setEditorCropAspectRatio('16:9')" title="YouTube Landscape (1920x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
-                              <span>16:9</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1:1" onclick="setEditorCropAspectRatio('1:1')" title="Square Feed (1080x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
-                              <span>1:1</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="4:3" onclick="setEditorCropAspectRatio('4:3')" title="Classic TV / Presentation (1440x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
-                              <span>4:3</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="3:4" onclick="setEditorCropAspectRatio('3:4')" title="Portrait Classic (1080x1440)">
-                              <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
-                              <span>3:4</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="5:8" onclick="setEditorCropAspectRatio('5:8')" title="Tall Portrait / Editorial (1080x1728)">
-                              <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
-                              <span>5:8</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2:1" onclick="setEditorCropAspectRatio('2:1')" title="Univisium / Wide Social (2160x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
-                              <span>2:1</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2.35:1" onclick="setEditorCropAspectRatio('2.35:1')" title="Cinemascope Anamorphic (2538x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
-                              <span>2.35:1</span>
-                            </button>
-                          </div>
-                          <div class="col">
-                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1.85:1" onclick="setEditorCropAspectRatio('1.85:1')" title="Theatrical Widescreen (1998x1080)">
-                              <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
-                              <span>1.85:1</span>
-                            </button>
-                          </div>
-                        </div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <span class="small fw-bold text-navy">Rotasi Kanvas</span>
-                          <span id="propVideoRotationVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.68rem;">0°</span>
-                        </div>
-                        <div class="rotation-ruler-ticks" aria-hidden="true">
-                          <span>-45°</span><span>-20°</span><span>-10°</span><span class="tick-zero">0°</span><span>+10°</span><span>+20°</span><span>+45°</span>
-                        </div>
-                        <input type="range" id="propVideoRotation" class="form-range mb-2" min="-45" max="45" step="1" value="0" oninput="updateEditorRotation(this.value)" onchange="pushEditorHistorySnapshot()" aria-label="Rotasi Video" />
+                          <div class="row row-cols-4 row-cols-sm-6 g-1 mb-2" id="editorCropPresetGrid">
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100 active" data-crop-preset="free" onclick="selectEditorCropBoxPreset('free')" title="Pangkas Bebas">
+                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
+                                <span>Bebas</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="asli" onclick="selectEditorCropBoxPreset('asli')" title="Ukuran Video Asli (100%)">
+                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
+                                <span>Asli</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="9:16" onclick="selectEditorCropBoxPreset('9:16')" title="Potong Klip 9:16">
+                                <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
+                                <span>9:16</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="16:9" onclick="selectEditorCropBoxPreset('16:9')" title="Potong Klip 16:9">
+                                <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
+                                <span>16:9</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="1:1" onclick="selectEditorCropBoxPreset('1:1')" title="Potong Klip 1:1">
+                                <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
+                                <span>1:1</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="4:3" onclick="selectEditorCropBoxPreset('4:3')" title="Potong Klip 4:3">
+                                <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
+                                <span>4:3</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="3:4" onclick="selectEditorCropBoxPreset('3:4')" title="Potong Klip 3:4">
+                                <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
+                                <span>3:4</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="5:8" onclick="selectEditorCropBoxPreset('5:8')" title="Potong Klip 5:8">
+                                <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
+                                <span>5:8</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="2:1" onclick="selectEditorCropBoxPreset('2:1')" title="Potong Klip 2:1">
+                                <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
+                                <span>2:1</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="2.35:1" onclick="selectEditorCropBoxPreset('2.35:1')" title="Potong Klip 2.35:1">
+                                <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
+                                <span>2.35:1</span>
+                              </button>
+                            </div>
+                            <div class="col">
+                              <button type="button" class="aspect-ratio-card w-100 h-100" data-crop-preset="1.85:1" onclick="selectEditorCropBoxPreset('1.85:1')" title="Potong Klip 1.85:1">
+                                <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
+                                <span>1.85:1</span>
+                              </button>
+                            </div>
+                          </div>
 
-                        <div class="d-flex gap-1">
-                          <button type="button" id="btnBgCrop" class="btn btn-sm btn-capcut-ghost flex-grow-1" style="font-size: 0.7rem;" onclick="setEditorBgMode('crop')">Isi Layar (Crop)</button>
-                          <button type="button" id="btnBgBlur" class="btn btn-sm btn-capcut-ghost flex-grow-1" style="font-size: 0.7rem;" onclick="setEditorBgMode('blur')">Sesuaikan (Blur Fill)</button>
+                          <div class="d-flex gap-1 mb-1">
+                            <button type="button" id="btnBgFit" class="btn btn-sm btn-capcut-cyan flex-grow-1 fw-bold" style="font-size: 0.68rem;" onclick="setEditorBgMode('normal')">Sesuaikan Utuh</button>
+                            <button type="button" id="btnBgCrop" class="btn btn-sm btn-capcut-ghost flex-grow-1 fw-bold" style="font-size: 0.68rem;" onclick="setEditorBgMode('crop')">Isi Bingkai (Crop)</button>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    <div class="col-12 col-xl-6">
+                    <div class="col-12 col-xl-5">
                       <div class="capcut-drawer-surface h-100 d-flex flex-column justify-content-between">
                         <div>
                           <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label for="propVideoZoom" class="form-label mb-0 text-navy">Skala / Zoom Video</label>
-                            <span id="propVideoZoomVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.68rem;">100%</span>
+                            <label for="propVideoZoom" class="form-label mb-0 text-navy" style="font-size: 0.72rem;">Skala / Zoom: <span id="propVideoZoomVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.64rem;">100%</span></label>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-primary fw-bold text-decoration-none" style="font-size: 0.66rem;" onclick="autoZoomFillFrame()">
+                              <i class="bi bi-arrows-fullscreen me-1"></i>Isi Penuh
+                            </button>
                           </div>
-                          <input type="range" id="propVideoZoom" class="form-range mb-2" min="20" max="300" step="1" value="100" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Skala Video 20 hingga 300 persen" />
+                          <input type="range" id="propVideoZoom" class="form-range mb-1" min="20" max="300" step="1" value="100" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Skala Video 20 hingga 300 persen" />
 
-                          <div class="d-flex gap-1 mb-2">
-                            <button type="button" class="btn btn-sm btn-capcut-cyan flex-grow-1 fw-bold py-1" style="font-size: 0.7rem;" onclick="autoZoomFillFrame()">
-                              <i class="bi bi-arrows-fullscreen me-1"></i>Zoom Otomatis (Isi Bingkai)
-                            </button>
-                            <button type="button" class="btn btn-sm btn-capcut-ghost fw-bold py-1 px-2" style="font-size: 0.7rem;" onclick="resetVideoScaleAndPos()">
-                              Reset Ukuran
-                            </button>
+                          <div class="row g-2 mb-1">
+                            <div class="col-6">
+                              <div class="d-flex justify-content-between align-items-center">
+                                <label for="propVideoPanX" class="form-label mb-0 text-navy" style="font-size: 0.66rem;">Geser X</label>
+                                <span id="propVideoPanXVal" class="font-mono-tabular text-primary fw-bold" style="font-size: 0.64rem;">0%</span>
+                              </div>
+                              <input type="range" id="propVideoPanX" class="form-range mb-0" min="-65" max="65" step="1" value="0" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Geser Posisi Horizontal Klip" />
+                            </div>
+                            <div class="col-6">
+                              <div class="d-flex justify-content-between align-items-center">
+                                <label for="propVideoPanY" class="form-label mb-0 text-navy" style="font-size: 0.66rem;">Geser Y</label>
+                                <span id="propVideoPanYVal" class="font-mono-tabular text-primary fw-bold" style="font-size: 0.64rem;">0%</span>
+                              </div>
+                              <input type="range" id="propVideoPanY" class="form-range mb-0" min="-65" max="65" step="1" value="0" oninput="updateEditorFramingFromProps()" onchange="pushEditorHistorySnapshot()" aria-label="Geser Posisi Vertikal Klip" />
+                            </div>
                           </div>
+
+                          <div class="d-flex justify-content-between align-items-center mb-0">
+                            <span class="small fw-bold text-navy" style="font-size: 0.68rem;">Rotasi</span>
+                            <span id="propVideoRotationVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.64rem;">0°</span>
+                          </div>
+                          <input type="range" id="propVideoRotation" class="form-range mb-1" min="-45" max="45" step="1" value="0" oninput="updateEditorRotation(this.value)" onchange="pushEditorHistorySnapshot()" aria-label="Rotasi Video" />
                         </div>
 
-                        <div class="d-flex flex-column gap-1">
-                          <div class="d-flex gap-1">
-                            <button type="button" id="btnVideoFlipX" class="btn btn-sm btn-capcut-ghost flex-grow-1 fw-bold py-1" style="font-size: 0.72rem;" onclick="toggleEditorVideoFlipX()">
-                              <i class="bi bi-symmetry-vertical me-1"></i>Flip Horizontal
-                            </button>
-                            <button type="button" class="btn btn-sm btn-capcut-ghost text-danger fw-bold py-1 px-2" style="font-size: 0.7rem;" onclick="resetEditorVideoFraming()" title="Reset seluruh framing, rasio, rotasi & flip">
-                              <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Semua
-                            </button>
-                          </div>
-                          <div class="d-flex align-items-center justify-content-between px-2 py-1 rounded-2 neu-well">
-                            <span class="small fw-semibold text-navy" style="font-size: 0.72rem;">
-                              <i class="bi bi-grid-3x3 text-primary me-1"></i>Grid 3×3
+                        <div class="d-flex align-items-center gap-2">
+                          <button type="button" id="btnVideoFlipX" class="btn btn-sm btn-capcut-ghost flex-grow-1 fw-bold py-1" style="font-size: 0.68rem;" onclick="toggleEditorVideoFlipX()">
+                            <i class="bi bi-symmetry-vertical me-1"></i>Flip H
+                          </button>
+                          <div class="d-flex align-items-center gap-1 px-2 py-1 rounded-2 neu-well">
+                            <span class="small fw-semibold text-navy" style="font-size: 0.68rem;">
+                              <i class="bi bi-grid-3x3 text-primary me-1"></i>Grid
                             </span>
                             <label class="form-check form-switch m-0" style="cursor: pointer;">
                               <input class="form-check-input m-0" type="checkbox" id="propCropGridToggle" checked onchange="toggleEditorCropGrid(this.checked)" aria-label="Grid 3x3" />
@@ -8899,6 +9063,114 @@
                         <button type="button" id="btnApplyAutoReframe" class="btn btn-sm btn-capcut-cyan w-100 fw-bold py-2" style="font-size: 0.74rem;" onclick="applyAutoReframeToActiveClip()">
                           <i class="bi bi-person-bounding-box me-1"></i>Aktifkan Fokus Pembicara
                         </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pane 1B: Rasio Aspek (Dedicated Outer Project Canvas Size & Backdrop Fill) -->
+                <div id="editorDrawer-aspect" class="editor-drawer-pane d-none">
+                  <div class="row g-2">
+                    <div class="col-12 col-xl-7">
+                      <div class="capcut-drawer-surface h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <span class="small fw-bold text-navy">
+                            <i class="bi bi-aspect-ratio text-primary me-1"></i>Ukuran Lembar Kerja (Rasio Aspek)
+                          </span>
+                          <span class="small text-secondary font-mono-tabular" id="propCanvasAspectLabel" style="font-size: 0.66rem;">Asli</span>
+                        </div>
+                        <div class="row row-cols-5 g-1" id="editorAspectRatioGrid">
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100 active" data-aspect="asli" onclick="setEditorCropAspectRatio('asli')" title="Ukuran & Rasio Asli Video">
+                              <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span>
+                              <span>Asli</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="9:16" onclick="setEditorCropAspectRatio('9:16')" title="TikTok / Reels / Shorts (1080x1920)">
+                              <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span>
+                              <span>9:16</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="16:9" onclick="setEditorCropAspectRatio('16:9')" title="YouTube Landscape (1920x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span>
+                              <span>16:9</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1:1" onclick="setEditorCropAspectRatio('1:1')" title="Square Feed (1080x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span>
+                              <span>1:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="4:3" onclick="setEditorCropAspectRatio('4:3')" title="Classic TV / Presentation (1440x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span>
+                              <span>4:3</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="3:4" onclick="setEditorCropAspectRatio('3:4')" title="Portrait Classic (1080x1440)">
+                              <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span>
+                              <span>3:4</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="5:8" onclick="setEditorCropAspectRatio('5:8')" title="Tall Portrait / Editorial (1080x1728)">
+                              <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span>
+                              <span>5:8</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2:1" onclick="setEditorCropAspectRatio('2:1')" title="Univisium / Wide Social (2160x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span>
+                              <span>2:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="2.35:1" onclick="setEditorCropAspectRatio('2.35:1')" title="Cinemascope Anamorphic (2538x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span>
+                              <span>2.35:1</span>
+                            </button>
+                          </div>
+                          <div class="col">
+                            <button type="button" class="aspect-ratio-card w-100 h-100" data-aspect="1.85:1" onclick="setEditorCropAspectRatio('1.85:1')" title="Theatrical Widescreen (1998x1080)">
+                              <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span>
+                              <span>1.85:1</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-12 col-xl-5">
+                      <div class="capcut-drawer-surface h-100 d-flex flex-column justify-content-between">
+                        <div>
+                          <div class="small fw-bold text-navy mb-2">
+                            <i class="bi bi-layers-half text-primary me-1"></i>Pengisi Bingkai Kanvas
+                          </div>
+                          <div class="d-grid gap-1" style="grid-template-columns: repeat(2, minmax(0, 1fr)); display: grid;">
+                            <button type="button" id="btnAspectFillBlack" class="btn btn-sm btn-capcut-ghost fw-semibold" style="font-size: 0.7rem;" onclick="setEditorAspectCanvasFill('black')">
+                              Latar Hitam
+                            </button>
+                            <button type="button" id="btnAspectFillBlur" class="btn btn-sm btn-capcut-ghost fw-semibold" style="font-size: 0.7rem;" onclick="setEditorAspectCanvasFill('blur')">
+                              Blur Latar
+                            </button>
+                            <button type="button" id="btnAspectFillWhite" class="btn btn-sm btn-capcut-ghost fw-semibold" style="font-size: 0.7rem;" onclick="setEditorAspectCanvasFill('white')">
+                              Latar Putih
+                            </button>
+                            <button type="button" id="btnAspectFillCrop" class="btn btn-sm btn-capcut-ghost fw-semibold" style="font-size: 0.7rem;" onclick="setEditorAspectCanvasFill('crop')">
+                              Isi Penuh (Crop)
+                            </button>
+                          </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2 mt-2 border-top" style="border-color: rgba(148,163,184,0.25) !important;">
+                          <span class="small text-secondary" style="font-size: 0.67rem;">Mengubah bingkai luar tanpa memangkas klip.</span>
+                          <button type="button" class="btn btn-sm btn-capcut-ghost fw-bold py-0 px-2 text-nowrap" style="height: 26px; font-size: 0.68rem;" onclick="openEditorDockTab('background', false, true)">
+                            Opsi Latar →
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -9112,7 +9384,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                               <label for="propHookScale" class="form-label mb-0">Skala Teks: <strong id="propHookScaleVal" class="text-primary font-mono-tabular">100%</strong></label>
                             </div>
-                            <input type="range" id="propHookScale" class="form-range mb-0" min="50" max="180" step="2" value="100" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" />
+                            <input type="range" id="propHookScale" class="form-range mb-0" min="40" max="250" step="2" value="100" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" />
                           </div>
                         </div>
                       </div>
@@ -9203,7 +9475,7 @@
                             </div>
                             <div class="col-6 mt-1">
                               <label for="propSubScale" class="form-label mb-0">Skala: <strong id="propSubScaleVal" class="text-primary font-mono-tabular">100%</strong></label>
-                              <input type="range" id="propSubScale" class="form-range mb-0" min="50" max="180" step="2" value="100" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
+                              <input type="range" id="propSubScale" class="form-range mb-0" min="40" max="250" step="2" value="100" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
                             </div>
                             <div class="col-6 mt-1 d-flex align-items-center justify-content-end">
                               <label class="form-check form-switch m-0 small" style="cursor: pointer; font-size: 0.63rem;" title="Samakan koordinat X/Y saat subtitle digeser">
@@ -14530,77 +14802,113 @@
       const file = inputEl.files[0];
       const blobUrl = URL.createObjectURL(file);
       const cleanTitle = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim().slice(0, 48) || "Klip Manual";
+      const initDur = 30;
 
-      const tempVid = document.createElement("video");
-      tempVid.preload = "metadata";
-      tempVid.muted = true;
-      tempVid.playsInline = true;
-
-      let finished = false;
-      function finalizeClipLoad(rawDuration) {
-        if (finished) return;
-        finished = true;
-        const safeDur = Math.max(3, Math.round((Number(rawDuration) || 30) * 10) / 10);
-        const newClip = {
-          id: "manual-" + Date.now(),
-          source: "manual_upload",
-          projectId: "manual-studio",
-          mode: "local",
+      const newClip = {
+        id: "manual-" + Date.now(),
+        source: "manual_upload",
+        projectId: "manual-studio",
+        mode: "local",
+        videoUrl: blobUrl,
+        src: blobUrl,
+        blobUrl: blobUrl,
+        sourceFile: file,
+        mimeType: file.type || "video/mp4",
+        videoId: "",
+        thumbnailUrl: "",
+        title: cleanTitle,
+        hook_headline: "",
+        range: "00:00 - " + formatSeconds(initDur),
+        start_sec: 0,
+        end_sec: initDur,
+        sourceDuration: 0,
+        _userOrAiTrimmed: false,
+        score: 90,
+        viral_score: 90,
+        score_reason: "Video dimuat langsung ke Edit Foto & Video (kanvas kosong).",
+        style: "mozi_pop",
+        fitMode: "normal",
+        cropAspectRatio: "asli",
+        bgMode: "normal",
+        videoSpeed: 1.0,
+        speedMode: "normal",
+        speedCurve: "normal",
+        smoothSlowMo: false,
+        changeAudioPitch: false,
+        videoZoomPercent: 100,
+        rotationDeg: 0,
+        panX: 0,
+        panY: 0,
+        flipX: false,
+        audioExtracted: false,
+        nativeWidth: 0,
+        nativeHeight: 0,
+        canvasBg: { mode: "none", blurLevel: 2, color: "#000000", gradient: "", imageUrl: "", imageBlur: 0 },
+        autoReframe: { enabled: false, aspectRatio: "asli", cameraSpeed: "normal", keyframes: [] },
+        _editorFramingInitialized: true,
+        effects: { autoZoom: false, autoSfx: false, aiBroll: true, autoHook: false, autoColor: false },
+        _sfxInitialized: true,
+        subtitles: [],
+        hookOverlays: [],
+        broll_moments: [],
+        videoEffects: [],
+        musicTracks: [],
+        sfxEvents: [],
+        videoSegments: [{
+          id: "vseg-main-" + Date.now(),
+          start: 0,
+          end: initDur,
+          sourceOffset: 0,
           videoUrl: blobUrl,
-          videoId: "",
-          thumbnailUrl: "",
-          title: cleanTitle,
-          hook_headline: "",
-          range: "00:00 - " + formatSeconds(safeDur),
-          start_sec: 0,
-          end_sec: safeDur,
-          score: 90,
-          viral_score: 90,
-          score_reason: "Video dimuat langsung ke Edit Foto & Video (kanvas kosong).",
-          style: "mozi_pop",
-          fitMode: "normal",
-          cropAspectRatio: "asli",
-          bgMode: "normal",
-          videoSpeed: 1.0,
-          speedMode: "normal",
-          speedCurve: "normal",
-          smoothSlowMo: false,
-          changeAudioPitch: false,
-          videoZoomPercent: 100,
-          rotationDeg: 0,
-          panX: 0,
-          panY: 0,
-          flipX: false,
-          audioExtracted: false,
-          nativeWidth: tempVid.videoWidth || 0,
-          nativeHeight: tempVid.videoHeight || 0,
-          canvasBg: { mode: "none", blurLevel: 2, color: "#000000", gradient: "", imageUrl: "", imageBlur: 0 },
-          autoReframe: { enabled: false, aspectRatio: "asli", cameraSpeed: "normal", keyframes: [] },
-          _editorFramingInitialized: true,
-          effects: { autoZoom: false, autoSfx: false, aiBroll: true, autoHook: false, autoColor: false },
-          _sfxInitialized: true,
-          subtitles: [],
-          hookOverlays: [],
-          broll_moments: [],
-          videoEffects: [],
-          musicTracks: [],
-          sfxEvents: []
-        };
-        if (!Array.isArray(generatedClips)) generatedClips = [];
-        generatedClips.unshift(newClip);
-        inputEl.value = "";
-        openManualEditor(newClip.id);
-        showToast("Video \"" + cleanTitle + "\" dimuat dengan timeline kosong di Edit Foto & Video!");
-      }
+          src: blobUrl,
+          blobUrl: blobUrl,
+          label: cleanTitle
+        }]
+      };
 
-      tempVid.onloadedmetadata = function () {
-        finalizeClipLoad(tempVid.duration);
+      if (!Array.isArray(generatedClips)) generatedClips = [];
+      generatedClips.unshift(newClip);
+      inputEl.value = "";
+      openManualEditor(newClip.id);
+      showToast("Video \"" + cleanTitle + "\" dimuat instan! Tekan Putar kapan saja.");
+
+      // Read real duration asynchronously via detached metadata-only video (0ms open delay)
+      const metaVid = document.createElement("video");
+      metaVid.preload = "metadata";
+      metaVid.muted = true;
+      metaVid.playsInline = true;
+      const cleanupMetaVid = function () {
+        try { metaVid.removeAttribute("src"); metaVid.load(); } catch (e) {}
       };
-      tempVid.onerror = function () {
-        finalizeClipLoad(30);
+      metaVid.onloadedmetadata = function () {
+        const safeDur = Math.max(0.8, Math.round((Number(metaVid.duration) || initDur) * 10) / 10);
+        newClip.sourceDuration = safeDur;
+        if (metaVid.videoWidth > 0) {
+          newClip.nativeWidth = metaVid.videoWidth;
+          newClip.nativeHeight = metaVid.videoHeight;
+        }
+        if (!newClip._userOrAiTrimmed) {
+          newClip.end_sec = safeDur;
+          newClip.range = "00:00 - " + formatSeconds(safeDur);
+          if (Array.isArray(newClip.videoSegments) && newClip.videoSegments[0]) {
+            newClip.videoSegments[0].end = safeDur;
+          }
+          if (activeClip && activeClip.id === newClip.id) {
+            activeSegmentDuration = safeDur;
+            const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+            [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+              if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+            });
+            renderTimelineVideoSegments();
+            newClip._filmstripFrames = null;
+            newClip._filmstripLoading = false;
+            ensureVideoFilmstripThumbnails(newClip);
+          }
+        }
+        cleanupMetaVid();
       };
-      setTimeout(function () { finalizeClipLoad(30); }, 2500);
-      tempVid.src = blobUrl;
+      metaVid.onerror = cleanupMetaVid;
+      metaVid.src = blobUrl;
     }
 
     function navigateToTab(navKey, viewId) {
@@ -15269,26 +15577,121 @@
       return encodeMonoWavBlob(renderedBuffer.getChannelData(0), sampleRate);
     }
 
-    // Step A: Ekstrak Audio MP4/Audio Lokal ke Mono 16kHz WAV Base64 (fallback 8kHz agar inlineData ringkas & aman)
+    const MAX_RAW_MEDIA_FALLBACK_BYTES = 18 * 1024 * 1024; // 18 MB
+
+    function detectMediaMimeFromBytes(arrayBuffer, hintMime) {
+      const cleanHint = typeof hintMime === "string" ? hintMime.split(";")[0].trim().toLowerCase() : "";
+      const validHint = (cleanHint && cleanHint !== "application/octet-stream" && /^(video|audio)\//.test(cleanHint))
+        ? cleanHint
+        : "";
+      if (arrayBuffer && arrayBuffer.byteLength >= 12) {
+        const u = new Uint8Array(arrayBuffer, 0, 12);
+        const ascii4 = String.fromCharCode(u[0], u[1], u[2], u[3]);
+        const ascii4_8 = String.fromCharCode(u[4], u[5], u[6], u[7]);
+        const ascii8_12 = String.fromCharCode(u[8], u[9], u[10], u[11]);
+        if (ascii4 === "RIFF" && ascii8_12 === "WAVE") return "audio/wav";
+        if (ascii4_8 === "ftyp") return validHint === "video/quicktime" ? "video/quicktime" : "video/mp4";
+        if (u[0] === 0x1A && u[1] === 0x45 && u[2] === 0xDF && u[3] === 0xA3) return "video/webm";
+        if (ascii4.indexOf("ID3") === 0 || (u[0] === 0xFF && (u[1] & 0xE0) === 0xE0)) return "audio/mp3";
+        if (ascii4 === "OggS") return "audio/ogg";
+      }
+      return validHint || "video/mp4";
+    }
+
+    function arrayBufferToCleanBase64(arrayBuf) {
+      const bytes = new Uint8Array(arrayBuf);
+      const chunkSize = 0x8000;
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    // Prioritas resolusi sumber video aktif editor:
+    // 1) videoRef.current.currentSrc || videoRef.current.src
+    // 2) Active video track clip (videoUrl / src / blobUrl)
+    // 3) project.file / clip.sourceFile
+    function resolveActiveEditorVideoSource(clip, project) {
+      const videoEl = document.getElementById("editorVideoPlayer");
+      const domUrl = String((videoEl && (videoEl.currentSrc || videoEl.getAttribute("src") || videoEl.src)) || "").trim();
+      const validDomUrl = (domUrl && domUrl.indexOf("about:") !== 0 && domUrl !== window.location.href) ? domUrl : "";
+
+      const firstSeg = (clip && Array.isArray(clip.videoSegments) && clip.videoSegments[0]) ? clip.videoSegments[0] : null;
+      const trackUrl = String(
+        (firstSeg && (firstSeg.videoUrl || firstSeg.src || firstSeg.blobUrl)) ||
+        (clip && (clip.videoUrl || clip.src || clip.blobUrl)) ||
+        (project && (project.objectUrl || project.videoUrl)) ||
+        ""
+      ).trim();
+
+      const resolvedUrl = validDomUrl || trackUrl;
+      const resolvedFile = (project && project.file) || (clip && clip.sourceFile) || null;
+      const fallbackDur = Math.max(
+        (videoEl && Number.isFinite(videoEl.duration) && videoEl.duration > 0) ? Number(videoEl.duration) : 0,
+        (clip && Number(clip.sourceDuration)) || 0,
+        (clip && Number(clip.end_sec)) || 0
+      );
+
+      return {
+        url: resolvedUrl,
+        file: resolvedFile,
+        mimeType: (clip && clip.mimeType) || (resolvedFile && resolvedFile.type) || "",
+        fallbackDuration: fallbackDur
+      };
+    }
+
+    // Step A: Ekstrak Audio MP4/Audio Lokal ke Mono 16kHz WAV Base64 (fallback 8kHz & fallback raw media < 18MB jika codec unik)
     async function extractLocalAudioWavBase64(file, objectUrl, rangeStart, options) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      if (!AudioCtx || !OfflineCtx) return null;
 
       const maxLimitBytes = (options && Number(options.maxWavBytes) > 0)
         ? Number(options.maxWavBytes)
         : MAX_INLINE_WAV_BYTES;
 
       let decodeCtx = null;
+      let arrayBuffer = null;
+      let detectedMime = (options && options.mimeType) || (file && file.type) || "";
+
       try {
-        const arrayBuffer = file
-          ? await file.arrayBuffer()
-          : await (await fetch(objectUrl)).arrayBuffer();
+        if (objectUrl) {
+          try {
+            const resp = await fetch(objectUrl);
+            if (resp.ok) {
+              const blob = await resp.blob();
+              detectedMime = blob.type || resp.headers.get("content-type") || detectedMime;
+              arrayBuffer = await blob.arrayBuffer();
+            }
+          } catch (fetchErr) {}
+        }
+        if (!arrayBuffer && file) {
+          detectedMime = file.type || detectedMime;
+          arrayBuffer = await file.arrayBuffer();
+        }
+        if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+          return {
+            audioBase64: "",
+            audioMimeType: "audio/wav",
+            audioOffsetSeconds: 0,
+            duration: 0,
+            hasAudioTrack: false
+          };
+        }
+
+        detectedMime = detectMediaMimeFromBytes(arrayBuffer, detectedMime);
+
+        if (!AudioCtx || !OfflineCtx) {
+          throw new Error("Web Audio API tidak tersedia; gunakan fallback media mentah.");
+        }
 
         decodeCtx = new AudioCtx();
         const decodedBuffer = await decodeCtx.decodeAudioData(arrayBuffer.slice(0));
         const totalDuration = Number(decodedBuffer.duration) || 0;
-        if (totalDuration <= 0.2 || decodedBuffer.numberOfChannels === 0) {
+        if (decodedBuffer.numberOfChannels === 0) {
+          throw new Error("Track audio 0 channel; coba fallback media mentah.");
+        }
+        if (totalDuration < 0.8) {
           return {
             audioBase64: "",
             audioMimeType: "audio/wav",
@@ -15299,7 +15702,7 @@
         }
 
         const hasExplicitSlice = Boolean(options && Number(options.maxDurationSec) > 0);
-        const maxWindowSec = hasExplicitSlice ? Math.min(340, Math.max(1.5, Number(options.maxDurationSec))) : 340;
+        const maxWindowSec = hasExplicitSlice ? Math.min(340, Math.max(1.0, Number(options.maxDurationSec))) : 340;
         const audioOffset = (hasExplicitSlice || totalDuration > maxWindowSec)
           ? Math.max(0, Math.min(Math.max(0, totalDuration - 0.5), Number(rangeStart) || 0))
           : 0;
@@ -15325,15 +15728,18 @@
           hasAudioTrack: true
         };
       } catch (err) {
-        if (file && /^audio\//i.test(file.type) && file.size > 0 && file.size <= MAX_INLINE_WAV_BYTES) {
+        if (arrayBuffer && arrayBuffer.byteLength > 0 && arrayBuffer.byteLength < MAX_RAW_MEDIA_FALLBACK_BYTES) {
           try {
-            const directB64 = await blobToCleanBase64(file);
+            const directB64 = arrayBufferToCleanBase64(arrayBuffer);
+            const safeMime = detectMediaMimeFromBytes(arrayBuffer, detectedMime);
+            const fallbackDur = Math.max(1.0, (options && Number(options.fallbackDuration)) || 30);
             return {
               audioBase64: directB64,
-              audioMimeType: file.type || "audio/wav",
+              audioMimeType: safeMime,
               audioOffsetSeconds: 0,
-              duration: 30,
-              hasAudioTrack: true
+              duration: fallbackDur,
+              hasAudioTrack: true,
+              isRawMediaFallback: true
             };
           } catch (readErr) {}
         }
@@ -17293,33 +17699,130 @@
       }
     }
 
+    const DEFAULT_CLIP_CROP_RECT = { x: 0, y: 0, width: 100, height: 100 };
+
+    const CROP_PRESET_RATIOS = {
+      free: null,
+      asli: "original",
+      "9:16": 9 / 16,
+      "16:9": 16 / 9,
+      "1:1": 1,
+      "4:3": 4 / 3,
+      "3:4": 3 / 4,
+      "5:8": 5 / 8,
+      "2:1": 2,
+      "2.35:1": 2.35,
+      "1.85:1": 1.85
+    };
+
+    function normalizeClipCropRect(raw) {
+      if (!raw) return { x: 0, y: 0, width: 100, height: 100 };
+      const width = Math.max(10, Math.min(100, Number(raw.width !== undefined ? raw.width : 100)));
+      const height = Math.max(10, Math.min(100, Number(raw.height !== undefined ? raw.height : 100)));
+      const x = Math.max(0, Math.min(100 - width, Number(raw.x !== undefined ? raw.x : 0)));
+      const y = Math.max(0, Math.min(100 - height, Number(raw.y !== undefined ? raw.y : 0)));
+      return {
+        x: Math.round(x * 100) / 100,
+        y: Math.round(y * 100) / 100,
+        width: Math.round(width * 100) / 100,
+        height: Math.round(height * 100) / 100
+      };
+    }
+
+    function getActiveClipCropRect(clip) {
+      return normalizeClipCropRect(clip && clip.cropRect);
+    }
+
+    function isPangkasModeActive() {
+      if (!activeClip) return false;
+      const edView = document.getElementById("view-editor");
+      if (edView && edView.classList.contains("d-none")) return false;
+      const panelVisible = window.innerWidth >= 768 || isMobileEditorSheetOpen;
+      return Boolean(panelVisible && activeEditorDockTab === "edit" && activeEditSubTab === "crop");
+    }
+
+    function getEditorSourceVideoDims(clip, videoEl) {
+      const vw = (videoEl && videoEl.videoWidth > 0)
+        ? videoEl.videoWidth
+        : (clip && clip.nativeWidth > 0 ? clip.nativeWidth : 1280);
+      const vh = (videoEl && videoEl.videoHeight > 0)
+        ? videoEl.videoHeight
+        : (clip && clip.nativeHeight > 0 ? clip.nativeHeight : 720);
+      return { vw: Math.max(1, vw), vh: Math.max(1, vh) };
+    }
+
+    function getEditorStageMetrics(clip, videoEl, useContain) {
+      const stageBox = document.getElementById("editorStageBox");
+      const stageW = Math.max(40, (stageBox && stageBox.clientWidth) || 320);
+      const stageH = Math.max(40, (stageBox && stageBox.clientHeight) || 568);
+      const stageAspect = stageW / stageH;
+      const dims = getEditorSourceVideoDims(clip, videoEl);
+      const sourceAspect = dims.vw / dims.vh;
+      const sourceFitBox = sourceAspect > stageAspect
+        ? { w: stageW, h: stageW / sourceAspect }
+        : { w: stageH * sourceAspect, h: stageH };
+      const cropRect = getActiveClipCropRect(clip);
+      const croppedAspect = (dims.vw * (cropRect.width / 100)) / Math.max(1, dims.vh * (cropRect.height / 100));
+      const croppedBox = useContain
+        ? (croppedAspect > stageAspect
+          ? { w: stageW, h: stageW / croppedAspect }
+          : { w: stageH * croppedAspect, h: stageH })
+        : (croppedAspect > stageAspect
+          ? { w: stageH * croppedAspect, h: stageH }
+          : { w: stageW, h: stageW / croppedAspect });
+      return {
+        stageW: stageW,
+        stageH: stageH,
+        vw: dims.vw,
+        vh: dims.vh,
+        sourceAspect: sourceAspect,
+        sourceFitBox: sourceFitBox,
+        cropRect: cropRect,
+        croppedBox: croppedBox
+      };
+    }
+
     function applyVideoCropPanSizing(videoEl, isNormalOrBlurMode, aspectKey) {
       if (!videoEl) return;
-      if (isNormalOrBlurMode) {
-        videoEl.classList.remove("video-crop-pan", "thumb-cover", "clip-card-video-cover");
-        videoEl.classList.add("video-contain");
-        videoEl.style.width = "";
-        videoEl.style.height = "";
+      const cropFrame = document.getElementById("editorVideoCropFrame");
+      const hasLocalVid = Boolean(activeClip && activeClip.videoUrl);
+      if (cropFrame) {
+        cropFrame.classList.toggle("d-none", !hasLocalVid);
+      }
+      if (!hasLocalVid) return;
+
+      videoEl.classList.remove("video-crop-pan", "thumb-cover", "clip-card-video-cover");
+      videoEl.classList.add("video-contain");
+
+      const m = getEditorStageMetrics(activeClip, videoEl, isNormalOrBlurMode);
+      if (isPangkasModeActive()) {
+        if (cropFrame) {
+          cropFrame.style.width = m.sourceFitBox.w.toFixed(2) + "px";
+          cropFrame.style.height = m.sourceFitBox.h.toFixed(2) + "px";
+        }
+        videoEl.style.position = "static";
+        videoEl.style.left = "";
+        videoEl.style.top = "";
+        videoEl.style.width = "100%";
+        videoEl.style.height = "100%";
+        videoEl.style.maxWidth = "none";
+        videoEl.style.maxHeight = "none";
+        videoEl.style.objectFit = "fill";
         return;
       }
-      videoEl.classList.remove("video-contain", "thumb-cover", "clip-card-video-cover");
-      videoEl.classList.add("video-crop-pan");
-      const boxRatio = (aspectKey && WORKSPACE_ASPECT_MAP[aspectKey])
-        ? WORKSPACE_ASPECT_MAP[aspectKey]
-        : getWorkspaceAspectRatioValue(activeClip, videoEl);
-      if (videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
-        const natRatio = videoEl.videoWidth / videoEl.videoHeight;
-        if (natRatio > boxRatio) {
-          videoEl.style.height = "100%";
-          videoEl.style.width = "auto";
-        } else {
-          videoEl.style.width = "100%";
-          videoEl.style.height = "auto";
-        }
-      } else {
-        videoEl.style.height = "100%";
-        videoEl.style.width = "auto";
+
+      if (cropFrame) {
+        cropFrame.style.width = m.croppedBox.w.toFixed(2) + "px";
+        cropFrame.style.height = m.croppedBox.h.toFixed(2) + "px";
       }
+      videoEl.style.position = "absolute";
+      videoEl.style.left = (-(m.cropRect.x / m.cropRect.width) * m.croppedBox.w).toFixed(2) + "px";
+      videoEl.style.top = (-(m.cropRect.y / m.cropRect.height) * m.croppedBox.h).toFixed(2) + "px";
+      videoEl.style.width = ((100 / m.cropRect.width) * m.croppedBox.w).toFixed(2) + "px";
+      videoEl.style.height = ((100 / m.cropRect.height) * m.croppedBox.h).toFixed(2) + "px";
+      videoEl.style.maxWidth = "none";
+      videoEl.style.maxHeight = "none";
+      videoEl.style.objectFit = "fill";
     }
 
     function resolveTimelineVideoMapping(clip, relSec) {
@@ -17436,6 +17939,61 @@
                  </span>
                </div>
              </div>`;
+
+        const isInitMuted = isPlayableMp4 ? Boolean(clip.sourceMuted) : Boolean(clip._ytMuted);
+        const controlsHtml = `
+          <div class="clip-player-controls">
+            <input
+              type="range"
+              id="card-seek-${clip.id}"
+              class="clip-range-slider mb-1"
+              min="0"
+              max="${segDur.toFixed(2)}"
+              step="0.05"
+              value="0"
+              aria-label="Garis waktu klip"
+            />
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  id="card-play-btn-${clip.id}"
+                  class="btn btn-sm rounded-circle clip-card-play-btn d-inline-flex align-items-center justify-content-center p-0"
+                  onclick="toggleCardPlay('${clip.id}')"
+                  title="Putar / Jeda"
+                  aria-label="Putar atau Jeda"
+                >
+                  <i class="bi bi-play-fill"></i>
+                </button>
+                <span id="card-time-${clip.id}" class="text-white font-mono-tabular text-nowrap" style="font-size: 0.64rem; opacity: 0.92;">
+                  00:00 / ${formatSeconds(segDur)}
+                </span>
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  id="card-mute-btn-${clip.id}"
+                  class="btn btn-sm clip-card-icon-btn"
+                  onclick="toggleCardMute('${clip.id}')"
+                  title="Suara / Bisu"
+                  aria-label="Suara atau Bisu"
+                >
+                  <i class="bi ${isInitMuted ? "bi-volume-mute-fill" : "bi-volume-up-fill"}"></i>
+                </button>
+                <button
+                  type="button"
+                  data-fs-btn="clip-fs-host-${clip.id}"
+                  class="btn btn-sm clip-card-icon-btn"
+                  onclick="toggleElementFullscreen('clip-fs-host-${clip.id}')"
+                  title="Layar Penuh 9:16"
+                  aria-label="Layar Penuh"
+                >
+                  <i class="bi bi-fullscreen"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
 
         col.innerHTML = `
           <article class="card saas-card h-100 clip-result-card">
@@ -17615,7 +18173,7 @@
             cardTextLayersHost.innerHTML = "";
             layerEntries.forEach(function (entry) {
               const h = entry.hook;
-              const hScale = Math.max(0.5, Math.min(1.8, (Number(h.scalePercent) || 100) / 100));
+              const hScale = Math.max(0.4, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
               const wrap = document.createElement("div");
               wrap.className = "hook-banner-overlay";
               wrap.setAttribute("data-card-hook-id", String(h.id || "hk"));
@@ -17875,7 +18433,7 @@
           const activeSub = findActiveSubtitleWithLeadIn(clip.subtitles, clip.start_sec, adjSubTime);
           if (subBadge) {
             if (activeSub) {
-              const subScale = Math.max(0.5, Math.min(1.8, (Number(activeSub.scalePercent) || 100) / 100));
+              const subScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 100) / 100));
               if (subWrap) {
                 subWrap.style.left = (activeSub.posX !== undefined ? activeSub.posX : 50) + "%";
                 subWrap.style.top = (activeSub.posY !== undefined ? activeSub.posY : 56) + "%";
@@ -18398,7 +18956,7 @@
         return;
       }
 
-      const itemScalePct = Math.max(0.5, Math.min(1.8, (Number(itemObj.scalePercent) || 100) / 100));
+      const itemScalePct = Math.max(0.4, Math.min(2.5, (Number(itemObj.scalePercent) || 100) / 100));
       const fontPx = isHook
         ? Math.max(20, Math.round(style.fontSize * 2.2 * itemScalePct))
         : Math.max(24, Math.round(style.fontSize * 2.85 * itemScalePct));
@@ -19668,11 +20226,17 @@
           }
 
           if (segMap) {
+            const clipCrop = getActiveClipCropRect(clip);
+            const sx = (clipCrop.x / 100) * vw;
+            const sy = (clipCrop.y / 100) * vh;
+            const sw = Math.max(2, (clipCrop.width / 100) * vw);
+            const sh = Math.max(2, (clipCrop.height / 100) * vh);
+
             if (clip.framingLayout === "split-screen") {
               const halfH = canvas.height / 2;
-              const splitScale = Math.max(canvas.width / vw, halfH / vh);
-              const splitDrawW = vw * splitScale * totalZoom;
-              const splitDrawH = vh * splitScale * totalZoom;
+              const splitScale = Math.max(canvas.width / sw, halfH / sh);
+              const splitDrawW = sw * splitScale * totalZoom;
+              const splitDrawH = sh * splitScale * totalZoom;
 
               // Top panel
               ctx.save();
@@ -19683,13 +20247,13 @@
               ctx.translate(canvas.width / 2 + panPxX, halfH / 2 + panPxY);
               if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
               ctx.scale(flipSign, 1);
-              ctx.drawImage(hiddenVideo, -splitDrawW / 2, -splitDrawH / 2, splitDrawW, splitDrawH);
+              ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -splitDrawW / 2, -splitDrawH / 2, splitDrawW, splitDrawH);
               ctx.restore();
 
               // Bottom panel (slightly zoomed secondary framing)
               const botScale = splitScale * 1.12;
-              const botDrawW = vw * botScale * totalZoom;
-              const botDrawH = vh * botScale * totalZoom;
+              const botDrawW = sw * botScale * totalZoom;
+              const botDrawH = sh * botScale * totalZoom;
               ctx.save();
               ctx.beginPath();
               ctx.rect(0, halfH, canvas.width, halfH);
@@ -19698,7 +20262,7 @@
               ctx.translate(canvas.width / 2 - panPxX * 0.5, halfH + halfH / 2 + panPxY * 0.5);
               if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
               ctx.scale(flipSign, 1);
-              ctx.drawImage(hiddenVideo, -botDrawW / 2, -botDrawH / 2, botDrawW, botDrawH);
+              ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -botDrawW / 2, -botDrawH / 2, botDrawW, botDrawH);
               ctx.restore();
 
               // Clean divider line between stacked frames
@@ -19710,23 +20274,23 @@
               if (isCanvasBlurActive(clip)) {
                 const blurLv = Math.max(1, Math.min(4, Number(cBg.blurLevel) || 2));
                 const exportBlurPx = Math.round((CANVAS_BG_BLUR_PX[blurLv] || 20) * (Math.min(canvas.width, canvas.height) / 360));
-                const bgScale = Math.max(canvas.width / vw, canvas.height / vh) * 1.15;
+                const bgScale = Math.max(canvas.width / sw, canvas.height / sh) * 1.15;
                 ctx.save();
                 ctx.filter = "blur(" + exportBlurPx + "px) brightness(0.75) " + filterStr;
                 ctx.translate(canvas.width / 2, canvas.height / 2);
                 ctx.scale(flipSign, 1);
-                ctx.drawImage(hiddenVideo, -(vw * bgScale) / 2, -(vh * bgScale) / 2, vw * bgScale, vh * bgScale);
+                ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -(sw * bgScale) / 2, -(sh * bgScale) / 2, sw * bgScale, sh * bgScale);
                 ctx.restore();
               }
 
               const cropRect = { x: 0, y: 0, w: canvas.width, h: canvas.height };
               const useContain = isNormalUnCroppedFit(clip) || (isCanvasBlurActive(clip) && clip.fitMode !== "crop");
               const fgScale = useContain
-                ? Math.min(cropRect.w / vw, cropRect.h / vh)
-                : Math.max(cropRect.w / vw, cropRect.h / vh);
+                ? Math.min(cropRect.w / sw, cropRect.h / sh)
+                : Math.max(cropRect.w / sw, cropRect.h / sh);
 
-              const drawW = vw * fgScale * totalZoom;
-              const drawH = vh * fgScale * totalZoom;
+              const drawW = sw * fgScale * totalZoom;
+              const drawH = sh * fgScale * totalZoom;
               const reframeRes = evaluateAutoReframeAtTime(clip, relElapsed, dtReal * effSpeed, false);
               if (reframeRes.active) {
                 const maxShiftX = Math.max(0, (drawW - cropRect.w) / 2);
@@ -19745,7 +20309,7 @@
               ctx.translate(canvas.width / 2 + panPxX, canvas.height / 2 + panPxY);
               if (baseRotRad + shakeRad !== 0) ctx.rotate(baseRotRad + shakeRad);
               ctx.scale(flipSign * totalZoom, totalZoom);
-              ctx.drawImage(hiddenVideo, -(vw * fgScale) / 2, -(vh * fgScale) / 2, vw * fgScale, vh * fgScale);
+              ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -(sw * fgScale) / 2, -(sh * fgScale) / 2, sw * fgScale, sh * fgScale);
               ctx.restore();
             }
 
@@ -20145,6 +20709,8 @@
         rotationDeg: Number(clip.rotationDeg) || 0,
         flipX: Boolean(clip.flipX),
         cropAspectRatio: clip.cropAspectRatio || "asli",
+        cropRect: getActiveClipCropRect(clip),
+        cropPreset: clip.cropPreset || "free",
         audioExtracted: Boolean(clip.audioExtracted),
         nativeWidth: Number(clip.nativeWidth) || 0,
         nativeHeight: Number(clip.nativeHeight) || 0,
@@ -20208,6 +20774,8 @@
         activeClip.rotationDeg = Number(snap.rotationDeg) || 0;
         activeClip.flipX = Boolean(snap.flipX);
         activeClip.cropAspectRatio = snap.cropAspectRatio || "asli";
+        activeClip.cropRect = normalizeClipCropRect(snap.cropRect);
+        activeClip.cropPreset = snap.cropPreset || "free";
         activeClip.audioExtracted = Boolean(snap.audioExtracted);
         activeClip.nativeWidth = Number(snap.nativeWidth) || 0;
         activeClip.nativeHeight = Number(snap.nativeHeight) || 0;
@@ -20260,16 +20828,33 @@
               const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
               videoEl.currentTime = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
             };
+            videoEl.onloadeddata = function () {
+              if (activeClip) {
+                activeClip._blurPreviewThumbCache = null;
+                activeClip._blurPreviewThumbApplied = "";
+                if (typeof captureLiveVideoFrameForFilmstrip === "function") {
+                  captureLiveVideoFrameForFilmstrip(activeClip, videoEl);
+                }
+              }
+              updateEditorCanvasBackgroundDOM();
+            };
             if (blurEl) {
               blurEl.src = activeClip.videoUrl;
             }
+            activeClip._filmstripFrames = null;
+            activeClip._filmstripCache = null;
+            activeClip._filmstripLoading = false;
+            if (typeof ensureVideoFilmstripThumbnails === "function") {
+              ensureVideoFilmstripThumbnails(activeClip);
+            }
           } else {
             seekEditorTime(0);
-          }
-          activeClip._filmstripFrames = null;
-          activeClip._filmstripLoading = false;
-          if (typeof ensureVideoFilmstripThumbnails === "function") {
-            ensureVideoFilmstripThumbnails(activeClip);
+            if (typeof remapClipFilmstripCacheForRange === "function") {
+              remapClipFilmstripCacheForRange(activeClip);
+            }
+            if (typeof ensureVideoFilmstripThumbnails === "function") {
+              ensureVideoFilmstripThumbnails(activeClip, { forceRefresh: true });
+            }
           }
         }
       } catch (e) {}
@@ -20346,6 +20931,7 @@
 
     const EDITOR_DOCK_HEADINGS = {
       edit: '<i class="bi bi-scissors me-1 text-primary"></i>Edit Video',
+      aspect: '<i class="bi bi-aspect-ratio me-1 text-primary"></i>Rasio Aspek',
       background: '<i class="bi bi-card-image me-1 text-primary"></i>Latar Belakang',
       audio: '<i class="bi bi-music-note-beamed me-1 text-primary"></i>Audio &amp; Musik',
       text: '<i class="bi bi-fonts me-1 text-primary"></i>Teks Overlay',
@@ -20358,18 +20944,125 @@
     let activeEditSubTab = "crop";
     let editorCropGridEnabled = true;
 
+    function renderCropOverlayBoxDOM() {
+      const gridEl = document.getElementById("editorCropGridOverlay");
+      const surfaceEl = document.getElementById("editorCropEditSurface");
+      const boxEl = document.getElementById("editorCropBox");
+      const dimTop = document.getElementById("editorCropDimTop");
+      const dimBot = document.getElementById("editorCropDimBottom");
+      const dimLeft = document.getElementById("editorCropDimLeft");
+      const dimRight = document.getElementById("editorCropDimRight");
+      const videoEl = document.getElementById("editorVideoPlayer");
+      if (!gridEl || !surfaceEl || !boxEl || !activeClip) return;
+
+      const m = getEditorStageMetrics(activeClip, videoEl, true);
+      const cr = m.cropRect;
+      const surfLeft = (m.stageW - m.sourceFitBox.w) / 2;
+      const surfTop = (m.stageH - m.sourceFitBox.h) / 2;
+
+      surfaceEl.style.left = surfLeft.toFixed(2) + "px";
+      surfaceEl.style.top = surfTop.toFixed(2) + "px";
+      surfaceEl.style.width = m.sourceFitBox.w.toFixed(2) + "px";
+      surfaceEl.style.height = m.sourceFitBox.h.toFixed(2) + "px";
+
+      boxEl.style.left = cr.x + "%";
+      boxEl.style.top = cr.y + "%";
+      boxEl.style.width = cr.width + "%";
+      boxEl.style.height = cr.height + "%";
+
+      const rightGap = Math.max(0, 100 - cr.x - cr.width);
+      const bottomGap = Math.max(0, 100 - cr.y - cr.height);
+      if (dimTop) {
+        dimTop.style.left = "0%";
+        dimTop.style.right = "0%";
+        dimTop.style.top = "0%";
+        dimTop.style.height = cr.y + "%";
+      }
+      if (dimBot) {
+        dimBot.style.left = "0%";
+        dimBot.style.right = "0%";
+        dimBot.style.bottom = "0%";
+        dimBot.style.height = bottomGap + "%";
+      }
+      if (dimLeft) {
+        dimLeft.style.left = "0%";
+        dimLeft.style.top = cr.y + "%";
+        dimLeft.style.height = cr.height + "%";
+        dimLeft.style.width = cr.x + "%";
+      }
+      if (dimRight) {
+        dimRight.style.right = "0%";
+        dimRight.style.top = cr.y + "%";
+        dimRight.style.height = cr.height + "%";
+        dimRight.style.width = rightGap + "%";
+      }
+
+      const readout = document.getElementById("propCropRectReadout");
+      if (readout) {
+        readout.textContent = Math.round(cr.width) + "% × " + Math.round(cr.height) + "%";
+      }
+      const presetKey = activeClip.cropPreset || "free";
+      document.querySelectorAll("#editorCropPresetGrid .aspect-ratio-card[data-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-crop-preset") === presetKey);
+      });
+    }
+
     function updateCropGridOverlayVisibility() {
       const gridEl = document.getElementById("editorCropGridOverlay");
       if (!gridEl) return;
-      const panelVisible = window.innerWidth >= 768 || isMobileEditorSheetOpen;
-      const shouldShow = Boolean(activeClip && panelVisible && activeEditorDockTab === "edit" && activeEditSubTab === "crop" && editorCropGridEnabled);
+      const shouldShow = isPangkasModeActive();
       gridEl.classList.toggle("d-none", !shouldShow);
+      gridEl.classList.toggle("hide-thirds", !editorCropGridEnabled);
       if (shouldShow && activeClip) {
-        gridEl.style.top = "0%";
-        gridEl.style.bottom = "0%";
-        gridEl.style.left = "0%";
-        gridEl.style.right = "0%";
+        renderCropOverlayBoxDOM();
       }
+    }
+
+    function selectEditorCropBoxPreset(presetKey) {
+      if (!activeClip) return;
+      const valid = Object.keys(CROP_PRESET_RATIOS);
+      const normKey = valid.indexOf(presetKey) !== -1 ? presetKey : "free";
+      activeClip.cropPreset = normKey;
+
+      const ratioSpec = CROP_PRESET_RATIOS[normKey];
+      if (ratioSpec === "original") {
+        activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
+      } else if (typeof ratioSpec === "number" && ratioSpec > 0) {
+        const videoEl = document.getElementById("editorVideoPlayer");
+        const dims = getEditorSourceVideoDims(activeClip, videoEl);
+        const sourceAspect = dims.vw / dims.vh;
+        let wPct = 100;
+        let hPct = 100;
+        if (ratioSpec < sourceAspect) {
+          hPct = 100;
+          wPct = Math.max(12, Math.min(100, (ratioSpec / sourceAspect) * 100));
+        } else {
+          wPct = 100;
+          hPct = Math.max(12, Math.min(100, (sourceAspect / ratioSpec) * 100));
+        }
+        activeClip.cropRect = normalizeClipCropRect({
+          x: (100 - wPct) / 2,
+          y: (100 - hPct) / 2,
+          width: wPct,
+          height: hPct
+        });
+      }
+
+      updateCropGridOverlayVisibility();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+    }
+
+    function confirmEditorPangkasCrop() {
+      if (!activeClip) return;
+      if (window.innerWidth < 768) {
+        closeEditorBottomDrawer();
+      } else {
+        openEditorDockTab("captions", false, false);
+      }
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+      showToast("Area pangkas video diterapkan ke bingkai kanvas.");
     }
 
     function switchEditSubTab(subKey) {
@@ -20389,7 +21082,7 @@
       if (btnSpeed) btnSpeed.classList.toggle("active", activeEditSubTab === "speed");
       if (activeEditSubTab === "reframe") updateAutoReframeUI();
       updateCropGridOverlayVisibility();
-      if (activeClip) applyVideoPanTransform(editorCurrentTime);
+      if (activeClip) updateEditorPreviewAtTime(editorCurrentTime);
     }
 
     let isMobileEditorSheetOpen = false;
@@ -20476,6 +21169,12 @@
           selectedBrollId = activeClip.broll_moments[0].id;
           renderTimelineOverlays();
         }
+      }
+      if (rootKey === "rasio") {
+        openMobileToolSheet("aspect", "aspect_ratio", {
+          headingHtml: '<i class="bi bi-aspect-ratio me-1 text-primary"></i>Rasio Aspek Kanvas'
+        });
+        return;
       }
       if (rootKey === "latar") {
         openMobileToolSheet("background", "bg_" + (activeClip && isCanvasBlurActive(activeClip) ? "blur" : (activeClip && activeClip.canvasBg && activeClip.canvasBg.mode ? activeClip.canvasBg.mode : "none")));
@@ -20599,7 +21298,7 @@
           openMobileToolSheet("edit", "crop", {
             editSubTab: "crop",
             focusClass: "mobile-tool-edit-crop",
-            headingHtml: '<i class="bi bi-aspect-ratio me-1 text-primary"></i>Kanvas &amp; Pangkas'
+            headingHtml: '<i class="bi bi-crop me-1 text-primary"></i>Pangkas (Crop)'
           });
           return;
         }
@@ -20796,6 +21495,28 @@
         }
       }
 
+      if (catKey === "rasio") {
+        if (subId === "fill_blur") {
+          setEditorAspectCanvasFill("blur");
+          openMobileToolSheet("aspect", "aspect_ratio");
+          return;
+        }
+        if (subId === "fill_black") {
+          setEditorAspectCanvasFill("black");
+          openMobileToolSheet("aspect", "aspect_ratio");
+          return;
+        }
+        if (subId === "fill_crop") {
+          setEditorAspectCanvasFill("crop");
+          openMobileToolSheet("aspect", "aspect_ratio");
+          return;
+        }
+        openMobileToolSheet("aspect", "aspect_ratio", {
+          headingHtml: '<i class="bi bi-aspect-ratio me-1 text-primary"></i>Rasio Aspek Kanvas'
+        });
+        return;
+      }
+
       if (catKey === "sesuaikan") {
         if (subId === "adjust_sliders") {
           openMobileToolSheet("adjust", "adjust_sliders");
@@ -20849,12 +21570,18 @@
           { id: "duplicate", icon: "bi-copy", label: "Duplikat" },
           { id: "speed", icon: "bi-speedometer2", label: "Kecepatan" },
           { id: "volume", icon: "bi-volume-up-fill", label: "Volume" },
-          { id: "crop", icon: "bi-aspect-ratio", label: "Kanvas & Pangkas" },
+          { id: "crop", icon: "bi-crop", label: "Pangkas (Crop)" },
           { id: "reframe", icon: "bi-person-bounding-box", label: "Ubah Bingkai Otomatis" },
           { id: "animasi", icon: "bi-play-circle", label: "Animasi" },
           { id: "replace", icon: "bi-arrow-repeat", label: "Ganti" },
           { id: "adjust", icon: "bi-sliders2", label: "Sesuaikan" },
           { id: "filter", icon: "bi-stars", label: "Filter" }
+        ],
+        rasio: [
+          { id: "aspect_ratio", icon: "bi-aspect-ratio", label: "Ukuran Kanvas" },
+          { id: "fill_blur", icon: "bi-droplet-half", label: "Blur Latar" },
+          { id: "fill_black", icon: "bi-square-fill", label: "Latar Hitam" },
+          { id: "fill_crop", icon: "bi-arrows-fullscreen", label: "Isi Penuh" }
         ],
         audio: [
           { id: "extract", icon: "bi-soundwave", label: "Ekstrak Audio" }
@@ -20920,7 +21647,7 @@
     }
 
     function openEditorDockTab(tabKey, keepCollapsed, fromDockClick, mobileOpts) {
-      const validTabs = ["edit", "background", "audio", "text", "captions", "overlay", "effects", "adjust"];
+      const validTabs = ["edit", "aspect", "background", "audio", "text", "captions", "overlay", "effects", "adjust"];
       if (validTabs.indexOf(tabKey) === -1) tabKey = "captions";
       const wasSameTab = activeEditorDockTab === tabKey;
       activeEditorDockTab = tabKey;
@@ -21102,6 +21829,8 @@
       if (clip.rotationDeg === undefined) clip.rotationDeg = 0;
       if (clip.flipX === undefined) clip.flipX = false;
       if (!clip.cropAspectRatio) clip.cropAspectRatio = "asli";
+      clip.cropRect = normalizeClipCropRect(clip.cropRect);
+      if (!clip.cropPreset) clip.cropPreset = "free";
       ensureCanvasBgState(clip);
       ensureAutoReframeState(clip);
       if (clip.subtitleBottomPercent === undefined) clip.subtitleBottomPercent = 44;
@@ -21384,7 +22113,9 @@
       const ytStage = document.getElementById("editorYtZoomStage");
       const aspectMask = document.getElementById("editorVideoAspectViewport");
       const blurEl = document.getElementById("editorBgBlurVideo");
-      const transformStr = "translate(" + panX.toFixed(2) + "%, " + panY.toFixed(2) + "%) scale(" + (flipSign * totalZoom).toFixed(4) + ", " + totalZoom.toFixed(4) + ") rotate(" + totalRot.toFixed(2) + "deg)";
+      const transformStr = isPangkasModeActive()
+        ? "none"
+        : ("translate(" + panX.toFixed(2) + "%, " + panY.toFixed(2) + "%) scale(" + (flipSign * totalZoom).toFixed(4) + ", " + totalZoom.toFixed(4) + ") rotate(" + totalRot.toFixed(2) + "deg)");
 
       if (aspectMask) {
         aspectMask.style.clipPath = "";
@@ -21441,6 +22172,8 @@
       activeClip.flipX = false;
       activeClip.fitMode = "normal";
       activeClip.cropAspectRatio = "asli";
+      activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
+      activeClip.cropPreset = "free";
       activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
       if (activeClip.autoReframe) {
         activeClip.autoReframe.enabled = false;
@@ -21576,9 +22309,17 @@
       const pxEl = document.getElementById("propVideoPanX");
       const pyEl = document.getElementById("propVideoPanY");
       const zmEl = document.getElementById("propVideoZoom");
+      const pxVal = document.getElementById("propVideoPanXVal");
+      const pyVal = document.getElementById("propVideoPanYVal");
       const zmVal = document.getElementById("propVideoZoomVal");
-      if (pxEl) activeClip.panX = Math.max(-65, Math.min(65, Number(pxEl.value) || 0));
-      if (pyEl) activeClip.panY = Math.max(-65, Math.min(65, Number(pyEl.value) || 0));
+      if (pxEl) {
+        activeClip.panX = Math.max(-65, Math.min(65, Number(pxEl.value) || 0));
+        if (pxVal) pxVal.textContent = Math.round(activeClip.panX) + "%";
+      }
+      if (pyEl) {
+        activeClip.panY = Math.max(-65, Math.min(65, Number(pyEl.value) || 0));
+        if (pyVal) pyVal.textContent = Math.round(activeClip.panY) + "%";
+      }
       if (zmEl) {
         activeClip.videoZoomPercent = Math.max(20, Math.min(300, Number(zmEl.value) || 100));
         if (zmVal) zmVal.textContent = Math.round(activeClip.videoZoomPercent) + "%";
@@ -21595,8 +22336,25 @@
       applyVideoPanTransform(editorCurrentTime);
     }
 
+    function resetClipCropOnly() {
+      if (!activeClip) return;
+      activeClip.panX = 0;
+      activeClip.panY = 0;
+      activeClip.videoZoomPercent = 100;
+      activeClip.rotationDeg = 0;
+      activeClip.flipX = false;
+      activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
+      activeClip.cropPreset = "free";
+      updateCropGridOverlayVisibility();
+      refreshContextualPropertiesPanel();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+      showToast("Area pangkas, posisi & rotasi klip dikembalikan ke awal.");
+    }
+
     function setEditorCropAspectRatio(aspectKey) {
       if (!activeClip) return;
+      ensureCanvasBgState(activeClip);
       const valid = ["asli", "custom", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1", "4:5"];
       const normKey = aspectKey === "custom" ? "asli" : (valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli");
       activeClip.cropAspectRatio = normKey;
@@ -21604,13 +22362,13 @@
       if (normKey === "asli") {
         activeClip.fitMode = "normal";
         activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
-      } else {
-        activeClip.fitMode = "crop";
-        activeClip.bgMode = "crop";
+      } else if (!activeClip.fitMode) {
+        activeClip.fitMode = "normal";
       }
       syncStageAspectDimensions();
       updateAspectRatioCardsUI(activeClip.cropAspectRatio);
       updateBgModeButtonsUI(activeClip.bgMode);
+      updateEditorCanvasBackgroundDOM();
       updateAutoReframeUI();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
@@ -21770,6 +22528,8 @@
         found.panX = 0;
         found.panY = 0;
         found.flipX = false;
+        found.cropRect = normalizeClipCropRect(found.cropRect);
+        if (!found.cropPreset) found.cropPreset = "free";
         found.videoSpeed = 1.0;
         found.speedMode = "normal";
         found.speedCurve = found.speedCurve || "normal";
@@ -21831,22 +22591,35 @@
           const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
           applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli");
           applyVideoPanTransform(editorCurrentTime);
-          const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-          videoEl.currentTime = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+          if (!isEditorPlaying) {
+            const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+            const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+            if (Math.abs((videoEl.currentTime || 0) - targetT) > 0.25) {
+              videoEl.currentTime = targetT;
+            }
+          }
           updateEditorCanvasBackgroundDOM();
         };
         videoEl.onloadeddata = function () {
           if (activeClip) {
             activeClip._blurPreviewThumbCache = null;
             activeClip._blurPreviewThumbApplied = "";
+            if (typeof captureLiveVideoFrameForFilmstrip === "function") {
+              captureLiveVideoFrameForFilmstrip(activeClip, videoEl);
+            }
           }
           updateEditorCanvasBackgroundDOM();
         };
         if (blurEl) {
           blurEl.src = activeClip.videoUrl;
           blurEl.onloadedmetadata = function () {
-            const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-            blurEl.currentTime = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+            if (!isEditorPlaying) {
+              const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+              const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+              if (Math.abs((blurEl.currentTime || 0) - targetT) > 0.25) {
+                blurEl.currentTime = targetT;
+              }
+            }
           };
         }
       } else {
@@ -22455,19 +23228,25 @@
           fileName: activeClip.title || "Clip Video"
         };
 
-        if (activeClip.videoUrl) {
+        const mediaSource = resolveActiveEditorVideoSource(
+          activeClip,
+          typeof currentResultProject !== "undefined" ? currentResultProject : null
+        );
+        if (mediaSource.url || mediaSource.file) {
           startSmoothRamp(20, 48, "Menyiapkan audio...");
           const clipStartVal = Math.max(0, Number(activeClip.start_sec) || 0);
-          const clipEndVal = Math.max(clipStartVal + 1.5, Number(activeClip.end_sec) || (clipStartVal + activeSegmentDuration));
-          const extracted = await extractLocalAudioWavBase64(null, activeClip.videoUrl, clipStartVal, {
-            maxDurationSec: Math.min(340, (clipEndVal - clipStartVal) + 1.5)
+          const clipEndVal = Math.max(clipStartVal + 1.0, Number(activeClip.end_sec) || (clipStartVal + activeSegmentDuration));
+          const extracted = await extractLocalAudioWavBase64(mediaSource.file, mediaSource.url, clipStartVal, {
+            maxDurationSec: Math.min(340, (clipEndVal - clipStartVal) + 1.5),
+            mimeType: mediaSource.mimeType,
+            fallbackDuration: mediaSource.fallbackDuration || activeSegmentDuration || 30
           });
           if (!extracted || !extracted.audioBase64) {
             throw new Error("Video ini tidak memiliki trek suara atau audio terlalu pendek untuk pembuatan subtitle otomatis.");
           }
           payload.audioBase64 = extracted.audioBase64;
           payload.audioMimeType = extracted.audioMimeType || "audio/wav";
-          if (extracted.audioOffsetSeconds > 0 && Number(activeClip.start_sec) >= extracted.audioOffsetSeconds) {
+          if (!extracted.isRawMediaFallback && extracted.audioOffsetSeconds > 0 && Number(activeClip.start_sec) >= extracted.audioOffsetSeconds) {
             payload.startSec = Math.max(0, Number(activeClip.start_sec) - extracted.audioOffsetSeconds);
             payload.endSec = Math.max(payload.startSec + 1, Number(activeClip.end_sec) - extracted.audioOffsetSeconds);
           }
@@ -22571,6 +23350,10 @@
       clearAllYoutubeSyncTimers();
 
       activeClip.videoUrl = newUrl;
+      activeClip.src = newUrl;
+      activeClip.blobUrl = newUrl;
+      activeClip.sourceFile = file;
+      activeClip.mimeType = file.type || "video/mp4";
       activeClip.mode = "local";
       activeClip.audioExtracted = false;
       activeClip.nativeWidth = 0;
@@ -22597,6 +23380,21 @@
           const vidDur = Number(videoEl.duration) || 0;
           if (activeClip && vidDur > 0) {
             activeClip.sourceDuration = vidDur;
+            if (!activeClip._userOrAiTrimmed && activeClip.source === "manual_upload") {
+              const nextDur = Math.max(0.8, Math.round(vidDur * 10) / 10);
+              activeClip.start_sec = 0;
+              activeClip.end_sec = nextDur;
+              activeSegmentDuration = nextDur;
+              if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments[0]) {
+                activeClip.videoSegments[0].start = 0;
+                activeClip.videoSegments[0].end = nextDur;
+              }
+              const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+              [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+                if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+              });
+              renderTimelineVideoSegments();
+            }
           }
           if (vidDur > 0 && activeClip.start_sec >= vidDur) {
             activeClip.start_sec = 0;
@@ -22606,15 +23404,23 @@
           const useContain = isNormalUnCroppedFit(activeClip) || (isCanvasBlurActive(activeClip) && activeClip.fitMode !== "crop");
           applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli");
           applyVideoPanTransform(editorCurrentTime);
-          const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-          const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
-          videoEl.currentTime = vidDur > 0 ? Math.min(vidDur - 0.05, Math.max(0, targetT)) : targetT;
+          if (!isEditorPlaying) {
+            const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+            const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+            const safeT = vidDur > 0 ? Math.min(vidDur - 0.05, Math.max(0, targetT)) : targetT;
+            if (Math.abs((videoEl.currentTime || 0) - safeT) > 0.25) {
+              videoEl.currentTime = safeT;
+            }
+          }
           updateEditorPreviewAtTime(editorCurrentTime);
         };
         videoEl.onloadeddata = function () {
           if (activeClip) {
             activeClip._blurPreviewThumbCache = null;
             activeClip._blurPreviewThumbApplied = "";
+            if (typeof captureLiveVideoFrameForFilmstrip === "function") {
+              captureLiveVideoFrameForFilmstrip(activeClip, videoEl);
+            }
           }
           updateEditorCanvasBackgroundDOM();
         };
@@ -22622,24 +23428,34 @@
       if (blurEl) {
         blurEl.src = newUrl;
         blurEl.onloadedmetadata = function () {
-          const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-          const vidDur = Number(blurEl.duration) || 0;
-          const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
-          blurEl.currentTime = vidDur > 0 ? Math.min(vidDur - 0.05, Math.max(0, targetT)) : targetT;
+          if (!isEditorPlaying) {
+            const mapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+            const vidDur = Number(blurEl.duration) || 0;
+            const targetT = mapping ? mapping.sourceTimeSec : activeClip.start_sec;
+            const safeT = vidDur > 0 ? Math.min(vidDur - 0.05, Math.max(0, targetT)) : targetT;
+            if (Math.abs((blurEl.currentTime || 0) - safeT) > 0.25) {
+              blurEl.currentTime = safeT;
+            }
+          }
         };
       }
 
       if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments[0]) {
         const shortName = file.name.replace(/\.[^.]+$/, "").slice(0, 26);
         activeClip.videoSegments[0].label = shortName || activeClip.title || "Video Baru";
+        activeClip.videoSegments[0].videoUrl = newUrl;
+        activeClip.videoSegments[0].src = newUrl;
+        activeClip.videoSegments[0].blobUrl = newUrl;
       }
 
       activeClip._filmstripFrames = null;
+      activeClip._filmstripCache = null;
       activeClip._filmstripLoading = false;
+      activeClip._filmstripGen = (activeClip._filmstripGen || 0) + 1;
       activeClip._blurPreviewThumbCache = null;
       activeClip._blurPreviewThumbApplied = "";
-      ensureVideoFilmstripThumbnails(activeClip);
       renderTimelineVideoSegments();
+      ensureVideoFilmstripThumbnails(activeClip, { forceRefresh: true });
       refreshContextualPropertiesPanel();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
@@ -23204,11 +24020,57 @@
 
     function updateBgModeButtonsUI(mode) {
       const btnCrop = document.getElementById("btnBgCrop");
-      const btnBlur = document.getElementById("btnBgBlur");
-      if (btnCrop && btnBlur) {
-        btnCrop.className = "btn btn-sm flex-grow-1 " + (mode === "crop" ? "btn-capcut-cyan" : "btn-capcut-ghost");
-        btnBlur.className = "btn btn-sm flex-grow-1 " + (mode === "blur" ? "btn-capcut-cyan" : "btn-capcut-ghost");
+      const btnFit = document.getElementById("btnBgFit");
+      const isCropped = activeClip ? activeClip.fitMode === "crop" : (mode === "crop");
+      if (btnCrop) {
+        btnCrop.className = "btn btn-sm flex-grow-1 fw-bold " + (isCropped ? "btn-capcut-cyan" : "btn-capcut-ghost");
       }
+      if (btnFit) {
+        btnFit.className = "btn btn-sm flex-grow-1 fw-bold " + (!isCropped ? "btn-capcut-cyan" : "btn-capcut-ghost");
+      }
+      const cBg = activeClip ? ensureCanvasBgState(activeClip) : null;
+      const fillBlack = document.getElementById("btnAspectFillBlack");
+      const fillBlur = document.getElementById("btnAspectFillBlur");
+      const fillWhite = document.getElementById("btnAspectFillWhite");
+      const fillCrop = document.getElementById("btnAspectFillCrop");
+      const isBlurFill = Boolean(activeClip && isCanvasBlurActive(activeClip) && !isCropped);
+      const isBlackFill = Boolean(!isCropped && cBg && cBg.mode === "color" && !cBg.gradient && String(cBg.color || "").toUpperCase() === "#000000");
+      const isWhiteFill = Boolean(!isCropped && cBg && cBg.mode === "color" && !cBg.gradient && String(cBg.color || "").toUpperCase() === "#FFFFFF");
+      if (fillBlack) fillBlack.className = "btn btn-sm fw-semibold " + (isBlackFill ? "btn-capcut-cyan" : "btn-capcut-ghost");
+      if (fillBlur) fillBlur.className = "btn btn-sm fw-semibold " + (isBlurFill ? "btn-capcut-cyan" : "btn-capcut-ghost");
+      if (fillWhite) fillWhite.className = "btn btn-sm fw-semibold " + (isWhiteFill ? "btn-capcut-cyan" : "btn-capcut-ghost");
+      if (fillCrop) fillCrop.className = "btn btn-sm fw-semibold " + (isCropped ? "btn-capcut-cyan" : "btn-capcut-ghost");
+    }
+
+    function setEditorAspectCanvasFill(fillKey) {
+      if (!activeClip) return;
+      const cBg = ensureCanvasBgState(activeClip);
+      activeClip._editorFramingInitialized = true;
+      if (fillKey === "crop") {
+        activeClip.fitMode = "crop";
+        activeClip.bgMode = "crop";
+        if (cBg.mode === "blur") cBg.mode = "none";
+      } else if (fillKey === "blur") {
+        activeClip.fitMode = "normal";
+        activeClip.bgMode = "blur";
+        cBg.mode = "blur";
+      } else if (fillKey === "white") {
+        activeClip.fitMode = "normal";
+        activeClip.bgMode = "normal";
+        cBg.mode = "color";
+        cBg.color = "#FFFFFF";
+        cBg.gradient = "";
+      } else {
+        activeClip.fitMode = "normal";
+        activeClip.bgMode = "normal";
+        cBg.mode = "color";
+        cBg.color = "#000000";
+        cBg.gradient = "";
+      }
+      updateBgModeButtonsUI(activeClip.bgMode);
+      updateEditorCanvasBackgroundDOM();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
     }
 
     function setEditorBgMode(mode) {
@@ -23219,12 +24081,12 @@
         activeClip.fitMode = "normal";
         activeClip.bgMode = "blur";
         activeClip.canvasBg.mode = "blur";
+      } else if (mode === "normal") {
+        activeClip.fitMode = "normal";
+        activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
       } else {
         activeClip.fitMode = "crop";
         activeClip.bgMode = "crop";
-        if (!activeClip.cropAspectRatio || activeClip.cropAspectRatio === "asli" || activeClip.cropAspectRatio === "custom") {
-          activeClip.cropAspectRatio = "9:16";
-        }
         if (activeClip.canvasBg.mode === "blur") {
           activeClip.canvasBg.mode = "none";
         }
@@ -24777,7 +25639,7 @@
       const style = resolveRichTextStyle(item, "hook", "mozi_pop");
       if (subRow) subRow.classList.toggle("d-none", !style.hasSubLabel);
       if (subEl && document.activeElement !== subEl) subEl.value = style.subLabel || "";
-      const hScalePct = Math.max(50, Math.min(180, Number(item.scalePercent) || 100));
+      const hScalePct = Math.max(40, Math.min(250, Number(item.scalePercent) || 100));
       if (scEl) scEl.value = hScalePct;
       if (scVal) scVal.textContent = hScalePct + "%";
       const yNum = Math.round(item.posY !== undefined ? Number(item.posY) : 18);
@@ -24978,7 +25840,7 @@
       if (startInput && document.activeElement !== startInput) startInput.value = Math.round((Number(item.start) || 0) * 10) / 10;
       if (endInput && document.activeElement !== endInput) endInput.value = Math.round((Number(item.end) || 1) * 10) / 10;
       syncSubtitlePositionControlsUI(item.posX, item.posY);
-      const subSc = Math.max(50, Math.min(180, Number(item.scalePercent) || 100));
+      const subSc = Math.max(40, Math.min(250, Number(item.scalePercent) || 100));
       if (scInput) scInput.value = subSc;
       if (scVal) scVal.textContent = subSc + "%";
 
@@ -25084,7 +25946,7 @@
       const scEl = document.getElementById("propHookScale");
       const scVal = document.getElementById("propHookScaleVal");
       const rawSc = scEl ? Number(scEl.value) : Number(item.scalePercent);
-      const nextSc = Math.max(50, Math.min(180, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
+      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
       item.scalePercent = nextSc;
       if (scVal) scVal.textContent = nextSc + "%";
 
@@ -25229,7 +26091,7 @@
       if (readoutEl) readoutEl.textContent = "X: " + clampedX + "% · Y: " + clampedY + "%";
       if (txtEl) item.text = txtEl.value;
       const rawSc = scEl ? Number(scEl.value) : Number(item.scalePercent);
-      const nextSc = Math.max(50, Math.min(180, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
+      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
       item.scalePercent = nextSc;
       if (scVal) scVal.textContent = nextSc + "%";
 
@@ -25395,6 +26257,15 @@
       }
       const gridChk = document.getElementById("propCropGridToggle");
       if (gridChk) gridChk.checked = editorCropGridEnabled;
+      const cr = getActiveClipCropRect(activeClip);
+      const cropReadout = document.getElementById("propCropRectReadout");
+      if (cropReadout) {
+        cropReadout.textContent = Math.round(cr.width) + "% × " + Math.round(cr.height) + "%";
+      }
+      const cropPresetKey = activeClip.cropPreset || "free";
+      document.querySelectorAll("#editorCropPresetGrid .aspect-ratio-card[data-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-crop-preset") === cropPresetKey);
+      });
 
       const hasExtracted = Boolean(activeClip.audioExtracted && Array.isArray(activeClip.musicTracks) && activeClip.musicTracks.some(function (m) { return Boolean(m.isExtracted); }));
       const btnEditExt = document.getElementById("btnEditExtractAudio");
@@ -25934,10 +26805,109 @@
       });
     }
 
-    // Track 1: Segmen Video Utama + Thumbnail Filmstrip Strip
-    async function ensureVideoFilmstripThumbnails(clip) {
+    const INSTANT_FILMSTRIP_PLACEHOLDER_URI =
+      "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="54" viewBox="0 0 96 54">' +
+          '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+          '<stop offset="0%" stop-color="#1E293B"/><stop offset="50%" stop-color="#273549"/><stop offset="100%" stop-color="#0F172A"/>' +
+          '</linearGradient></defs>' +
+          '<rect width="96" height="54" fill="url(#g)"/>' +
+          '<rect x="6" y="42" width="36" height="4" rx="2" fill="#3B82F6" fill-opacity="0.35"/>' +
+        '</svg>'
+      );
+
+    function drawVideoElToFilmstripDataUrl(videoEl) {
+      if (!videoEl || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return "";
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 54;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const scale = Math.max(canvas.width / vw, canvas.height / vh);
+      const dw = vw * scale;
+      const dh = vh * scale;
+      const drawY = dh > canvas.height ? (canvas.height - dh) * 0.2 : (canvas.height - dh) / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(videoEl, (canvas.width - dw) / 2, drawY, dw, dh);
+      try {
+        return canvas.toDataURL("image/jpeg", 0.55);
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function upsertClipFilmstripTimedEntry(clip, timeSec, dataUrl) {
+      if (!clip || !clip.videoUrl || !dataUrl) return;
+      if (!clip._filmstripCache || clip._filmstripCache.srcUrl !== clip.videoUrl) {
+        clip._filmstripCache = { srcUrl: clip.videoUrl, entries: [] };
+      }
+      const list = clip._filmstripCache.entries.filter(function (it) {
+        return Math.abs(it.timeSec - timeSec) > 0.12;
+      });
+      list.push({ timeSec: timeSec, dataUrl: dataUrl });
+      list.sort(function (a, b) { return a.timeSec - b.timeSec; });
+      clip._filmstripCache.entries = list.slice(-36);
+    }
+
+    function captureLiveVideoFrameForFilmstrip(clip, videoEl) {
+      if (!clip || !videoEl) return "";
+      const dataUrl = drawVideoElToFilmstripDataUrl(videoEl);
+      if (!dataUrl) return "";
+      upsertClipFilmstripTimedEntry(clip, Number(videoEl.currentTime) || 0, dataUrl);
+      const hasRealFrames = Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.some(function (f) {
+        return f && f !== INSTANT_FILMSTRIP_PLACEHOLDER_URI && f.indexOf("data:image/jpeg") === 0;
+      });
+      if (!hasRealFrames) {
+        clip._filmstripFrames = [dataUrl, dataUrl, dataUrl, dataUrl, dataUrl, dataUrl];
+        if (activeClip && activeClip.id === clip.id) {
+          renderTimelineVideoSegments();
+        }
+      }
+      return dataUrl;
+    }
+
+    function remapClipFilmstripCacheForRange(clip) {
+      if (!clip) return [];
+      const cache = clip._filmstripCache;
+      if (cache && cache.srcUrl === clip.videoUrl && Array.isArray(cache.entries) && cache.entries.length > 0) {
+        const startS = Math.max(0, Number(clip.start_sec) || 0);
+        const endS = Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15));
+        const inRange = cache.entries.filter(function (it) {
+          return it.timeSec >= startS - 0.5 && it.timeSec <= endS + 0.5;
+        });
+        const pool = inRange.length > 0 ? inRange : cache.entries;
+        const mapped = Array.from({ length: 6 }, function (_, idx) {
+          const targetT = startS + (endS - startS) * (0.1 + 0.8 * (idx / 5));
+          let best = pool[0];
+          let bestDist = Math.abs(best.timeSec - targetT);
+          for (let k = 1; k < pool.length; k++) {
+            const d = Math.abs(pool[k].timeSec - targetT);
+            if (d < bestDist) {
+              best = pool[k];
+              bestDist = d;
+            }
+          }
+          return best.dataUrl;
+        });
+        clip._filmstripFrames = mapped;
+        return mapped;
+      }
+      const liveVid = document.getElementById("editorVideoPlayer");
+      if (activeClip && activeClip.id === clip.id && liveVid && liveVid.readyState >= 2) {
+        const instant = captureLiveVideoFrameForFilmstrip(clip, liveVid);
+        if (instant) return clip._filmstripFrames;
+      }
+      return Array.isArray(clip._filmstripFrames) ? clip._filmstripFrames : [];
+    }
+
+    // Track 1: Segmen Video Utama + Thumbnail Filmstrip Strip (0ms live capture + 10%..90% progressive extraction, 500ms timeout)
+    async function ensureVideoFilmstripThumbnails(clip, opts) {
       if (!clip) return;
-      if (clip._filmstripLoading || (Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.length > 0)) {
+      const forceRefresh = Boolean(opts && opts.forceRefresh);
+      if (!forceRefresh && (clip._filmstripLoading || (Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.length > 0))) {
         return;
       }
       if (!clip.videoUrl) {
@@ -25948,58 +26918,97 @@
         return;
       }
 
+      const preMapped = remapClipFilmstripCacheForRange(clip);
+      const fallbackBase = (preMapped && preMapped[0]) || clip.thumbnailUrl || INSTANT_FILMSTRIP_PLACEHOLDER_URI;
+      const slots = Array.from({ length: 6 }, function (_, idx) {
+        return (preMapped && preMapped[idx]) || fallbackBase;
+      });
+      if (slots[0] !== INSTANT_FILMSTRIP_PLACEHOLDER_URI) {
+        clip._filmstripFrames = slots.slice();
+        if (activeClip && activeClip.id === clip.id) renderTimelineVideoSegments();
+      }
+
+      const myGen = (clip._filmstripGen = (clip._filmstripGen || 0) + 1);
       clip._filmstripLoading = true;
       const thumbVid = document.createElement("video");
       thumbVid.muted = true;
       thumbVid.playsInline = true;
-      thumbVid.preload = "auto";
+      thumbVid.preload = "metadata";
+      thumbVid.crossOrigin = "anonymous";
       thumbVid.src = clip.videoUrl;
 
       try {
         await new Promise(function (resolve, reject) {
-          const to = setTimeout(function () { resolve(); }, 3000);
-          thumbVid.onloadeddata = function () { clearTimeout(to); resolve(); };
-          thumbVid.onerror = function () { clearTimeout(to); reject(new Error("Filmstrip video load error")); };
+          let settled = false;
+          const finish = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(to);
+            resolve();
+          };
+          const to = setTimeout(finish, 900);
+          thumbVid.onloadedmetadata = finish;
+          thumbVid.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(to);
+            reject(new Error("Filmstrip video load error"));
+          };
         });
 
-        const canvas = document.createElement("canvas");
-        canvas.width = 128;
-        canvas.height = 152;
-        const ctx = canvas.getContext("2d");
+        if (clip._filmstripGen !== myGen) return;
+
         const startS = Math.max(0, Number(clip.start_sec) || 0);
-        const vidDur = Number(thumbVid.duration) || (startS + 15);
+        const vidDur = (Number.isFinite(thumbVid.duration) && thumbVid.duration > 0) ? Number(thumbVid.duration) : (startS + 15);
         const endS = Math.min(Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15)), vidDur);
-        const frameCount = 12;
-        const frames = [];
+        const span = Math.max(0.4, endS - startS);
+        const frameCount = 6;
+        let decodedAny = false;
 
         for (let i = 0; i < frameCount; i++) {
-          const targetT = Math.max(0, Math.min(Math.max(0.05, vidDur - 0.05), startS + ((endS - startS) * (i + 0.5)) / frameCount));
+          if (clip._filmstripGen !== myGen) return;
+          const frac = 0.1 + 0.8 * (i / (frameCount - 1));
+          const targetT = Math.max(0.05, Math.min(Math.max(0.08, vidDur - 0.05), startS + span * frac));
           await new Promise(function (resolve) {
-            const st = setTimeout(resolve, 650);
-            thumbVid.onseeked = function () { clearTimeout(st); resolve(); };
-            try { thumbVid.currentTime = targetT; } catch (e) { clearTimeout(st); resolve(); }
+            let done = false;
+            const finishSeek = function () {
+              if (done) return;
+              done = true;
+              clearTimeout(st);
+              thumbVid.onseeked = null;
+              resolve();
+            };
+            const st = setTimeout(finishSeek, 500);
+            thumbVid.onseeked = finishSeek;
+            try { thumbVid.currentTime = targetT; } catch (e) { finishSeek(); }
           });
-          if (ctx && thumbVid.videoWidth > 0 && thumbVid.videoHeight > 0) {
-            const vw = thumbVid.videoWidth;
-            const vh = thumbVid.videoHeight;
-            const scale = Math.max(canvas.width / vw, canvas.height / vh);
-            const dw = vw * scale;
-            const dh = vh * scale;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            const drawY = dh > canvas.height ? (canvas.height - dh) * 0.18 : (canvas.height - dh) / 2;
-            ctx.drawImage(thumbVid, (canvas.width - dw) / 2, drawY, dw, dh);
-            try {
-              frames.push(canvas.toDataURL("image/jpeg", 0.8));
-            } catch (secErr) {}
+          if (clip._filmstripGen !== myGen) return;
+          const frameDataUrl = drawVideoElToFilmstripDataUrl(thumbVid);
+          if (frameDataUrl) {
+            upsertClipFilmstripTimedEntry(clip, targetT, frameDataUrl);
+            if (!decodedAny) {
+              decodedAny = true;
+              for (let k = i; k < frameCount; k++) {
+                if (!preMapped || !preMapped[k]) slots[k] = frameDataUrl;
+              }
+            }
+            slots[i] = frameDataUrl;
+            clip._filmstripFrames = slots.slice();
+            if (activeClip && activeClip.id === clip.id) {
+              renderTimelineVideoSegments();
+            }
           }
         }
-        clip._filmstripFrames = frames;
       } catch (err) {
-        clip._filmstripFrames = clip.thumbnailUrl ? [clip.thumbnailUrl] : [];
+        if (clip._filmstripGen === myGen && (!clip._filmstripFrames || clip._filmstripFrames.length === 0)) {
+          clip._filmstripFrames = clip.thumbnailUrl ? [clip.thumbnailUrl] : [];
+        }
       } finally {
-        clip._filmstripLoading = false;
-        try { thumbVid.removeAttribute("src"); thumbVid.load(); } catch (e) {}
-        if (activeClip && activeClip.id === clip.id) {
+        if (clip._filmstripGen === myGen) {
+          clip._filmstripLoading = false;
+        }
+        try { thumbVid.pause(); thumbVid.removeAttribute("src"); thumbVid.load(); } catch (e) {}
+        if (activeClip && activeClip.id === clip.id && clip._filmstripGen === myGen) {
           renderTimelineVideoSegments();
         }
       }
@@ -26011,9 +27020,12 @@
       if (!container) return;
       container.innerHTML = "";
       const segs = activeClip.videoSegments || [{ id: "vseg-default", start: 0, end: activeSegmentDuration, sourceOffset: 0, label: activeClip.title }];
-      const frames = Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
+      const baseFrames = Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
         ? activeClip._filmstripFrames
-        : (activeClip.thumbnailUrl ? Array.from({ length: 12 }, function () { return activeClip.thumbnailUrl; }) : []);
+        : (activeClip.thumbnailUrl ? [activeClip.thumbnailUrl] : [INSTANT_FILMSTRIP_PLACEHOLDER_URI]);
+      const frames = Array.from({ length: 12 }, function (_, idx) {
+        return baseFrames[idx % baseFrames.length];
+      });
 
       segs.forEach(function (seg) {
         const leftPct = Math.max(0, Math.min(100, (seg.start / activeSegmentDuration) * 100));
@@ -26659,151 +27671,254 @@
       updateEditorPreviewAtTime(editorCurrentTime);
     }
 
-    function toggleEditorPlay() {
-      if (!activeClip) return;
+    let editorAutoMutedDueToPolicy = false;
+
+    function syncEditorAutoMutedButton() {
+      const unmuteBtn = document.getElementById("btnEditorAutoMutedUnmute");
+      if (!unmuteBtn) return;
+      const shouldShow = Boolean(editorAutoMutedDueToPolicy && activeClip && activeClip.sourceMuted);
+      unmuteBtn.classList.toggle("d-none", !shouldShow);
+      unmuteBtn.classList.toggle("d-flex", shouldShow);
+    }
+
+    function unmuteEditorAfterAutoPolicy() {
+      editorAutoMutedDueToPolicy = false;
+      if (activeClip) {
+        activeClip.sourceMuted = false;
+        const videoEl = document.getElementById("editorVideoPlayer");
+        if (videoEl) {
+          videoEl.muted = false;
+          applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
+        }
+        updateSourceMuteButtonsUI();
+      }
+      syncEditorAutoMutedButton();
+    }
+
+    function syncEditorPlayButtonUI(playing) {
+      const btn = document.getElementById("btnTogglePlay");
+      if (!btn) return;
+      btn.innerHTML = playing
+        ? '<i class="bi bi-pause-fill me-1"></i><span>Jeda</span>'
+        : '<i class="bi bi-play-fill me-1"></i><span>Putar</span>';
+    }
+
+    function startEditorPlaybackLoop() {
+      if (editorTimer) {
+        cancelAnimationFrame(editorTimer);
+        clearInterval(editorTimer);
+        editorTimer = null;
+      }
       const videoEl = document.getElementById("editorVideoPlayer");
       const blurEl = document.getElementById("editorBgBlurVideo");
-      const btn = document.getElementById("btnTogglePlay");
-      if (isEditorPlaying) {
-        stopEditorPlayback();
-      } else {
-        isEditorPlaying = true;
-        editorLastSfxBucket = -1;
-        editorLastHookPopBucket = -1;
-        editorTriggeredSfxIds = {};
-        if (btn) btn.innerHTML = '<i class="bi bi-pause-fill me-1"></i> Jeda';
+      let lastFrameMs = performance.now();
 
-        const initMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-        const startSourceSec = initMapping ? initMapping.sourceTimeSec : (activeClip.start_sec + editorCurrentTime);
+      function stepEditorRaf(nowMs) {
+        if (!isEditorPlaying || !activeClip) {
+          editorTimer = null;
+          return;
+        }
+        const baseSpd = activeClip.videoSpeed || 1.0;
+        const prog = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
+        const speed = Math.max(0.1, Math.min(100.0, baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", prog)));
+        const dtSec = Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
+        lastFrameMs = nowMs;
+        const useManualStep = speed > 4.0;
 
         if (activeClip.videoUrl && videoEl) {
-          const baseSpd = activeClip.videoSpeed || 1.0;
-          const initProg = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
-          const initEffSpd = Math.max(0.1, Math.min(100.0, baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", initProg)));
-          applyVideoPitchAndRateSafe(videoEl, initEffSpd, activeClip.changeAudioPitch);
-          applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
-          videoEl.currentTime = startSourceSec;
-          if (initEffSpd <= 4.0) {
-            videoEl.play().catch(function () {});
-          } else {
-            videoEl.pause();
-          }
-          if (blurEl && isCanvasBlurActive(activeClip)) {
-            applyVideoPitchAndRateSafe(blurEl, initEffSpd, activeClip.changeAudioPitch);
-            blurEl.currentTime = startSourceSec;
-            if (initEffSpd <= 4.0) blurEl.play().catch(function () {});
-            else blurEl.pause();
-          }
-        } else {
-          mountEditorYoutubeEmbed(editorCurrentTime, true);
-        }
-
-        startLiveAudioMix(editorCurrentTime);
-
-        let lastFrameMs = performance.now();
-        function stepEditorRaf(nowMs) {
-          if (!isEditorPlaying || !activeClip) {
-            editorTimer = null;
-            return;
-          }
-          const baseSpd = activeClip.videoSpeed || 1.0;
-          const prog = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
-          const speed = Math.max(0.1, Math.min(100.0, baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", prog)));
-          const dtSec = Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
-          lastFrameMs = nowMs;
-          const useManualStep = speed > 4.0;
-
-          if (activeClip.videoUrl && videoEl) {
-            if (useManualStep) {
-              if (!videoEl.paused) {
-                try { videoEl.pause(); } catch (e) {}
-              }
-              if (blurEl && !blurEl.paused) {
-                try { blurEl.pause(); } catch (e) {}
-              }
-            } else {
-              if (videoEl.paused) {
-                videoEl.play().catch(function () {});
-              }
-              if (Math.abs((videoEl.playbackRate || 1) - speed) > 0.03) {
-                applyVideoPitchAndRateSafe(videoEl, speed, activeClip.changeAudioPitch);
-              }
-              if (blurEl && isCanvasBlurActive(activeClip)) {
-                if (blurEl.paused) blurEl.play().catch(function () {});
-                if (Math.abs((blurEl.playbackRate || 1) - speed) > 0.03) {
-                  applyVideoPitchAndRateSafe(blurEl, speed, activeClip.changeAudioPitch);
-                }
-              }
-              applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
-            }
-          }
-
-          const curMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
           if (useManualStep) {
+            if (!videoEl.paused) {
+              try { videoEl.pause(); } catch (e) {}
+            }
+            if (blurEl && !blurEl.paused) {
+              try { blurEl.pause(); } catch (e) {}
+            }
             editorCurrentTime += dtSec * speed;
             const nextMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-            if (activeClip.videoUrl && videoEl && nextMapping && !videoEl.seeking) {
+            if (nextMapping && !videoEl.seeking) {
               videoEl.currentTime = nextMapping.sourceTimeSec;
               if (blurEl && isCanvasBlurActive(activeClip) && !blurEl.seeking) {
                 blurEl.currentTime = nextMapping.sourceTimeSec;
               }
             }
-          } else if (activeClip.videoUrl && videoEl) {
-            // Lock tightly 1:1 to actual HTML5 video.currentTime ONLY while playing (zero drift on buffer/seek/pause)
+          } else {
+            if (Math.abs((videoEl.playbackRate || 1) - speed) > 0.03) {
+              applyVideoPitchAndRateSafe(videoEl, speed, activeClip.changeAudioPitch);
+            }
+            if (blurEl && isCanvasBlurActive(activeClip)) {
+              if (blurEl.paused && !videoEl.paused) blurEl.play().catch(function () {});
+              if (Math.abs((blurEl.playbackRate || 1) - speed) > 0.03) {
+                applyVideoPitchAndRateSafe(blurEl, speed, activeClip.changeAudioPitch);
+              }
+            }
+            applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
+            const curMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
             if (!videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2 && curMapping && curMapping.seg) {
               const expectedOffsetInSeg = Math.max(0, videoEl.currentTime - (activeClip.start_sec + (curMapping.seg.sourceOffset !== undefined ? curMapping.seg.sourceOffset : curMapping.seg.start)));
-              const mappedRel = curMapping.seg.start + expectedOffsetInSeg;
-              editorCurrentTime = mappedRel;
-            }
-          } else if (!activeClip.videoUrl && editorYtPlayer && editorYtPlayerReady) {
-            // Lock strictly to YouTube IFrame live clock when playerState === PLAYING (1); pause advancement while buffering/paused
-            const apiState = typeof editorYtPlayer.getPlayerState === "function" ? editorYtPlayer.getPlayerState() : -1;
-            const isYtPlaying = (window.YT && apiState === window.YT.PlayerState.PLAYING) || editorYtPlayerState === 1;
-            if (isYtPlaying) {
-              try {
-                const ifr = typeof editorYtPlayer.getIframe === "function" ? editorYtPlayer.getIframe() : null;
-                if (ifr && ifr.contentWindow && (!editorYtLastTimeUpdatedAt || nowMs - editorYtLastTimeUpdatedAt >= 95)) {
-                  ifr.contentWindow.postMessage(JSON.stringify({ event: "command", func: "getCurrentTime", args: [] }), "*");
-                }
-              } catch (e) {}
-              const ytNow = typeof editorYtPlayer.getCurrentTime === "function"
-                ? Number(editorYtPlayer.getCurrentTime())
-                : (editorYtLastTime !== null ? editorYtLastTime : activeClip.start_sec + editorCurrentTime);
-              editorCurrentTime = Math.max(0, ytNow - activeClip.start_sec);
+              editorCurrentTime = curMapping.seg.start + expectedOffsetInSeg;
             }
           }
-
-          if (editorCurrentTime >= activeSegmentDuration) {
-            editorCurrentTime = 0;
-            editorLastSfxBucket = -1;
-            editorLastHookPopBucket = -1;
-            editorTriggeredSfxIds = {};
-            const loopMapping = resolveTimelineVideoMapping(activeClip, 0);
-            const loopSrc = loopMapping ? loopMapping.sourceTimeSec : activeClip.start_sec;
-            if (activeClip.videoUrl && videoEl) {
-              videoEl.currentTime = loopSrc;
-              if (blurEl && isCanvasBlurActive(activeClip)) blurEl.currentTime = loopSrc;
-            } else if (!activeClip.videoUrl && editorYtPlayer && editorYtPlayerReady) {
-              try { editorYtPlayer.seekTo(loopSrc, true); } catch (e) {}
-            }
-            startLiveAudioMix(0);
-          }
-
-          if (Array.isArray(activeClip.sfxEvents)) {
-            activeClip.sfxEvents.forEach(function (ev) {
-              const evTime = ev.start !== undefined ? ev.start : ev.time;
-              if (!ev.muted && !editorTriggeredSfxIds[ev.id] && Math.abs(editorCurrentTime - evTime) < 0.12) {
-                editorTriggeredSfxIds[ev.id] = true;
-                playLivePreviewSfx(ev, (ev.volume !== undefined ? ev.volume : 100) / 100);
+        } else if (!activeClip.videoUrl && editorYtPlayer && editorYtPlayerReady) {
+          const apiState = typeof editorYtPlayer.getPlayerState === "function" ? editorYtPlayer.getPlayerState() : -1;
+          const isYtPlaying = (window.YT && apiState === window.YT.PlayerState.PLAYING) || editorYtPlayerState === 1;
+          if (isYtPlaying) {
+            try {
+              const ifr = typeof editorYtPlayer.getIframe === "function" ? editorYtPlayer.getIframe() : null;
+              if (ifr && ifr.contentWindow && (!editorYtLastTimeUpdatedAt || nowMs - editorYtLastTimeUpdatedAt >= 95)) {
+                ifr.contentWindow.postMessage(JSON.stringify({ event: "command", func: "getCurrentTime", args: [] }), "*");
               }
-            });
+            } catch (e) {}
+            const ytNow = typeof editorYtPlayer.getCurrentTime === "function"
+              ? Number(editorYtPlayer.getCurrentTime())
+              : (editorYtLastTime !== null ? editorYtLastTime : activeClip.start_sec + editorCurrentTime);
+            editorCurrentTime = Math.max(0, ytNow - activeClip.start_sec);
           }
-
-          updateEditorPreviewAtTime(editorCurrentTime, dtSec * speed);
-          editorTimer = requestAnimationFrame(stepEditorRaf);
         }
+
+        // End-of-clip pause strictly when active clip bounds finish
+        if (editorCurrentTime >= activeSegmentDuration) {
+          editorCurrentTime = activeSegmentDuration;
+          stopEditorPlayback();
+          updateEditorPreviewAtTime(editorCurrentTime);
+          return;
+        }
+
+        if (Array.isArray(activeClip.sfxEvents)) {
+          activeClip.sfxEvents.forEach(function (ev) {
+            const evTime = ev.start !== undefined ? ev.start : ev.time;
+            if (!ev.muted && !editorTriggeredSfxIds[ev.id] && Math.abs(editorCurrentTime - evTime) < 0.12) {
+              editorTriggeredSfxIds[ev.id] = true;
+              playLivePreviewSfx(ev, (ev.volume !== undefined ? ev.volume : 100) / 100);
+            }
+          });
+        }
+
+        updateEditorPreviewAtTime(editorCurrentTime, dtSec * speed);
         editorTimer = requestAnimationFrame(stepEditorRaf);
       }
+
+      editorTimer = requestAnimationFrame(stepEditorRaf);
+    }
+
+    (function bindEditorVideoNativePlaybackEvents() {
+      const videoEl = document.getElementById("editorVideoPlayer");
+      if (!videoEl || videoEl._nativeEventsBound) return;
+      videoEl._nativeEventsBound = true;
+
+      videoEl.addEventListener("play", function () {
+        if (!activeClip || !activeClip.videoUrl) return;
+        isEditorPlaying = true;
+        syncEditorPlayButtonUI(true);
+        if (!editorTimer) {
+          startEditorPlaybackLoop();
+        }
+      });
+
+      videoEl.addEventListener("pause", function () {
+        if (!activeClip || !activeClip.videoUrl) return;
+        const baseSpd = activeClip.videoSpeed || 1.0;
+        const prog = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
+        const effSpd = baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", prog);
+        if (effSpd > 4.0 && isEditorPlaying) return;
+        isEditorPlaying = false;
+        syncEditorPlayButtonUI(false);
+        stopLiveAudioMix();
+        if (editorTimer) {
+          cancelAnimationFrame(editorTimer);
+          clearInterval(editorTimer);
+          editorTimer = null;
+        }
+        const blurEl = document.getElementById("editorBgBlurVideo");
+        if (blurEl && !blurEl.paused) {
+          try { blurEl.pause(); } catch (e) {}
+        }
+      });
+
+      videoEl.addEventListener("ended", function () {
+        if (!activeClip || !activeClip.videoUrl) return;
+        isEditorPlaying = false;
+        syncEditorPlayButtonUI(false);
+        stopLiveAudioMix();
+        if (editorTimer) {
+          cancelAnimationFrame(editorTimer);
+          clearInterval(editorTimer);
+          editorTimer = null;
+        }
+      });
+    })();
+
+    async function toggleEditorPlay() {
+      if (!activeClip) return;
+      const videoEl = document.getElementById("editorVideoPlayer");
+      const blurEl = document.getElementById("editorBgBlurVideo");
+
+      if (isEditorPlaying || (activeClip.videoUrl && videoEl && !videoEl.paused && !videoEl.ended)) {
+        stopEditorPlayback();
+        return;
+      }
+
+      if (editorCurrentTime >= activeSegmentDuration - 0.08) {
+        editorCurrentTime = 0;
+      }
+      editorLastSfxBucket = -1;
+      editorLastHookPopBucket = -1;
+      editorTriggeredSfxIds = {};
+
+      const initMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+      const startSourceSec = initMapping ? initMapping.sourceTimeSec : (activeClip.start_sec + editorCurrentTime);
+
+      if (activeClip.videoUrl && videoEl) {
+        const baseSpd = activeClip.videoSpeed || 1.0;
+        const initProg = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
+        const initEffSpd = Math.max(0.1, Math.min(100.0, baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", initProg)));
+        applyVideoPitchAndRateSafe(videoEl, initEffSpd, activeClip.changeAudioPitch);
+        applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
+        try {
+          if (Math.abs((videoEl.currentTime || 0) - startSourceSec) > 0.12) {
+            videoEl.currentTime = startSourceSec;
+          }
+        } catch (e) {}
+
+        if (initEffSpd <= 4.0) {
+          try {
+            await videoEl.play();
+            editorAutoMutedDueToPolicy = false;
+            syncEditorAutoMutedButton();
+          } catch (playErr) {
+            // Mobile autoplay fallback: retry muted so playback starts cleanly instead of sticking at 00:00.0
+            try {
+              videoEl.muted = true;
+              activeClip.sourceMuted = true;
+              editorAutoMutedDueToPolicy = true;
+              updateSourceMuteButtonsUI();
+              syncEditorAutoMutedButton();
+              await videoEl.play();
+            } catch (mutedErr) {
+              isEditorPlaying = false;
+              syncEditorPlayButtonUI(false);
+              return;
+            }
+          }
+          isEditorPlaying = true;
+          syncEditorPlayButtonUI(true);
+          if (blurEl && isCanvasBlurActive(activeClip)) {
+            applyVideoPitchAndRateSafe(blurEl, initEffSpd, activeClip.changeAudioPitch);
+            try { blurEl.currentTime = startSourceSec; } catch (e) {}
+            blurEl.play().catch(function () {});
+          }
+        } else {
+          videoEl.pause();
+          isEditorPlaying = true;
+          syncEditorPlayButtonUI(true);
+        }
+      } else {
+        isEditorPlaying = true;
+        syncEditorPlayButtonUI(true);
+        mountEditorYoutubeEmbed(editorCurrentTime, true);
+      }
+
+      startLiveAudioMix(editorCurrentTime);
+      startEditorPlaybackLoop();
     }
 
     function stopEditorPlayback() {
@@ -26815,9 +27930,13 @@
         editorTimer = null;
       }
       const videoEl = document.getElementById("editorVideoPlayer");
-      if (videoEl) videoEl.pause();
+      if (videoEl && !videoEl.paused) {
+        try { videoEl.pause(); } catch (e) {}
+      }
       const blurEl = document.getElementById("editorBgBlurVideo");
-      if (blurEl) blurEl.pause();
+      if (blurEl && !blurEl.paused) {
+        try { blurEl.pause(); } catch (e) {}
+      }
       const brollContainer = document.getElementById("editorBrollLayersContainer");
       if (brollContainer) {
         brollContainer.querySelectorAll("video").forEach(function (v) {
@@ -26827,8 +27946,7 @@
       if (editorYtPlayer && editorYtPlayerReady && typeof editorYtPlayer.pauseVideo === "function") {
         try { editorYtPlayer.pauseVideo(); } catch (e) {}
       }
-      const btn = document.getElementById("btnTogglePlay");
-      if (btn) btn.innerHTML = '<i class="bi bi-play-fill me-1"></i> Putar';
+      syncEditorPlayButtonUI(false);
     }
 
     let programmaticTimelineScrollUntil = 0;
@@ -26848,7 +27966,7 @@
       const frac = Math.max(0, Math.min(1, Number(tSec) / dur));
       const targetLeft = Math.round(frac * trackW);
       if (Math.abs(scroller.scrollLeft - targetLeft) >= 1) {
-        programmaticTimelineScrollUntil = performance.now() + 75;
+        programmaticTimelineScrollUntil = performance.now() + 140;
         scroller.scrollLeft = targetLeft;
       }
     }
@@ -26955,8 +28073,7 @@
 
       scroller.addEventListener("scroll", function () {
         if (window.innerWidth >= 768 || !activeClip) return;
-        if (isPinching || performance.now() < programmaticTimelineScrollUntil) return;
-        isUserTouchScrollingTimeline = true;
+        if (isPinching || isEditorPlaying || !isUserTouchScrollingTimeline || performance.now() < programmaticTimelineScrollUntil) return;
         if (mobileTimelineUserScrollEndTimer) clearTimeout(mobileTimelineUserScrollEndTimer);
         mobileTimelineUserScrollEndTimer = setTimeout(function () {
           isUserTouchScrollingTimeline = false;
@@ -27127,17 +28244,33 @@
         }, { passive: false });
       }
 
-      // 2) Freely Drag Hook & Subtitle Overlays Anywhere (0-100% X/Y with Center Snap & Scale Preservation)
+      function showPinchScaleBadge(pct) {
+        const badge = document.getElementById("editorPinchScaleBadge");
+        if (!badge) return;
+        badge.textContent = Math.round(pct) + "%";
+        badge.classList.remove("d-none");
+      }
+      function hidePinchScaleBadge() {
+        const badge = document.getElementById("editorPinchScaleBadge");
+        if (badge) badge.classList.add("d-none");
+      }
+
+      // 2) Freely Drag Hook & Subtitle Overlays Anywhere (0-100% X/Y + 2-Finger Pinch-to-Zoom 40-250%)
       function bindFreeStageOverlayDrag(elId, targetKind, getActiveItem) {
         const el = document.getElementById(elId);
         if (!el || !stage) return;
+
+        let activeSingleDragCancel = null;
+        let pinchState = { active: false, item: null, startDist: 0, startScale: 100, changed: false };
+
         el.addEventListener("pointerdown", function (ev) {
-          if (!activeClip) return;
+          if (!activeClip || pinchState.active) return;
           ev.stopPropagation();
           ev.preventDefault();
           const item = getActiveItem();
           if (!item) return;
 
+          if (activeSingleDragCancel) activeSingleDragCancel();
           selectEditorTarget(targetKind, item.id);
           el.classList.add("is-dragging");
           const rect = stage.getBoundingClientRect();
@@ -27146,8 +28279,10 @@
           const origX = item.posX !== undefined ? Number(item.posX) : 50;
           const origY = item.posY !== undefined ? Number(item.posY) : (targetKind === "hook" ? 76 : 56);
           let moved = false;
+          let cancelled = false;
 
           function onMove(moveEv) {
+            if (cancelled || pinchState.active) return;
             const dx = moveEv.clientX - startClientX;
             const dy = moveEv.clientY - startClientY;
             if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
@@ -27171,7 +28306,7 @@
                 s.posY = nextY;
               });
             }
-            const scaleVal = Math.max(0.5, Math.min(1.8, (Number(item.scalePercent) || 100) / 100));
+            const scaleVal = Math.max(0.4, Math.min(2.5, (Number(item.scalePercent) || 100) / 100));
             el.style.left = nextX + "%";
             el.style.top = nextY + "%";
             el.style.bottom = "auto";
@@ -27200,32 +28335,108 @@
             }
           }
 
-          function onUp() {
+          function cleanup(saveHistory) {
             el.classList.remove("is-dragging");
             const readoutEl = document.getElementById("editorSubtitleDragReadout");
             if (readoutEl) readoutEl.classList.add("d-none");
             showCenterGuides(false, false);
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
-            if (moved) pushEditorHistorySnapshot();
+            window.removeEventListener("pointercancel", onUp);
+            if (activeSingleDragCancel === cancelSelf) activeSingleDragCancel = null;
+            if (saveHistory && moved) pushEditorHistorySnapshot();
           }
 
+          function cancelSelf() {
+            cancelled = true;
+            cleanup(moved);
+          }
+
+          function onUp() {
+            if (cancelled) return;
+            cleanup(true);
+          }
+
+          activeSingleDragCancel = cancelSelf;
           window.addEventListener("pointermove", onMove);
           window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
         });
+
+        el.addEventListener("touchstart", function (ev) {
+          if (!activeClip) return;
+          ev.stopPropagation();
+          if (ev.touches.length === 2) {
+            const item = getActiveItem();
+            if (!item) return;
+            ev.preventDefault();
+            if (activeSingleDragCancel) activeSingleDragCancel();
+            selectEditorTarget(targetKind, item.id);
+            const t1 = ev.touches[0];
+            const t2 = ev.touches[1];
+            const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            const curSc = Math.max(40, Math.min(250, Math.round(Number(item.scalePercent) || 100)));
+            pinchState = { active: true, item: item, startDist: Math.max(10, dist), startScale: curSc, changed: false };
+            showPinchScaleBadge(curSc);
+          }
+        }, { passive: false });
+
+        el.addEventListener("touchmove", function (ev) {
+          if (!pinchState.active || !pinchState.item || ev.touches.length < 2) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const t1 = ev.touches[0];
+          const t2 = ev.touches[1];
+          const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+          const nextScale = Math.max(40, Math.min(250, Math.round(pinchState.startScale * (dist / pinchState.startDist))));
+          if (nextScale !== pinchState.item.scalePercent) {
+            pinchState.changed = true;
+            pinchState.item.scalePercent = nextScale;
+            if (targetKind === "subtitle" && editorBatchApplySubPos && activeClip && Array.isArray(activeClip.subtitles)) {
+              activeClip.subtitles.forEach(function (s) {
+                s.scalePercent = nextScale;
+              });
+            }
+          }
+          el.style.transform = "translate(-50%, -50%) scale(" + (nextScale / 100).toFixed(3) + ")";
+          const scEl = document.getElementById(targetKind === "hook" ? "propHookScale" : "propSubScale");
+          const scVal = document.getElementById(targetKind === "hook" ? "propHookScaleVal" : "propSubScaleVal");
+          if (scEl) scEl.value = nextScale;
+          if (scVal) scVal.textContent = nextScale + "%";
+          showPinchScaleBadge(nextScale);
+        }, { passive: false });
+
+        function endSubtitlePinch(ev) {
+          if (!pinchState.active) return;
+          if (ev && ev.touches && ev.touches.length >= 2) return;
+          const didChange = pinchState.changed;
+          pinchState.active = false;
+          pinchState.item = null;
+          hidePinchScaleBadge();
+          if (didChange) {
+            updateEditorPreviewAtTime(editorCurrentTime);
+            pushEditorHistorySnapshot();
+          }
+        }
+        el.addEventListener("touchend", endSubtitlePinch, { passive: true });
+        el.addEventListener("touchcancel", endSubtitlePinch, { passive: true });
       }
 
-      // 2) Multi-Layer Event Delegation for Track 3 Teks Overlays (0-100% Drag + Corner Resize)
+      // 2) Multi-Layer Event Delegation for Track 3 Teks Overlays (0-100% Drag + Corner Resize + 2-Finger Pinch Zoom 40-250%)
       const textLayersContainer = document.getElementById("editorTextLayersContainer");
       if (textLayersContainer && stage) {
+        let activeTextDragCancel = null;
+        let textPinchState = { active: false, hookId: null, item: null, startDist: 0, startScale: 100, changed: false };
+
         textLayersContainer.addEventListener("pointerdown", function (ev) {
-          if (!activeClip || !Array.isArray(activeClip.hookOverlays)) return;
+          if (!activeClip || !Array.isArray(activeClip.hookOverlays) || textPinchState.active) return;
           const layerEl = ev.target && ev.target.closest ? ev.target.closest(".editor-text-layer[data-hook-id]") : null;
           if (!layerEl) return;
           const hId = layerEl.getAttribute("data-hook-id");
           const hItem = activeClip.hookOverlays.find(function (h) { return h.id === hId; });
           if (!hItem) return;
 
+          if (activeTextDragCancel) activeTextDragCancel();
           const isResizeHandle = Boolean(ev.target.closest && ev.target.closest(".editor-text-resize-handle"));
           ev.stopPropagation();
           ev.preventDefault();
@@ -27240,15 +28451,17 @@
           const startClientY = ev.clientY;
 
           if (isResizeHandle) {
-            const origScale = Math.max(50, Math.min(180, Number(hItem.scalePercent) || 100));
+            const origScale = Math.max(40, Math.min(250, Number(hItem.scalePercent) || 100));
             let resized = false;
+            let cancelled = false;
 
             function onTextResizeMove(moveEv) {
+              if (cancelled || textPinchState.active) return;
               const dx = moveEv.clientX - startClientX;
               const dy = moveEv.clientY - startClientY;
               const deltaPct = ((dx * 1.4 + dy * 0.7) / Math.max(120, rect.width)) * 120;
               if (Math.abs(deltaPct) >= 1) resized = true;
-              const nextScale = Math.max(50, Math.min(180, Math.round(origScale + deltaPct)));
+              const nextScale = Math.max(40, Math.min(250, Math.round(origScale + deltaPct)));
               hItem.scalePercent = nextScale;
               const liveEl = getLiveLayerEl();
               if (liveEl) liveEl.style.transform = "translate(-50%, -50%) scale(" + (nextScale / 100).toFixed(3) + ")";
@@ -27256,19 +28469,35 @@
               const scVal = document.getElementById("propHookScaleVal");
               if (scEl) scEl.value = nextScale;
               if (scVal) scVal.textContent = nextScale + "%";
+              showPinchScaleBadge(nextScale);
             }
 
-            function onTextResizeUp() {
+            function cleanupResize(saveHistory) {
+              hidePinchScaleBadge();
               window.removeEventListener("pointermove", onTextResizeMove);
               window.removeEventListener("pointerup", onTextResizeUp);
-              if (resized) {
+              window.removeEventListener("pointercancel", onTextResizeUp);
+              if (activeTextDragCancel === cancelResizeSelf) activeTextDragCancel = null;
+              if (saveHistory && resized) {
                 updateEditorPreviewAtTime(editorCurrentTime);
                 pushEditorHistorySnapshot();
               }
             }
 
+            function cancelResizeSelf() {
+              cancelled = true;
+              cleanupResize(resized);
+            }
+
+            function onTextResizeUp() {
+              if (cancelled) return;
+              cleanupResize(true);
+            }
+
+            activeTextDragCancel = cancelResizeSelf;
             window.addEventListener("pointermove", onTextResizeMove);
             window.addEventListener("pointerup", onTextResizeUp);
+            window.addEventListener("pointercancel", onTextResizeUp);
             return;
           }
 
@@ -27277,8 +28506,10 @@
           const origX = hItem.posX !== undefined ? Number(hItem.posX) : 50;
           const origY = hItem.posY !== undefined ? Number(hItem.posY) : 76;
           let moved = false;
+          let cancelled = false;
 
           function onTextMove(moveEv) {
+            if (cancelled || textPinchState.active) return;
             const dx = moveEv.clientX - startClientX;
             const dy = moveEv.clientY - startClientY;
             if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
@@ -27309,21 +28540,93 @@
             if (hy) hy.value = nextY;
           }
 
-          function onTextUp() {
+          function cleanupMove(saveHistory) {
             const liveEl = getLiveLayerEl();
             if (liveEl) liveEl.classList.remove("is-dragging");
             showCenterGuides(false, false);
             window.removeEventListener("pointermove", onTextMove);
             window.removeEventListener("pointerup", onTextUp);
-            if (moved) {
+            window.removeEventListener("pointercancel", onTextUp);
+            if (activeTextDragCancel === cancelMoveSelf) activeTextDragCancel = null;
+            if (saveHistory && moved) {
               updateEditorPreviewAtTime(editorCurrentTime);
               pushEditorHistorySnapshot();
             }
           }
 
+          function cancelMoveSelf() {
+            cancelled = true;
+            cleanupMove(moved);
+          }
+
+          function onTextUp() {
+            if (cancelled) return;
+            cleanupMove(true);
+          }
+
+          activeTextDragCancel = cancelMoveSelf;
           window.addEventListener("pointermove", onTextMove);
           window.addEventListener("pointerup", onTextUp);
+          window.addEventListener("pointercancel", onTextUp);
         });
+
+        textLayersContainer.addEventListener("touchstart", function (ev) {
+          if (!activeClip || !Array.isArray(activeClip.hookOverlays)) return;
+          const layerEl = ev.target && ev.target.closest ? ev.target.closest(".editor-text-layer[data-hook-id]") : null;
+          if (!layerEl) return;
+          ev.stopPropagation();
+          if (ev.touches.length === 2) {
+            const hId = layerEl.getAttribute("data-hook-id");
+            const hItem = activeClip.hookOverlays.find(function (h) { return h.id === hId; });
+            if (!hItem) return;
+            ev.preventDefault();
+            if (activeTextDragCancel) activeTextDragCancel();
+            selectEditorTarget("hook", hItem.id);
+            const t1 = ev.touches[0];
+            const t2 = ev.touches[1];
+            const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+            const curSc = Math.max(40, Math.min(250, Math.round(Number(hItem.scalePercent) || 100)));
+            textPinchState = { active: true, hookId: hId, item: hItem, startDist: Math.max(10, dist), startScale: curSc, changed: false };
+            showPinchScaleBadge(curSc);
+          }
+        }, { passive: false });
+
+        textLayersContainer.addEventListener("touchmove", function (ev) {
+          if (!textPinchState.active || !textPinchState.item || ev.touches.length < 2) return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          const t1 = ev.touches[0];
+          const t2 = ev.touches[1];
+          const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+          const nextScale = Math.max(40, Math.min(250, Math.round(textPinchState.startScale * (dist / textPinchState.startDist))));
+          if (nextScale !== textPinchState.item.scalePercent) {
+            textPinchState.changed = true;
+            textPinchState.item.scalePercent = nextScale;
+          }
+          const liveEl = textLayersContainer.querySelector('.editor-text-layer[data-hook-id="' + textPinchState.hookId + '"]');
+          if (liveEl) liveEl.style.transform = "translate(-50%, -50%) scale(" + (nextScale / 100).toFixed(3) + ")";
+          const scEl = document.getElementById("propHookScale");
+          const scVal = document.getElementById("propHookScaleVal");
+          if (scEl) scEl.value = nextScale;
+          if (scVal) scVal.textContent = nextScale + "%";
+          showPinchScaleBadge(nextScale);
+        }, { passive: false });
+
+        function endTextPinch(ev) {
+          if (!textPinchState.active) return;
+          if (ev && ev.touches && ev.touches.length >= 2) return;
+          const didChange = textPinchState.changed;
+          textPinchState.active = false;
+          textPinchState.hookId = null;
+          textPinchState.item = null;
+          hidePinchScaleBadge();
+          if (didChange) {
+            updateEditorPreviewAtTime(editorCurrentTime);
+            pushEditorHistorySnapshot();
+          }
+        }
+        textLayersContainer.addEventListener("touchend", endTextPinch, { passive: true });
+        textLayersContainer.addEventListener("touchcancel", endTextPinch, { passive: true });
       }
 
       // 3) Multi-Layer Event Delegation for Track 4 B-Roll & Custom Overlays (0-100% Drag + Corner Resize)
@@ -27431,6 +28734,133 @@
           || activeClip.subtitles.find(function (s) { return s.id === selectedSubtitleId; })
           || activeClip.subtitles[0];
       });
+
+      // 4) Interactive 3x3 Dashed Crop Box Drag (Move + Corner/Edge Resize inside Source Video Rect)
+      const cropBoxEl = document.getElementById("editorCropBox");
+      if (cropBoxEl && stage) {
+        cropBoxEl.addEventListener("pointerdown", function (ev) {
+          if (!activeClip || !isPangkasModeActive()) return;
+          const handleEl = ev.target && ev.target.closest ? ev.target.closest("[data-crop-handle]") : cropBoxEl;
+          const handle = (handleEl && handleEl.getAttribute("data-crop-handle")) || "move";
+          ev.stopPropagation();
+          ev.preventDefault();
+          try {
+            if (handleEl && typeof handleEl.setPointerCapture === "function") {
+              handleEl.setPointerCapture(ev.pointerId);
+            }
+          } catch (e) {}
+
+          const videoEl = document.getElementById("editorVideoPlayer");
+          const m = getEditorStageMetrics(activeClip, videoEl, true);
+          const fitW = Math.max(40, m.sourceFitBox.w);
+          const fitH = Math.max(40, m.sourceFitBox.h);
+          const startRect = getActiveClipCropRect(activeClip);
+          const startX = ev.clientX;
+          const startY = ev.clientY;
+          const presetKey = activeClip.cropPreset || "free";
+          const ratioSpec = CROP_PRESET_RATIOS[presetKey];
+          const lockedAspect = handle === "move"
+            ? null
+            : (ratioSpec === "original" ? (m.vw / m.vh) : (typeof ratioSpec === "number" ? ratioSpec : null));
+          let changed = false;
+
+          function onCropMove(moveEv) {
+            const dxPx = moveEv.clientX - startX;
+            const dyPx = moveEv.clientY - startY;
+            if (Math.abs(dxPx) > 1 || Math.abs(dyPx) > 1) changed = true;
+
+            const minW = Math.max(24, fitW * 0.12);
+            const minH = Math.max(24, fitH * 0.12);
+            let px = (startRect.x / 100) * fitW;
+            let py = (startRect.y / 100) * fitH;
+            let pw = (startRect.width / 100) * fitW;
+            let ph = (startRect.height / 100) * fitH;
+            const right0 = px + pw;
+            const bottom0 = py + ph;
+
+            if (handle === "move") {
+              px = Math.max(0, Math.min(fitW - pw, px + dxPx));
+              py = Math.max(0, Math.min(fitH - ph, py + dyPx));
+            } else {
+              let nextLeft = px;
+              let nextTop = py;
+              let nextRight = right0;
+              let nextBottom = bottom0;
+
+              if (handle.indexOf("w") !== -1) {
+                nextLeft = Math.max(0, Math.min(right0 - minW, px + dxPx));
+              }
+              if (handle.indexOf("e") !== -1) {
+                nextRight = Math.min(fitW, Math.max(px + minW, right0 + dxPx));
+              }
+              if (handle.indexOf("n") !== -1) {
+                nextTop = Math.max(0, Math.min(bottom0 - minH, py + dyPx));
+              }
+              if (handle.indexOf("s") !== -1) {
+                nextBottom = Math.min(fitH, Math.max(py + minH, bottom0 + dyPx));
+              }
+
+              pw = nextRight - nextLeft;
+              ph = nextBottom - nextTop;
+              px = nextLeft;
+              py = nextTop;
+
+              if (lockedAspect && lockedAspect > 0) {
+                if (handle === "n" || handle === "s") {
+                  const targetW = Math.max(minW, ph * lockedAspect);
+                  const cx = nextLeft + pw / 2;
+                  const clampedW = Math.min(fitW, targetW);
+                  const clampedH = clampedW / lockedAspect;
+                  px = Math.max(0, Math.min(fitW - clampedW, cx - clampedW / 2));
+                  pw = clampedW;
+                  ph = Math.min(fitH, clampedH);
+                  py = handle === "n" ? Math.max(0, bottom0 - ph) : Math.min(fitH - ph, nextTop);
+                } else {
+                  let targetH = Math.max(minH, pw / lockedAspect);
+                  if (handle.indexOf("n") !== -1) {
+                    const maxAvailH = bottom0;
+                    if (targetH > maxAvailH) {
+                      targetH = maxAvailH;
+                      pw = targetH * lockedAspect;
+                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
+                    }
+                    ph = targetH;
+                    py = bottom0 - ph;
+                  } else {
+                    const maxAvailH = fitH - nextTop;
+                    if (targetH > maxAvailH) {
+                      targetH = maxAvailH;
+                      pw = targetH * lockedAspect;
+                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
+                    }
+                    ph = targetH;
+                    py = nextTop;
+                  }
+                }
+              }
+            }
+
+            activeClip.cropRect = normalizeClipCropRect({
+              x: (px / fitW) * 100,
+              y: (py / fitH) * 100,
+              width: (pw / fitW) * 100,
+              height: (ph / fitH) * 100
+            });
+            renderCropOverlayBoxDOM();
+          }
+
+          function onCropUp() {
+            window.removeEventListener("pointermove", onCropMove);
+            window.removeEventListener("pointerup", onCropUp);
+            window.removeEventListener("pointercancel", onCropUp);
+            if (changed) pushEditorHistorySnapshot();
+          }
+
+          window.addEventListener("pointermove", onCropMove);
+          window.addEventListener("pointerup", onCropUp);
+          window.addEventListener("pointercancel", onCropUp);
+        });
+      }
     })();
 
     function updateEditorPreviewAtTime(t, dtClipSec, skipMobileScrollSync) {
@@ -27582,7 +29012,7 @@
             textLayersHost.innerHTML = "";
             stageHookEntries.forEach(function (entry) {
               const h = entry.hook;
-              const hScale = Math.max(0.5, Math.min(1.8, (Number(h.scalePercent) || 100) / 100));
+              const hScale = Math.max(0.4, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
               const layerDiv = document.createElement("div");
               layerDiv.className = "hook-banner-overlay stage-draggable-overlay editor-text-layer" + (entry.isSel ? " is-selected" : "");
               layerDiv.setAttribute("data-hook-id", String(h.id));
@@ -27815,7 +29245,7 @@
       const activeSub = activeClip ? findActiveSubtitleWithLeadIn(activeClip.subtitles, activeClip.start_sec, adjAbsTime) : null;
       const subSpan = document.getElementById("editorSubtitleText");
       if (activeSub && subOverlay && subSpan) {
-        const sScale = Math.max(0.5, Math.min(1.8, (Number(activeSub.scalePercent) || 100) / 100));
+        const sScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 100) / 100));
         const subX = Math.max(5, Math.min(95, Math.round(activeSub.posX !== undefined ? Number(activeSub.posX) : 50)));
         const subY = Math.max(5, Math.min(95, Math.round(activeSub.posY !== undefined ? Number(activeSub.posY) : 56)));
         subOverlay.style.left = subX + "%";
@@ -29474,12 +30904,17 @@
         : ("Script YouTube (" + ytId + ")");
       const subtitles = scriptText ? parseScriptLinesIntoSubtitles(scriptText, dur) : [];
 
+      const transcribeBlobUrl = transcribeLocalFile ? URL.createObjectURL(transcribeLocalFile) : "";
       const newClip = {
         id: "script-clip-" + Date.now(),
         source: "manual_upload",
         projectId: "transcribe-studio",
         mode: transcribeLocalFile ? "local" : "youtube",
-        videoUrl: transcribeLocalFile ? URL.createObjectURL(transcribeLocalFile) : "",
+        videoUrl: transcribeBlobUrl,
+        src: transcribeBlobUrl,
+        blobUrl: transcribeBlobUrl,
+        sourceFile: transcribeLocalFile || null,
+        mimeType: (transcribeLocalFile && transcribeLocalFile.type) || "video/mp4",
         videoId: ytId || "",
         thumbnailUrl: ytId ? getYoutubeFrameCoverUrl(ytId, 0, dur) : "",
         title: title || "Video Auto Script",
@@ -29487,6 +30922,7 @@
         range: "00:00 - " + formatSeconds(dur),
         start_sec: 0,
         end_sec: dur,
+        sourceDuration: dur,
         score: 94,
         viral_score: 94,
         score_reason: "Dibuat dari Auto Script.",
@@ -37779,27 +39215,36 @@
       let didTrimRange = false;
       let prePopulatedTrimSubs = null;
 
+      const resolvedMediaSrc = resolveActiveEditorVideoSource(
+        activeClip,
+        typeof currentResultProject !== "undefined" ? currentResultProject : null
+      );
       const videoElRef = document.getElementById("editorVideoPlayer");
-      const liveSourceDur = (activeClip.videoUrl && videoElRef && Number.isFinite(videoElRef.duration) && videoElRef.duration > 0)
+      const liveSourceDur = (videoElRef && Number.isFinite(videoElRef.duration) && videoElRef.duration > 0)
         ? Number(videoElRef.duration)
         : 0;
-      const realSourceDuration = Math.max(liveSourceDur, Number(activeClip.sourceDuration) || 0);
+      const realSourceDuration = Math.max(
+        liveSourceDur,
+        Number(resolvedMediaSrc.fallbackDuration) || 0,
+        Number(activeClip.sourceDuration) || 0
+      );
       if (liveSourceDur > 0) activeClip.sourceDuration = liveSourceDur;
 
       function applyAiTrimRangeBounds(rawStart, rawEnd) {
         let s = Math.max(0, Number(rawStart) || 0);
-        let e = Math.max(s + 1.5, Number(rawEnd) || (s + 15));
-        if (realSourceDuration > 1.5) {
+        let e = Math.max(s + 1.0, Number(rawEnd) || (s + 15));
+        if (realSourceDuration >= 1.0) {
           e = Math.min(realSourceDuration, e);
-          s = Math.min(Math.max(0, e - 1.5), s);
+          s = Math.min(Math.max(0, e - 1.0), s);
         }
         s = Math.round(s * 100) / 100;
         e = Math.round(e * 100) / 100;
-        const dur = Math.max(1.5, Math.round((e - s) * 100) / 100);
+        const dur = Math.max(1.0, Math.round((e - s) * 100) / 100);
         const prevStartSec = Number(activeClip.start_sec) || 0;
 
         activeClip.start_sec = s;
         activeClip.end_sec = e;
+        activeClip._userOrAiTrimmed = true;
         activeSegmentDuration = dur;
 
         activeClip.videoSegments = [{
@@ -37807,6 +39252,9 @@
           start: 0,
           end: dur,
           sourceOffset: 0,
+          videoUrl: resolvedMediaSrc.url || activeClip.videoUrl || "",
+          src: resolvedMediaSrc.url || activeClip.videoUrl || "",
+          blobUrl: resolvedMediaSrc.url || activeClip.videoUrl || "",
           label: activeClip.title || "Klip Utama"
         }];
         selectedVideoSegmentId = activeClip.videoSegments[0].id;
@@ -37860,10 +39308,12 @@
           if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
         });
 
-        activeClip._filmstripFrames = null;
+        if (typeof remapClipFilmstripCacheForRange === "function") {
+          remapClipFilmstripCacheForRange(activeClip);
+        }
         activeClip._filmstripLoading = false;
         if (typeof ensureVideoFilmstripThumbnails === "function") {
-          ensureVideoFilmstripThumbnails(activeClip);
+          ensureVideoFilmstripThumbnails(activeClip, { forceRefresh: true });
         }
 
         editorCurrentTime = 0;
@@ -37876,74 +39326,105 @@
         appliedBadges.push("✓ Klip dipotong (" + formatSeconds(s) + " - " + formatSeconds(e) + ")");
       }
 
+      const postLocateQuoteWithRetry = async function (payload) {
+        let resp = await fetch("/api/locate-quote-trim", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (resp.status === 429) {
+          await new Promise(function (r) { setTimeout(r, 2500); });
+          resp = await fetch("/api/locate-quote-trim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+        return resp;
+      };
+
       // 1A. Acoustic Quote-to-Trim (when pasted timestamp exceeds uploaded recording length)
       if (actions.matchQuoteToTrim && String(actions.matchQuoteToTrim).trim()) {
         const targetQuote = String(actions.matchQuoteToTrim).trim();
         let quoteLocated = false;
-        if (activeClip.videoUrl) {
-          let scanOffset = 0;
-          let scannedFullDur = realSourceDuration;
-          for (let pass = 0; pass < 6; pass++) {
-            const wav = await extractLocalAudioWavBase64(null, activeClip.videoUrl, scanOffset, {
-              maxDurationSec: 340
-            });
-            if (!wav || !wav.audioBase64) break;
-            scannedFullDur = Math.max(scannedFullDur, Number(wav.duration) || 0);
-            if (scannedFullDur > 0) activeClip.sourceDuration = scannedFullDur;
-            const locRes = await fetch("/api/locate-quote-trim", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
+        if (resolvedMediaSrc.url || resolvedMediaSrc.file) {
+          try {
+            let scanOffset = 0;
+            let scannedFullDur = realSourceDuration;
+            for (let pass = 0; pass < 6; pass++) {
+              const wav = await extractLocalAudioWavBase64(resolvedMediaSrc.file, resolvedMediaSrc.url, scanOffset, {
+                maxDurationSec: 340,
+                mimeType: resolvedMediaSrc.mimeType,
+                fallbackDuration: scannedFullDur || activeSegmentDuration || 30
+              });
+              if (!wav || !wav.audioBase64) break;
+              scannedFullDur = Math.max(scannedFullDur, Number(wav.duration) || 0);
+              if (scannedFullDur > 0) activeClip.sourceDuration = scannedFullDur;
+              const locRes = await postLocateQuoteWithRetry({
                 quoteText: targetQuote,
                 audioBase64: wav.audioBase64,
                 audioMimeType: wav.audioMimeType || "audio/wav",
                 audioOffsetSeconds: wav.audioOffsetSeconds || 0,
                 videoDurationSeconds: scannedFullDur
-              })
+              });
+              const locData = await locRes.json().catch(function () { return null; });
+              if (locRes.ok && locData && locData.success && locData.found) {
+                const mStart = Number(locData.matchedStartSeconds !== undefined ? locData.matchedStartSeconds : locData.startSeconds) || 0;
+                const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (scannedFullDur || (mStart + 5));
+                applyAiTrimRangeBounds(mStart, mEnd);
+                const rawSegs = (Array.isArray(locData.segments) && locData.segments.length > 0)
+                  ? locData.segments
+                  : ((Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0)
+                      ? locData.wordSegments
+                      : (Array.isArray(locData.subtitles) ? locData.subtitles : []));
+                if (rawSegs.length > 0) {
+                  prePopulatedTrimSubs = rawSegs.filter(function (seg) {
+                    const sRaw = Number(seg.start !== undefined ? seg.start : seg.start_sec) || 0;
+                    const eRaw = Number(seg.end !== undefined ? seg.end : seg.end_sec) || (sRaw + 1.2);
+                    return eRaw > activeClip.start_sec + 0.05 && sRaw < activeClip.end_sec - 0.05;
+                  });
+                }
+                quoteLocated = true;
+                break;
+              }
+              if (wav.isRawMediaFallback || !scannedFullDur || (wav.audioOffsetSeconds || 0) + 330 >= scannedFullDur) break;
+              scanOffset = (wav.audioOffsetSeconds || 0) + 320;
+            }
+          } catch (locErr) {}
+        } else if (activeClip.videoId) {
+          try {
+            const locRes = await postLocateQuoteWithRetry({
+              quoteText: targetQuote,
+              videoId: activeClip.videoId,
+              videoDurationSeconds: realSourceDuration
             });
             const locData = await locRes.json().catch(function () { return null; });
             if (locRes.ok && locData && locData.success && locData.found) {
               const mStart = Number(locData.matchedStartSeconds !== undefined ? locData.matchedStartSeconds : locData.startSeconds) || 0;
-              const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (mStart + 5);
+              const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (realSourceDuration || (mStart + 5));
               applyAiTrimRangeBounds(mStart, mEnd);
-              const rawSegs = Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0
-                ? locData.wordSegments
-                : (Array.isArray(locData.subtitles) ? locData.subtitles : []);
+              const rawSegs = (Array.isArray(locData.segments) && locData.segments.length > 0)
+                ? locData.segments
+                : ((Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0)
+                    ? locData.wordSegments
+                    : (Array.isArray(locData.subtitles) ? locData.subtitles : []));
               if (rawSegs.length > 0) {
-                prePopulatedTrimSubs = rawSegs;
+                prePopulatedTrimSubs = rawSegs.filter(function (seg) {
+                  const sRaw = Number(seg.start !== undefined ? seg.start : seg.start_sec) || 0;
+                  const eRaw = Number(seg.end !== undefined ? seg.end : seg.end_sec) || (sRaw + 1.2);
+                  return eRaw > activeClip.start_sec + 0.05 && sRaw < activeClip.end_sec - 0.05;
+                });
               }
               quoteLocated = true;
-              break;
             }
-            if (!scannedFullDur || (wav.audioOffsetSeconds || 0) + 330 >= scannedFullDur) break;
-            scanOffset = (wav.audioOffsetSeconds || 0) + 320;
-          }
-        } else if (activeClip.videoId) {
-          const locRes = await fetch("/api/locate-quote-trim", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              quoteText: targetQuote,
-              videoId: activeClip.videoId,
-              videoDurationSeconds: realSourceDuration
-            })
-          });
-          const locData = await locRes.json().catch(function () { return null; });
-          if (locRes.ok && locData && locData.success && locData.found) {
-            const mStart = Number(locData.matchedStartSeconds !== undefined ? locData.matchedStartSeconds : locData.startSeconds) || 0;
-            const mEnd = Number(locData.matchedEndSeconds !== undefined ? locData.matchedEndSeconds : locData.endSeconds) || (mStart + 5);
-            applyAiTrimRangeBounds(mStart, mEnd);
-            const rawSegs = Array.isArray(locData.wordSegments) && locData.wordSegments.length > 0
-              ? locData.wordSegments
-              : (Array.isArray(locData.subtitles) ? locData.subtitles : []);
-            if (rawSegs.length > 0) {
-              prePopulatedTrimSubs = rawSegs;
-            }
-            quoteLocated = true;
-          }
+          } catch (ytLocErr) {}
         }
         if (!quoteLocated) {
-          appliedBadges.push("⚠ Kutipan tidak ditemukan di audio");
+          if (realSourceDuration >= 1.0 && realSourceDuration <= 180) {
+            applyAiTrimRangeBounds(0, realSourceDuration);
+          } else {
+            appliedBadges.push("⚠ Kutipan tidak ditemukan di audio");
+          }
         }
       } else if (
         actions.trimRange &&
@@ -38008,6 +39489,8 @@
             activeClip.fitMode = "crop";
             activeClip.bgMode = "crop";
           }
+          const quickAspectSel = document.getElementById("editorQuickAspectSelect");
+          if (quickAspectSel) quickAspectSel.value = normRatio;
           needsStageSync = true;
           updateAspectRatioCardsUI(activeClip.cropAspectRatio);
           updateBgModeButtonsUI(activeClip.bgMode);
@@ -38074,16 +39557,22 @@
         }
         if (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0) {
           const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
-          const mappedSubs = prePopulatedTrimSubs.map(function (s, idx) {
-            const sRaw = Number(s.start !== undefined ? s.start : s.start_sec) || 0;
-            const eRaw = Number(s.end !== undefined ? s.end : s.end_sec) || (sRaw + 1.5);
-            return {
-              id: "sub-ai-trim-" + idx + "-" + Date.now(),
-              start_sec: sRaw,
-              end_sec: eRaw,
-              text: String(s.text || "").trim()
-            };
-          });
+          const trimStart = Math.max(0, Number(activeClip.start_sec) || 0);
+          const trimDur = Math.max(1.0, (Number(activeClip.end_sec) || (trimStart + activeSegmentDuration)) - trimStart);
+          const mappedSubs = prePopulatedTrimSubs
+            .map(function (s, idx) {
+              const sRaw = Number(s.start !== undefined ? s.start : s.start_sec) || 0;
+              const eRaw = Number(s.end !== undefined ? s.end : s.end_sec) || (sRaw + 1.5);
+              const relS = Math.max(0, Math.round((sRaw - trimStart) * 100) / 100);
+              const relE = Math.min(trimDur, Math.max(relS + 0.15, Math.round((eRaw - trimStart) * 100) / 100));
+              return {
+                id: "sub-ai-trim-" + idx + "-" + Date.now(),
+                start: relS,
+                end: relE,
+                text: String(s.text || "").trim()
+              };
+            })
+            .filter(function (s) { return s.text.length > 0 && s.end > s.start; });
           activeClip.subtitles = cleanAndDeduplicateSubtitles(mappedSubs, activeClip.start_sec, activeClip.end_sec, styleMeta, 0);
           if (activeClip.subtitles.length > 0) {
             selectedSubtitleId = activeClip.subtitles[0].id;
@@ -38094,8 +39583,45 @@
           needsSubRender = true;
           appliedBadges.push("✓ Subtitle otomatis dibuat (" + activeClip.subtitles.length + " segmen)");
         } else {
-          await generateAutoSubtitlesWithAI();
+          try {
+            await generateAutoSubtitlesWithAI();
+          } catch (autoSubErr) {}
+          if (!Array.isArray(activeClip.subtitles) || activeClip.subtitles.length === 0) {
+            const fbRawText = String(
+              (actions.matchQuoteToTrim && actions.matchQuoteToTrim.trim()) ||
+              (actions.addHookOverlay && actions.addHookOverlay.text && actions.addHookOverlay.text.trim()) ||
+              activeClip.hook_headline ||
+              activeClip.title ||
+              ""
+            ).replace(/\s+/g, " ").trim();
+            const fbWords = fbRawText ? fbRawText.split(" ").filter(Boolean) : [];
+            if (fbWords.length > 0) {
+              const styleMetaFb = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+              const safeDurFb = Math.max(1.5, Number(activeSegmentDuration) || 15);
+              const chunkSizeFb = fbWords.length <= 6 ? 2 : 3;
+              const chunksFb = [];
+              for (let wi = 0; wi < fbWords.length; wi += chunkSizeFb) {
+                chunksFb.push(fbWords.slice(wi, wi + chunkSizeFb).join(" "));
+              }
+              const stepFb = safeDurFb / chunksFb.length;
+              const fbSubs = chunksFb.map(function (txt, idx) {
+                const sRel = Math.round(idx * stepFb * 100) / 100;
+                const eRel = Math.round((idx === chunksFb.length - 1 ? safeDurFb : Math.min(safeDurFb, (idx + 1) * stepFb)) * 100) / 100;
+                return {
+                  id: "sub-ai-fb-" + idx + "-" + Date.now(),
+                  start: sRel,
+                  end: Math.max(sRel + 0.2, eRel),
+                  text: txt
+                };
+              });
+              activeClip.subtitles = cleanAndDeduplicateSubtitles(fbSubs, activeClip.start_sec, activeClip.end_sec, styleMetaFb, 0);
+            }
+          }
           if (Array.isArray(activeClip.subtitles) && activeClip.subtitles.length > 0) {
+            selectedSubtitleId = activeClip.subtitles[0].id;
+            editorSelectedTarget = "subtitle";
+            editorLastRenderedSubId = "";
+            editorLastRenderedSubKey = "";
             needsSubRender = true;
             appliedBadges.push("✓ Subtitle otomatis dibuat (" + activeClip.subtitles.length + " segmen)");
           }
@@ -38203,6 +39729,12 @@
         if (didTrimRange) {
           activeClip.hookOverlays = [newHook];
         } else {
+          const isTopHook = Number(newHook.posY) <= 26 || newHook.templateId === "quote_white";
+          if (isTopHook) {
+            activeClip.hookOverlays = activeClip.hookOverlays.filter(function (h) {
+              return !(Number(h.posY) <= 26 || /^hook-(clip|ai)/i.test(String(h.id || "")));
+            });
+          }
           activeClip.hookOverlays.push(newHook);
           activeClip.hookOverlays.sort(function (a, b) { return a.start - b.start; });
         }
@@ -38374,7 +39906,7 @@
           if (res.status === 429 || (data && data.code === "QUOTA_EXCEEDED")) {
             errMsg = "Kuota Gemini API sedang penuh sementara (429). Tunggu beberapa detik lalu coba lagi.";
           } else if ((data && data.code === "NO_API_KEY") || /GEMINI_API_KEY|API Key/i.test(errMsg)) {
-            errMsg = "API Key Gemini belum diatur di Settings > Secrets server. Tambahkan GEMINI_API_KEY untuk menggunakan AI Edit.";
+            errMsg = "API Key Gemini belum diisi di menu Settings (atau Settings > Secrets server). Tambahkan API Key Gemini untuk menggunakan AI Edit.";
           }
           aiEditMessages.push({ role: "ai", text: errMsg, isError: true });
           return;

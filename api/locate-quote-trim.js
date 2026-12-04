@@ -17,23 +17,19 @@ function getGeminiApiKey() {
 const LOCATE_QUOTE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
-    found: {
-      type: Type.BOOLEAN,
-      description: "true jika kutipan atau makna kalimat pembicara ditemukan di dalam audio/video, false jika tidak ada.",
-    },
     matchedStartSeconds: {
       type: Type.NUMBER,
-      description: "Detik mulai ucapan kutipan tersebut dalam audio yang dikirim (relatif 0 terhadap awal audio ini).",
+      description: "Detik awal segmen ucapan yang paling cocok secara semantik dengan Kutipan Inti dalam audio ini (relatif 0 terhadap awal audio ini).",
     },
     matchedEndSeconds: {
       type: Type.NUMBER,
-      description: "Detik selesai kalimat/kutipan tersebut dalam audio yang dikirim.",
+      description: "Detik akhir segmen ucapan tersebut secara tuntas dalam audio ini.",
     },
-    matchedTranscript: {
-      type: Type.STRING,
-      description: "Transkrip verbatim ucapan pada rentang tersebut.",
+    confidence: {
+      type: Type.NUMBER,
+      description: "Skor kepercayaan kecocokan semantik antara 0.0 hingga 1.0.",
     },
-    wordSegments: {
+    segments: {
       type: Type.ARRAY,
       items: {
         type: Type.OBJECT,
@@ -44,10 +40,10 @@ const LOCATE_QUOTE_SCHEMA = {
         },
         required: ["start", "end", "text"],
       },
-      description: "Blok subtitle verbatim pendek (2-5 kata per blok) dengan timestamp akurat dalam detik (start, end) di dalam rentang matchedStartSeconds..matchedEndSeconds.",
+      description: "Blok subtitle verbatim pendek (2-5 kata per blok) dengan timestamp akurat dalam detik (start, end) untuk rentang ucapan tersebut.",
     },
   },
-  required: ["found", "matchedStartSeconds", "matchedEndSeconds", "matchedTranscript", "wordSegments"],
+  required: ["matchedStartSeconds", "matchedEndSeconds", "confidence", "segments"],
 };
 
 export default async function handler(req, res) {
@@ -120,25 +116,37 @@ export default async function handler(req, res) {
       });
     }
 
+    const knownDur = Math.max(0, Number(videoDurationSeconds) || 0);
+    const durHint = knownDur > 0 ? `Durasi media saat ini: sekitar ${knownDur.toFixed(1)} detik.` : "";
+
     const prompt = `Anda adalah editor audio-video forensik di ClipA Studio.
-Dengarkan audio yang diberikan dan temukan segmen ucapan yang paling cocok dengan Kutipan Inti berikut:
+Dengarkan audio/video yang diberikan dan temukan segmen ucapan yang paling cocok secara semantik dengan Kutipan Inti berikut:
 "${cleanQuote}"
+${durHint}
 
 Aturan ketat:
-1. Cari kata-kata atau inti kalimat tersebut di dalam audio (perhitungkan variasi ejaan/imbuhan ringan jika ucapan pembicara sedikit berbeda dari catatan).
-2. Jika ditemukan:
-   - Set "found": true.
-   - Tentukan "matchedStartSeconds" (detik awal kalimat pembuka kutipan tersebut, beri napas ~0.2s sebelum kata pertama) dan "matchedEndSeconds" (detik selesainya gagasan/kalimat kutipan tersebut secara tuntas tanpa terpotong di tengah kalimat).
-   - Semua angka detik pada "matchedStartSeconds", "matchedEndSeconds", dan "wordSegments" HARUS mengacu pada waktu di dalam audio yang dikirim ini (mulai dari 0.0).
-   - Pecah ucapan verbatim di dalam rentang [matchedStartSeconds, matchedEndSeconds] menjadi array "wordSegments" berisi blok pendek (2 hingga 5 kata utuh per blok dengan field start, end, text), berurutan, tanpa tumpang tindih.
-3. Jika benar-benar tidak terdengar kutipan tersebut di dalam potongan audio ini:
-   - Set "found": false, matchedStartSeconds: 0, matchedEndSeconds: 0, matchedTranscript: "", wordSegments: [].`;
+1. Cari segmen ucapan yang secara makna (semantik) paling dekat dengan Kutipan Inti di atas — toleransi perbedaan tanda baca ASR, kata sambung, imbuhan ringan, atau parafrase wajar dari pembicara.
+2. Aturan Rekaman Layar / Klip Tunggal: Jika video/audio yang diunggah sudah merupakan satu klip fokus yang membahas kutipan/gagasan tersebut dari awal hingga akhir (termasuk rekaman layar berdurasi singkat/sedang), kembalikan "matchedStartSeconds": 0, "matchedEndSeconds": ${knownDur > 1 ? knownDur.toFixed(2) : "durasi penuh ucapan dalam audio"}, dan "confidence": 0.85+.
+3. Tentukan "matchedStartSeconds" (detik awal kalimat pembuka segmen, beri ruang ~0.2s sebelum kata pertama) dan "matchedEndSeconds" (detik selesainya gagasan/kalimat secara tuntas tanpa memotong kata).
+4. Semua angka detik pada "matchedStartSeconds", "matchedEndSeconds", dan "segments" HARUS mengacu pada waktu di dalam media yang dikirim ini (mulai dari 0.0).
+5. Isi "confidence" antara 0.0 hingga 1.0 sesuai tingkat kemiripan semantik (minimal 0.5 jika topik/makna sama).
+6. Transkripsikan seluruh ucapan verbatim pada rentang [matchedStartSeconds, matchedEndSeconds] ke dalam array "segments" berisi blok subtitle pendek (2 hingga 5 kata utuh per blok dengan field start, end, text), berurutan, tanpa tumpang tindih.
+7. Jangan mengembalikan segments kosong selama ada suara ucapan manusia di media ini.`;
 
     const candidateKeys = getOrderedGeminiApiKeys();
+    const candidateModels = ["gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
     let resp = null;
     let lastErr = null;
-    for (let i = 0; i < candidateKeys.length; i++) {
-      try {
+    outer: for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+      const modelName = candidateModels[mIdx];
+      const baseCfg = {
+        responseMimeType: "application/json",
+        responseSchema: LOCATE_QUOTE_SCHEMA,
+      };
+      if (!/^gemini-[34]/.test(modelName)) {
+        baseCfg.temperature = 0.0;
+      }
+      for (let i = 0; i < candidateKeys.length; i++) {
         const ai = new GoogleGenAI({
           apiKey: candidateKeys[i],
           httpOptions: {
@@ -147,22 +155,31 @@ Aturan ketat:
             },
           },
         });
-        resp = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: [...mediaParts, { text: prompt }],
-          config: {
-            temperature: 0.0,
-            responseMimeType: "application/json",
-            responseSchema: LOCATE_QUOTE_SCHEMA,
-          },
-        });
-        break;
-      } catch (e) {
-        lastErr = e;
-        const st = Number(e?.status || e?.code || 0);
-        const msg = String(e?.message || e || "");
-        const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
-        if (!isAuth || i >= candidateKeys.length - 1) throw e;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            resp = await ai.models.generateContent({
+              model: modelName,
+              contents: [...mediaParts, { text: prompt }],
+              config: baseCfg,
+            });
+            break outer;
+          } catch (e) {
+            lastErr = e;
+            const st = Number(e?.status || e?.code || 0);
+            const msg = String(e?.message || e || "");
+            const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+            const isRate = st === 429 || st === 503 || /429|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate/i.test(msg);
+            const isNotFound = st === 404 || /NOT_FOUND|is not found/i.test(msg);
+            if (isAuth) break;
+            if (isNotFound) continue outer;
+            if (isRate && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 2000));
+              continue;
+            }
+            if (!isRate && !isAuth) throw e;
+            break;
+          }
+        }
       }
     }
     if (!resp && lastErr) throw lastErr;
@@ -171,8 +188,31 @@ Aturan ketat:
     const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
 
     const offset = Math.max(0, Number(audioOffsetSeconds) || 0);
-    const found = Boolean(parsed?.found);
-    if (!found) {
+    const rawSegs = Array.isArray(parsed?.segments)
+      ? parsed.segments
+      : (Array.isArray(parsed?.wordSegments)
+          ? parsed.wordSegments
+          : (Array.isArray(parsed?.subtitles) ? parsed.subtitles : []));
+    const confidence = Math.max(0, Math.min(1, Number(parsed?.confidence) || (rawSegs.length > 0 ? 0.8 : 0)));
+
+    let parsedStart = Number(parsed?.matchedStartSeconds ?? parsed?.startSeconds);
+    let parsedEnd = Number(parsed?.matchedEndSeconds ?? parsed?.endSeconds);
+    if (!Number.isFinite(parsedStart) || parsedStart < 0) parsedStart = 0;
+    if (!Number.isFinite(parsedEnd) || parsedEnd <= parsedStart) {
+      if (rawSegs.length > 0) {
+        parsedStart = Math.max(0, Number(rawSegs[0]?.start ?? rawSegs[0]?.start_sec) || 0);
+        parsedEnd = Math.max(parsedStart + 1.0, Number(rawSegs[rawSegs.length - 1]?.end ?? rawSegs[rawSegs.length - 1]?.end_sec) || (knownDur || parsedStart + 5));
+      } else if (knownDur >= 1.0) {
+        parsedStart = 0;
+        parsedEnd = knownDur;
+      } else {
+        parsedEnd = 0;
+      }
+    }
+
+    const hasValidRange = parsedEnd > parsedStart + 0.5 || rawSegs.length > 0;
+    const isFound = Boolean(hasValidRange && (confidence >= 0.15 || rawSegs.length > 0 || knownDur >= 1.0));
+    if (!isFound) {
       return res.json({
         success: true,
         found: false,
@@ -180,42 +220,45 @@ Aturan ketat:
         matchedEndSeconds: 0,
         startSeconds: 0,
         endSeconds: 0,
+        confidence: 0,
         matchedTranscript: "",
+        segments: [],
         wordSegments: [],
         subtitles: [],
       });
     }
 
-    let absStart = Math.max(0, offset + (Number(parsed.matchedStartSeconds ?? parsed.startSeconds) || 0));
-    let absEnd = Math.max(absStart + 1.5, offset + (Number(parsed.matchedEndSeconds ?? parsed.endSeconds) || (absStart + 5)));
+    let absStart = Math.max(0, offset + parsedStart);
+    let absEnd = Math.max(absStart + 1.0, offset + parsedEnd);
     const maxDur = Number(videoDurationSeconds) || 0;
-    if (maxDur > 1.5) {
+    if (maxDur >= 1.0) {
       absEnd = Math.min(maxDur, absEnd);
-      absStart = Math.min(Math.max(0, absEnd - 1.5), absStart);
+      absStart = Math.min(Math.max(0, absEnd - 1.0), absStart);
     }
 
     const roundedStart = Math.round(absStart * 100) / 100;
     const roundedEnd = Math.round(absEnd * 100) / 100;
-    const rawSegs = Array.isArray(parsed.wordSegments)
-      ? parsed.wordSegments
-      : (Array.isArray(parsed.subtitles) ? parsed.subtitles : []);
     const wordSegments = rawSegs
       .map((s) => {
-        const sAbs = Math.max(roundedStart, Math.min(roundedEnd, offset + (Number(s?.start ?? s?.start_sec) || 0)));
-        const eAbs = Math.max(sAbs + 0.12, Math.min(roundedEnd, offset + (Number(s?.end ?? s?.end_sec) || sAbs + 1.2)));
+        const rawS = offset + (Number(s?.start ?? s?.start_sec) || 0);
+        const rawE = offset + (Number(s?.end ?? s?.end_sec) || rawS + 1.2);
+        if (rawE <= roundedStart + 0.05 || rawS >= roundedEnd - 0.05) return null;
+        const sAbs = Math.max(roundedStart, Math.min(roundedEnd, rawS));
+        const eAbs = Math.max(sAbs + 0.12, Math.min(roundedEnd, rawE));
         return {
           start: Math.round(sAbs * 100) / 100,
           end: Math.round(eAbs * 100) / 100,
           text: String(s?.text || "").trim(),
         };
       })
-      .filter((s) => s.text.length > 0 && s.end > s.start);
+      .filter((s) => s && s.text.length > 0 && s.end > s.start);
 
     const shiftedSubtitles = wordSegments.map((w) => ({
       start_sec: w.start,
       end_sec: w.end,
       text: w.text,
     }));
+    const matchedTranscript = wordSegments.map((w) => w.text).join(" ").trim();
 
     return res.json({
       success: true,
@@ -224,7 +267,9 @@ Aturan ketat:
       matchedEndSeconds: roundedEnd,
       startSeconds: roundedStart,
       endSeconds: roundedEnd,
-      matchedTranscript: String(parsed.matchedTranscript || "").trim(),
+      confidence,
+      matchedTranscript,
+      segments: wordSegments,
       wordSegments,
       subtitles: shiftedSubtitles,
     });

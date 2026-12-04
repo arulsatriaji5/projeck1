@@ -88,10 +88,37 @@ Tugas Anda:
     }
 
     const candidateKeys = getOrderedGeminiApiKeys();
+    const candidateModels = ["gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen"];
+    const subSchema = {
+      type: Type.OBJECT,
+      properties: {
+        subtitles: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              start_sec: { type: Type.NUMBER },
+              end_sec: { type: Type.NUMBER },
+              text: { type: Type.STRING },
+            },
+            required: ["start_sec", "end_sec", "text"],
+          },
+        },
+      },
+      required: ["subtitles"],
+    };
     let resp = null;
     let lastErr = null;
-    for (let i = 0; i < candidateKeys.length; i++) {
-      try {
+    outer: for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+      const modelName = candidateModels[mIdx];
+      const baseCfg = {
+        responseMimeType: "application/json",
+        responseSchema: subSchema,
+      };
+      if (!/^gemini-[34]/.test(modelName)) {
+        baseCfg.temperature = 0.0;
+      }
+      for (let i = 0; i < candidateKeys.length; i++) {
         const ai = new GoogleGenAI({
           apiKey: candidateKeys[i],
           httpOptions: {
@@ -100,39 +127,31 @@ Tugas Anda:
             },
           },
         });
-        resp = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: [...mediaParts, { text: prompt }],
-          config: {
-            temperature: 0.0,
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                subtitles: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      start_sec: { type: Type.NUMBER },
-                      end_sec: { type: Type.NUMBER },
-                      text: { type: Type.STRING },
-                    },
-                    required: ["start_sec", "end_sec", "text"],
-                  },
-                },
-              },
-              required: ["subtitles"],
-            },
-          },
-        });
-        break;
-      } catch (e) {
-        lastErr = e;
-        const st = Number(e?.status || e?.code || 0);
-        const msg = String(e?.message || e || "");
-        const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
-        if (!isAuth || i >= candidateKeys.length - 1) throw e;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            resp = await ai.models.generateContent({
+              model: modelName,
+              contents: [...mediaParts, { text: prompt }],
+              config: baseCfg,
+            });
+            break outer;
+          } catch (e) {
+            lastErr = e;
+            const st = Number(e?.status || e?.code || 0);
+            const msg = String(e?.message || e || "");
+            const isAuth = st === 401 || st === 403 || /PERMISSION_DENIED|API_KEY_INVALID|API key/i.test(msg);
+            const isRate = st === 429 || st === 503 || /429|RESOURCE_EXHAUSTED|UNAVAILABLE|quota|rate/i.test(msg);
+            const isNotFound = st === 404 || /NOT_FOUND|is not found/i.test(msg);
+            if (isAuth) break;
+            if (isNotFound) continue outer;
+            if (isRate && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 2000));
+              continue;
+            }
+            if (!isRate && !isAuth) throw e;
+            break;
+          }
+        }
       }
     }
     if (!resp && lastErr) throw lastErr;
