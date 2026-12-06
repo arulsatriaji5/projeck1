@@ -2911,19 +2911,23 @@
 
     .studio-res-select {
       background-color: var(--neu-bg) !important;
-      border: 1px solid rgba(255, 255, 255, 0.52) !important;
-      color: var(--neu-text) !important;
+      border: 1px solid rgba(255, 255, 255, 0.58) !important;
+      color: #0A192F !important;
       font-size: 0.72rem;
       font-weight: 700;
-      height: 26px;
-      padding: 0 1.45rem 0 0.45rem;
+      height: 27px;
+      line-height: 25px;
+      padding: 0 1.6rem 0 0.55rem !important;
+      background-position: right 0.45rem center !important;
+      background-size: 10px 8px !important;
       border-radius: 0.65rem !important;
       box-shadow: var(--neu-shadow-inset-sm) !important;
+      cursor: pointer;
     }
 
     .studio-res-select:focus {
       background-color: var(--neu-bg) !important;
-      color: var(--neu-text) !important;
+      color: #0A192F !important;
       border-color: #2563EB !important;
       box-shadow: var(--neu-shadow-inset-sm), 0 0 0 2px rgba(37, 99, 235, 0.2) !important;
     }
@@ -3032,6 +3036,7 @@
     }
 
     .capcut-stage-area {
+      position: relative;
       flex: 1 1 auto;
       min-height: 0;
       width: 100%;
@@ -3108,6 +3113,72 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .editor-reframe-blue-guide {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      border: 2px solid #2563EB;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), 0 0 0 1px rgba(37, 99, 235, 0.35);
+      border-radius: 2px;
+    }
+
+    .editor-reframe-floating-pill {
+      position: absolute;
+      left: 50%;
+      bottom: 0.52rem;
+      transform: translateX(-50%);
+      z-index: 42;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      max-width: calc(100% - 1rem);
+      padding: 0.36rem 0.72rem;
+      border-radius: 9999px;
+      background: rgba(10, 25, 47, 0.94);
+      border: 1.5px solid #2563EB;
+      color: #FFFFFF;
+      font-size: 0.7rem;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(10, 25, 47, 0.42);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editor-reframe-floating-pill.is-success {
+      background: #2563EB;
+      border-color: #93C5FD;
+      color: #FFFFFF;
+    }
+
+    .editor-reframe-pill-cancel {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .editor-reframe-pill-cancel:hover {
+      background: #DC2626;
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .reframe-slider-accent {
+      accent-color: #2563EB;
     }
 
     .editor-crop-grid-overlay {
@@ -4140,6 +4211,12 @@
       z-index: 6;
     }
 
+    #videoTrackContainer.timeline-track-bar-dark {
+      overflow: visible;
+      padding: 2px;
+      border-radius: 0.82rem;
+    }
+
     .timeline-trim-handle {
       position: absolute;
       top: 0;
@@ -4183,11 +4260,52 @@
       padding: 0;
       justify-content: space-between;
       overflow: hidden;
-      border-width: 1.5px;
+      border-radius: 0.75rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.26);
     }
 
     .timeline-block-video.is-selected {
-      border-color: #2563EB !important;
+      border: 2px solid #FFFFFF !important;
+      box-shadow: 0 0 0 2px #2563EB !important;
+      z-index: 8;
+    }
+
+    .timeline-block-video .timeline-trim-handle {
+      width: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(10, 25, 47, 0.35);
+    }
+
+    .timeline-block-video .timeline-trim-handle.left {
+      border-right: 1px solid rgba(10, 25, 47, 0.18);
+      border-radius: 0.65rem 0 0 0.65rem;
+    }
+
+    .timeline-block-video .timeline-trim-handle.right {
+      border-left: 1px solid rgba(10, 25, 47, 0.18);
+      border-radius: 0 0.65rem 0.65rem 0;
+    }
+
+    .timeline-block-video .timeline-trim-handle::after {
+      content: "";
+      width: 3px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #0A192F;
+      opacity: 0.85;
+      transition: background-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .timeline-block-video .timeline-trim-handle:hover {
+      background: #EFF6FF;
+    }
+
+    .timeline-block-video .timeline-trim-handle:hover::after {
+      background-color: #2563EB;
+      opacity: 1;
     }
 
     .timeline-filmstrip-thumbs {
@@ -4219,16 +4337,16 @@
 
     .timeline-video-meta-pill {
       position: absolute;
-      top: 3px;
-      left: 5px;
-      z-index: 2;
-      background: rgba(10, 25, 47, 0.78);
+      top: 4px;
+      left: 18px;
+      z-index: 3;
+      background: rgba(10, 25, 47, 0.84);
       color: #FFFFFF;
       font-size: 0.58rem;
       font-weight: 700;
       line-height: 1.1;
-      padding: 2px 5px;
-      border-radius: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
       pointer-events: none;
       font-family: "JetBrains Mono", monospace;
     }
@@ -4241,11 +4359,11 @@
       z-index: 8;
       width: 36px;
       height: 36px;
-      border-radius: 0.5rem;
+      border-radius: 0.75rem;
       background: #FFFFFF;
       color: #0A192F;
-      border: 1px solid rgba(15, 23, 42, 0.12);
-      box-shadow: 0 1px 3px rgba(10, 25, 47, 0.18);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 2px 6px rgba(10, 25, 47, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -4256,8 +4374,9 @@
     }
 
     .timeline-video-add-btn:hover {
-      background: #F8FAFC;
+      background: #EFF6FF;
       color: #2563EB;
+      border-color: rgba(37, 99, 235, 0.45);
     }
 
     .timeline-block-hook {
@@ -4751,24 +4870,30 @@
       background-color: #FFFFFF !important;
       color: #0A192F !important;
       border: 1px solid rgba(10, 25, 47, 0.16) !important;
-      font-size: 0.67rem !important;
+      font-size: 0.69rem !important;
       font-weight: 700 !important;
-      height: 27px !important;
-      padding: 0 1.25rem 0 0.42rem !important;
-      border-radius: 0.55rem !important;
+      height: 28px !important;
+      line-height: 26px !important;
+      padding: 0 1.42rem 0 0.52rem !important;
+      background-position: right 0.42rem center !important;
+      background-size: 10px 8px !important;
+      border-radius: 0.6rem !important;
       box-shadow: var(--neu-shadow-inset-sm) !important;
       width: auto !important;
+      flex-shrink: 0;
+      cursor: pointer;
     }
 
     .editor-mobile-export-btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.25rem;
-      height: 27px;
+      justify-content: center;
+      gap: 0.28rem;
+      height: 28px;
       font-size: 0.69rem;
       font-weight: 700;
-      padding: 0 0.58rem;
-      border-radius: 0.55rem !important;
+      padding: 0 0.65rem;
+      border-radius: 0.6rem !important;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -5162,6 +5287,9 @@
       #editorBottomDrawer.mobile-tool-edit-crop #editorEditTopToolbar,
       #editorBottomDrawer.mobile-tool-edit-reframe #editorEditTopToolbar,
       #editorBottomDrawer.mobile-tool-edit-speed #editorEditTopToolbar {
+        display: none !important;
+      }
+      #editorBottomDrawer.mobile-tool-edit-reframe #editorPropsTargetBadge {
         display: none !important;
       }
       #editorBottomDrawer.mobile-tool-edit-speed #editorEditSpeedVolumeCol {
@@ -5675,6 +5803,13 @@
       border: 1px solid rgba(255, 255, 255, 0.6);
     }
 
+    .editor-mode-pill-switch.is-single-mode {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
     .editor-mode-pill-btn {
       border: 0;
       background: transparent;
@@ -5936,6 +6071,148 @@
       color: #0F172A;
       line-height: 1.15;
       text-align: center;
+    }
+
+    /* Video Filter & Adjust Visual Studio (ClipA Studio Palette) */
+    .video-filter-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .video-filter-subtabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      border-radius: 0.72rem;
+      background-color: var(--neu-bg);
+      box-shadow: var(--neu-shadow-inset-sm);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+    }
+
+    .video-filter-subtab-btn {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.28rem 0.78rem;
+      border-radius: 0.56rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .video-filter-subtab-btn.active {
+      background-color: #0A192F;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(10, 25, 47, 0.24);
+    }
+
+    .video-filter-cat-scroll {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .video-filter-cat-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .video-filter-cat-pill {
+      flex: 0 0 auto;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      background-color: var(--neu-bg);
+      color: #0A192F;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 0.25rem 0.62rem;
+      border-radius: 0.55rem;
+      box-shadow: 2px 2px 5px rgba(163, 177, 198, 0.42), -2px -2px 5px rgba(255, 255, 255, 0.85);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .video-filter-cat-pill.active {
+      background-color: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+    }
+
+    .video-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    .video-filter-card {
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      background-color: var(--neu-bg);
+      border-radius: 0.72rem;
+      padding: 0.24rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.24rem;
+      cursor: pointer;
+      box-shadow: 2px 2px 6px rgba(163, 177, 198, 0.45), -2px -2px 6px rgba(255, 255, 255, 0.85);
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      min-width: 0;
+    }
+
+    .video-filter-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(37, 99, 235, 0.48);
+    }
+
+    .video-filter-card.active {
+      border-color: #2563EB;
+      background-color: #EFF6FF;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22), 2px 2px 8px rgba(37, 99, 235, 0.18);
+    }
+
+    .video-filter-thumb-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 0.48rem;
+      overflow: hidden;
+      background: #0A192F;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .video-filter-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-filter-label {
+      width: 100%;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #0A192F;
+      line-height: 1.15;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-filter-card.active .video-filter-label {
+      color: #2563EB;
+      font-weight: 800;
     }
 
     .photo-overlay-layer {
@@ -7500,7 +7777,7 @@
         <!-- Persistent Top Mode Switcher Bar (Sub-Toolbar Right Below Global Mobile Navbar / Desktop Top Edge) -->
         <div id="editorTopModeSwitcherBar" class="editor-top-mode-bar">
           <div class="d-flex align-items-center gap-2 min-width-0">
-            <div class="editor-mode-pill-switch" role="tablist" aria-label="Mode Editor">
+            <div id="editorModePillSwitch" class="editor-mode-pill-switch" role="tablist" aria-label="Mode Editor">
               <button type="button" id="btnModeSwitchPhoto" class="editor-mode-pill-btn" role="tab" onclick="switchEditorMediaMode('photo')">
                 <i class="bi bi-image-fill"></i>
                 <span>Edit Foto</span>
@@ -7514,11 +7791,11 @@
               Pilih mode edit.
             </span>
           </div>
-          <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+          <div class="d-flex align-items-center justify-content-end gap-2 flex-shrink-0">
             <select id="editorMobileExportResSelect" class="form-select form-select-sm d-md-none editor-mobile-res-select d-none" aria-label="Resolusi Ekspor Mobile" onchange="syncEditorResolutionSelect(this.value)">
               <option value="720p">720p</option>
               <option value="1080p" selected>1080p</option>
-              <option value="uhd">UHD</option>
+              <option value="uhd">4K</option>
             </select>
             <button type="button" id="btnEditorMobileExport" class="btn btn-sm btn-accent d-md-none editor-mobile-export-btn d-none" onclick="handleMobileTopbarExport()">
               <i class="bi bi-cloud-arrow-down-fill"></i>
@@ -8577,6 +8854,7 @@
                               playsinline
                               preload="auto"
                             ></video>
+                            <div id="editorReframeBlueGuide" class="editor-reframe-blue-guide d-none" aria-hidden="true"></div>
                           </div>
                           <div id="editorYoutubeWrap" class="w-100 h-100 position-relative d-none" style="z-index: 2;"></div>
                           <div id="editorVideoBBox" class="editor-video-bbox" aria-hidden="true">
@@ -8657,6 +8935,16 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Compact Floating Progress Capsule for Ubah Bingkai Otomatis (Outside 9:16 overflow-hidden so never clipped) -->
+              <div id="editorReframeFloatingPill" class="editor-reframe-floating-pill d-none" role="status" aria-live="polite">
+                <span id="editorReframePillSpinner" class="spinner-border spinner-border-sm" style="width: 0.82rem; height: 0.82rem; border-width: 2px; color: #60A5FA;" aria-hidden="true"></span>
+                <i id="editorReframePillCheck" class="bi bi-check-lg d-none" style="font-size: 0.88rem;"></i>
+                <span id="editorReframePillText">Bingkai Otomatis • 0%</span>
+                <button type="button" id="editorReframePillCancelBtn" class="editor-reframe-pill-cancel" onclick="cancelAutoReframeScan()" title="Batalkan proses &amp; pulihkan posisi sebelumnya" aria-label="Batalkan">
+                  <i class="bi bi-x-lg" style="font-size: 0.62rem;"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Compact 2-Row Transport + Export Action Bar Below Stage (Single-Row on Mobile <768px) -->
@@ -8705,7 +8993,7 @@
                   <input type="file" id="editorHeaderQuickMp4Input" class="d-none" accept="video/mp4,video/webm,video/*" onchange="handleQuickLoadMp4ToManualEditor(this)" />
                 </div>
 
-                <div class="d-flex align-items-center gap-1">
+                <div class="d-flex align-items-center justify-content-end gap-2">
                   <select id="editorQuickAspectSelect" class="form-select form-select-sm studio-res-select" style="width: auto;" onchange="setEditorCropAspectRatio(this.value)" title="Rasio Lembar Kerja" aria-label="Rasio Lembar Kerja">
                     <option value="asli">Asli</option>
                     <option value="9:16">9:16 TikTok</option>
@@ -8720,12 +9008,12 @@
                   </select>
                   <select id="editorExportResSelect" class="form-select form-select-sm studio-res-select" style="width: auto;" onchange="syncEditorResolutionSelect(this.value)" aria-label="Resolusi Ekspor">
                     <option value="720p">720p</option>
-                    <option value="1080p" selected>1080p HD</option>
-                    <option value="uhd">UHD</option>
+                    <option value="1080p" selected>1080p</option>
+                    <option value="uhd">4K</option>
                   </select>
-                  <button type="button" id="btnEditorHeaderExport" class="btn btn-sm btn-capcut-cyan px-3 py-0 rounded-2 d-flex align-items-center gap-1 text-nowrap" style="height: 26px; font-size: 0.72rem;" onclick="exportEditedClip()">
+                  <button type="button" id="btnEditorHeaderExport" class="btn btn-sm btn-capcut-cyan px-3 py-0 rounded-2 d-flex align-items-center gap-1 text-nowrap" style="height: 27px; font-size: 0.72rem;" onclick="exportEditedClip()">
                     <i class="bi bi-cloud-arrow-down-fill"></i>
-                    <span>Ekspor Video</span>
+                    <span>Ekspor</span>
                   </button>
                 </div>
               </div>
@@ -8834,7 +9122,7 @@
                     </span>
                     <div class="d-flex align-items-center gap-1 flex-shrink-0">
                       <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill font-mono-tabular" style="font-size: 0.64rem;" id="editorPropsTargetBadge">Teks Terpilih</span>
-                      <button type="button" id="btnCloseMobileEditorSheet" class="btn btn-sm btn-capcut-cyan d-inline-flex d-md-none align-items-center justify-content-center p-0" style="width: 28px; height: 26px; border-radius: 0.6rem;" onclick="closeEditorBottomDrawer()" title="Selesai" aria-label="Selesai">
+                      <button type="button" id="btnCloseMobileEditorSheet" class="btn btn-sm btn-capcut-cyan d-inline-flex d-md-none align-items-center justify-content-center p-0" style="width: 28px; height: 26px; border-radius: 0.6rem;" onclick="handleMobileDrawerConfirmClick()" title="Selesai" aria-label="Selesai">
                         <i class="bi bi-check-lg" style="font-size: 0.95rem;"></i>
                       </button>
                     </div>
@@ -9115,8 +9403,17 @@
                   <div id="editorEditSubReframe" class="row g-2 d-none">
                     <div class="col-12 col-xl-7">
                       <div class="capcut-drawer-surface h-100">
-                        <p class="small text-secondary mb-2" style="font-size: 0.71rem;">
-                          Jaga wajah pembicara tetap di tengah bingkai.
+                        <div class="d-none d-md-flex align-items-center justify-content-between gap-2 pb-1 mb-1 border-bottom" style="border-color: rgba(10, 25, 47, 0.12) !important;">
+                          <span class="small fw-bold text-navy d-flex align-items-center gap-1">
+                            <i class="bi bi-person-bounding-box text-primary"></i>
+                            <span>Ubah Bingkai Otomatis</span>
+                          </span>
+                          <button type="button" id="btnConfirmAutoReframeDesktop" class="btn btn-sm btn-capcut-cyan d-inline-flex align-items-center justify-content-center p-0" style="width: 26px; height: 24px; border-radius: 0.55rem;" onclick="confirmAutoReframePanel()" title="Terapkan &amp; Konfirmasi Ubah Bingkai Otomatis" aria-label="Konfirmasi Ubah Bingkai Otomatis">
+                            <i class="bi bi-check-lg" style="font-size: 0.88rem;"></i>
+                          </button>
+                        </div>
+                        <p class="small text-secondary mb-2" style="font-size: 0.71rem; line-height: 1.35;">
+                          Ubah rasio aspek video dan pastikan objek utama tetap berada dalam bingkai.
                         </p>
 
                         <div class="small fw-bold text-navy mb-1">Rasio Aspek Target</div>
@@ -9190,7 +9487,7 @@
                         <input
                           type="range"
                           id="propReframeCameraSpeed"
-                          class="form-range mb-1"
+                          class="form-range reframe-slider-accent mb-1"
                           min="0"
                           max="2"
                           step="1"
@@ -9217,7 +9514,7 @@
                             </button>
                           </div>
                           <p id="editorReframeStatusText" class="small text-secondary mb-2" style="font-size: 0.7rem;">
-                            Belum aktif. Klik tombol di bawah untuk melacak pembicara.
+                            Belum aktif. Pilih rasio atau klik tombol di bawah untuk melacak pembicara.
                           </p>
                         </div>
 
@@ -9912,34 +10209,75 @@
                   </div>
                 </div>
 
-                <!-- Pane 7: Sesuaikan (Kecerahan, Kontras, Saturasi) -->
+                <!-- Pane 7: Filter & Sesuaikan (4-Col Visual Filter Cards + Intensity + Color Sliders) -->
                 <div id="editorDrawer-adjust" class="editor-drawer-pane d-none">
                   <div class="capcut-drawer-surface">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                      <span class="small fw-bold text-navy">Penyesuaian Warna Video</span>
-                      <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="font-size: 0.7rem;" onclick="resetEditorColorAdjustments()">Reset Warna</button>
+                    <div class="video-filter-topbar">
+                      <div class="video-filter-subtabs" role="tablist" aria-label="Mode Filter dan Penyesuaian">
+                        <button type="button" id="btnVideoFilterSubTab" class="video-filter-subtab-btn active" onclick="switchVideoFilterAdjustSubTab('filter')">
+                          <i class="bi bi-stars me-1"></i>Filter
+                        </button>
+                        <button type="button" id="btnVideoAdjustSubTab" class="video-filter-subtab-btn" onclick="switchVideoFilterAdjustSubTab('adjust')">
+                          <i class="bi bi-sliders2 me-1"></i>Sesuaikan
+                        </button>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-capcut-cyan d-inline-flex align-items-center justify-content-center p-0" style="width: 30px; height: 28px; border-radius: 0.6rem;" onclick="confirmVideoFilterAdjustPanel()" title="Terapkan Filter &amp; Warna" aria-label="Konfirmasi Filter">
+                        <i class="bi bi-check-lg" style="font-size: 0.95rem;"></i>
+                      </button>
                     </div>
-                    <div class="row g-3">
-                      <div class="col-12 col-md-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <label for="editorBrightnessSlider" class="form-label mb-0">Kecerahan (Brightness)</label>
-                          <span id="editorBrightnessValue" class="badge bg-primary text-white font-mono-tabular">100%</span>
-                        </div>
-                        <input type="range" id="editorBrightnessSlider" class="form-range mb-0" min="60" max="150" step="2" value="100" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
+
+                    <!-- Sub-Panel A: Filter Visual 4-Kolom -->
+                    <div id="editorAdjustSubFilter">
+                      <div id="editorVideoFilterCategoryBar" class="video-filter-cat-scroll" role="tablist" aria-label="Kategori Filter">
+                        <button type="button" class="video-filter-cat-pill active" data-vfilter-cat="unggulan" onclick="selectVideoFilterCategory('unggulan')">Unggulan</button>
+                        <button type="button" class="video-filter-cat-pill" data-vfilter-cat="jernih_hd" onclick="selectVideoFilterCategory('jernih_hd')">Jernih &amp; HD</button>
+                        <button type="button" class="video-filter-cat-pill" data-vfilter-cat="sinematik" onclick="selectVideoFilterCategory('sinematik')">Sinematik</button>
+                        <button type="button" class="video-filter-cat-pill" data-vfilter-cat="hangat" onclick="selectVideoFilterCategory('hangat')">Hangat</button>
+                        <button type="button" class="video-filter-cat-pill" data-vfilter-cat="dingin" onclick="selectVideoFilterCategory('dingin')">Dingin</button>
+                        <button type="button" class="video-filter-cat-pill" data-vfilter-cat="monokrom" onclick="selectVideoFilterCategory('monokrom')">Monokrom</button>
                       </div>
-                      <div class="col-12 col-md-4">
+
+                      <div id="editorVideoFilterIntensityRow" class="d-none mb-2 p-2 rounded-3" style="background: rgba(255,255,255,0.65); border: 1px solid rgba(37,99,235,0.18);">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                          <label for="editorContrastSlider" class="form-label mb-0">Kontras (Contrast)</label>
-                          <span id="editorContrastValue" class="badge bg-primary text-white font-mono-tabular">108%</span>
+                          <label for="editorVideoFilterIntensitySlider" class="small fw-bold text-navy mb-0" style="font-size: 0.7rem;">
+                            Intensitas Filter <span id="editorVideoFilterActiveName" class="text-primary"></span>
+                          </label>
+                          <span id="editorVideoFilterIntensityVal" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.66rem;">85%</span>
                         </div>
-                        <input type="range" id="editorContrastSlider" class="form-range mb-0" min="60" max="150" step="2" value="108" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
+                        <input type="range" id="editorVideoFilterIntensitySlider" class="form-range mb-0" min="0" max="100" step="5" value="85" oninput="updateVideoFilterIntensity(this.value, false)" onchange="updateVideoFilterIntensity(this.value, true)" />
                       </div>
-                      <div class="col-12 col-md-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <label for="editorSaturationSlider" class="form-label mb-0">Saturasi (Saturation)</label>
-                          <span id="editorSaturationValue" class="badge bg-primary text-white font-mono-tabular">112%</span>
+
+                      <div id="editorVideoFilterCardsGrid" class="video-filter-grid"></div>
+                    </div>
+
+                    <!-- Sub-Panel B: Sesuaikan (Kecerahan, Kontras, Saturasi) -->
+                    <div id="editorAdjustSubSliders" class="d-none">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-navy">Penyesuaian Warna Manual</span>
+                        <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="font-size: 0.7rem;" onclick="resetEditorColorAdjustments()">Reset Warna</button>
+                      </div>
+                      <div class="row g-3">
+                        <div class="col-12 col-md-4">
+                          <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="editorBrightnessSlider" class="form-label mb-0">Kecerahan (Brightness)</label>
+                            <span id="editorBrightnessValue" class="badge bg-primary text-white font-mono-tabular">100%</span>
+                          </div>
+                          <input type="range" id="editorBrightnessSlider" class="form-range mb-0" min="60" max="150" step="2" value="100" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
                         </div>
-                        <input type="range" id="editorSaturationSlider" class="form-range mb-0" min="0" max="200" step="2" value="112" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
+                        <div class="col-12 col-md-4">
+                          <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="editorContrastSlider" class="form-label mb-0">Kontras (Contrast)</label>
+                            <span id="editorContrastValue" class="badge bg-primary text-white font-mono-tabular">108%</span>
+                          </div>
+                          <input type="range" id="editorContrastSlider" class="form-range mb-0" min="60" max="150" step="2" value="108" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                          <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="editorSaturationSlider" class="form-label mb-0">Saturasi (Saturation)</label>
+                            <span id="editorSaturationValue" class="badge bg-primary text-white font-mono-tabular">112%</span>
+                          </div>
+                          <input type="range" id="editorSaturationSlider" class="form-range mb-0" min="0" max="200" step="2" value="112" oninput="updateEditorVisualFilter()" onchange="pushEditorHistorySnapshot()" />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -13468,7 +13806,7 @@
       return normalizeClipCropRect({ x: x, y: y, width: base.width, height: base.height });
     }
 
-    async function analyzeVideoSpeakerReframe(videoSrc, startSec, endSec, onProgress) {
+    async function analyzeVideoSpeakerReframe(videoSrc, startSec, endSec, onProgress, shouldAbortFn) {
       const segStart = Math.max(0, Number(startSec) || 0);
       const segEnd = Math.max(segStart + 1.0, Number(endSec) || (segStart + 15));
       const segDur = Math.max(1.0, segEnd - segStart);
@@ -13490,6 +13828,10 @@
         offVideo.onloadedmetadata = function () { clearTimeout(timer); resolve(true); };
         offVideo.onerror = function () { clearTimeout(timer); resolve(false); };
       });
+      if (typeof shouldAbortFn === "function" && shouldAbortFn()) {
+        try { offVideo.removeAttribute("src"); offVideo.load(); } catch (e) {}
+        return null;
+      }
       if (!metaReady || !offVideo.videoWidth || !offVideo.videoHeight) {
         try { offVideo.removeAttribute("src"); offVideo.load(); } catch (e) {}
         return [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.38 }];
@@ -13524,6 +13866,10 @@
       const rawKeyframes = [];
 
       for (let i = 0; i < sampleTimes.length; i++) {
+        if (typeof shouldAbortFn === "function" && shouldAbortFn()) {
+          try { offVideo.pause(); offVideo.removeAttribute("src"); offVideo.load(); } catch (e) {}
+          return null;
+        }
         const relT = sampleTimes[i];
         const absT = Math.min(Math.max(0, (offVideo.duration || segEnd) - 0.05), segStart + relT);
         await new Promise(function (resolve) {
@@ -14950,6 +15296,7 @@
       const quickLoader = document.getElementById("editorQuickLoaderPanel");
       const photoShell = document.getElementById("photoEditorWorkspaceShell");
       const videoShell = document.getElementById("videoEditorWorkspaceShell");
+      const pillSwitch = document.getElementById("editorModePillSwitch");
       const btnPhoto = document.getElementById("btnModeSwitchPhoto");
       const btnVideo = document.getElementById("btnModeSwitchVideo");
       const fileLabel = document.getElementById("editorActiveFileLabel");
@@ -14958,8 +15305,17 @@
       const topExitBtn = document.getElementById("btnEditorTopExit");
 
       const isMobileEntry = editorMediaMode === "entry" && window.innerWidth < 768;
-      if (btnPhoto) btnPhoto.classList.toggle("active", editorMediaMode === "photo" || (isMobileEntry && modePickerActiveIdx === 0));
-      if (btnVideo) btnVideo.classList.toggle("active", editorMediaMode === "video" || (isMobileEntry && modePickerActiveIdx === 1));
+      if (pillSwitch) {
+        pillSwitch.classList.toggle("is-single-mode", editorMediaMode !== "entry");
+      }
+      if (btnPhoto) {
+        btnPhoto.classList.toggle("d-none", editorMediaMode === "video");
+        btnPhoto.classList.toggle("active", editorMediaMode === "photo" || (isMobileEntry && modePickerActiveIdx === 0));
+      }
+      if (btnVideo) {
+        btnVideo.classList.toggle("d-none", editorMediaMode === "photo");
+        btnVideo.classList.toggle("active", editorMediaMode === "video" || (isMobileEntry && modePickerActiveIdx === 1));
+      }
 
       if (quickLoader) quickLoader.classList.toggle("d-none", editorMediaMode !== "entry");
       if (photoShell) photoShell.classList.toggle("d-none", editorMediaMode !== "photo");
@@ -14973,7 +15329,7 @@
         if (editorMediaMode === "photo" && activePhotoProject) {
           fileLabel.textContent = "Foto: " + (activePhotoProject.title || "ClipA Foto");
         } else if (editorMediaMode === "video" && activeClip) {
-          fileLabel.textContent = "Video: " + (activeClip.title || "Klip Video");
+          fileLabel.textContent = activeClip.title || "Klip Video";
         } else {
           fileLabel.textContent = "Pilih mode Edit Foto atau Edit Video";
         }
@@ -18139,6 +18495,9 @@
       videoEl.style.maxWidth = "none";
       videoEl.style.maxHeight = "none";
       videoEl.style.objectFit = "fill";
+      if (typeof syncReframeBlueGuide === "function") {
+        syncReframeBlueGuide();
+      }
     }
 
     function resolveTimelineVideoMapping(clip, relSec) {
@@ -20530,19 +20889,9 @@
           }
           let panPxX = (panPctX / 100) * canvas.width;
           let panPxY = (panPctY / 100) * canvas.height;
-          const bright = clip.brightness !== undefined ? clip.brightness : 100;
-          const contr = clip.contrast !== undefined ? clip.contrast : (effects.autoColor ? 108 : 100);
-          const sat = clip.saturation !== undefined ? clip.saturation : (effects.autoColor ? 112 : 100);
           const blurFx = activeVfx.find(function (fx) { return fx.type === "blur"; });
           const retroFx = activeVfx.find(function (fx) { return fx.type === "retro_film"; });
-          let filterStr = "brightness(" + (bright / 100) + ") contrast(" + (contr / 100) + ") saturate(" + (sat / 100) + ")";
-          if (blurFx) {
-            filterStr += " blur(" + Math.max(1.5, ((Number(blurFx.intensity) || 60) / 100) * 14).toFixed(1) + "px)";
-          }
-          if (retroFx) {
-            const rAmt = ((Number(retroFx.intensity) || 85) / 100) * 0.65;
-            filterStr += " sepia(" + rAmt.toFixed(2) + ") contrast(1.12)";
-          }
+          let filterStr = computeCombinedVideoFilterCss(clip, effects, blurFx, retroFx, 14);
 
           if (segMap) {
             const clipCrop = typeof getEffectiveClipCropRectAtTime === "function"
@@ -21259,7 +21608,7 @@
       captions: '<i class="bi bi-chat-square-quote-fill me-1 text-primary"></i>Subtitle',
       overlay: '<i class="bi bi-layers-fill me-1 text-primary"></i>Overlay &amp; B-Roll',
       effects: '<i class="bi bi-stars me-1 text-primary"></i>Efek Video',
-      adjust: '<i class="bi bi-sliders2 me-1 text-primary"></i>Atur Warna'
+      adjust: '<i class="bi bi-sliders2 me-1 text-primary"></i>Filter &amp; Sesuaikan'
     };
 
     let activeEditSubTab = "crop";
@@ -21693,6 +22042,14 @@
       showToast("Area pangkas video diterapkan ke bingkai kanvas.");
     }
 
+    function handleMobileDrawerConfirmClick() {
+      if (activeMobileToolPanel === "reframe") {
+        confirmAutoReframePanel();
+        return;
+      }
+      closeEditorBottomDrawer();
+    }
+
     function switchEditSubTab(subKey) {
       const valid = ["crop", "reframe", "speed"];
       activeEditSubTab = valid.indexOf(subKey) !== -1 ? subKey : "crop";
@@ -21709,6 +22066,7 @@
       if (btnReframe) btnReframe.classList.toggle("active", activeEditSubTab === "reframe");
       if (btnSpeed) btnSpeed.classList.toggle("active", activeEditSubTab === "speed");
       if (activeEditSubTab === "reframe") updateAutoReframeUI();
+      if (typeof syncReframeBlueGuide === "function") syncReframeBlueGuide();
       updateCropGridOverlayVisibility();
       if (activeClip) updateEditorPreviewAtTime(editorCurrentTime);
     }
@@ -21813,7 +22171,10 @@
         return;
       }
       if (rootKey === "sesuaikan") {
-        openMobileToolSheet("adjust", "adjust_sliders");
+        openMobileToolSheet("adjust", "filter_presets", {
+          adjustSubTab: "filter",
+          headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Filter &amp; Sesuaikan'
+        });
         return;
       }
       activeMobileToolPanel = null;
@@ -21936,12 +22297,16 @@
           return;
         }
         if (subId === "adjust") {
-          openMobileToolSheet("adjust", "adjust");
+          openMobileToolSheet("adjust", "adjust_sliders", {
+            adjustSubTab: "adjust",
+            headingHtml: '<i class="bi bi-sliders2 me-1 text-primary"></i>Filter &amp; Sesuaikan'
+          });
           return;
         }
         if (subId === "filter") {
-          openMobileToolSheet("effects", "filter", {
-            headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Filter &amp; Efek'
+          openMobileToolSheet("adjust", "filter_presets", {
+            adjustSubTab: "filter",
+            headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Filter &amp; Sesuaikan'
           });
           return;
         }
@@ -22143,8 +22508,18 @@
       }
 
       if (catKey === "sesuaikan") {
+        if (subId === "filter_presets") {
+          openMobileToolSheet("adjust", "filter_presets", {
+            adjustSubTab: "filter",
+            headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Filter &amp; Sesuaikan'
+          });
+          return;
+        }
         if (subId === "adjust_sliders") {
-          openMobileToolSheet("adjust", "adjust_sliders");
+          openMobileToolSheet("adjust", "adjust_sliders", {
+            adjustSubTab: "adjust",
+            headingHtml: '<i class="bi bi-sliders2 me-1 text-primary"></i>Filter &amp; Sesuaikan'
+          });
           return;
         }
         if (subId === "adjust_reset") {
@@ -22248,8 +22623,9 @@
           { id: "vfx_whole", icon: "bi-arrows-expand", label: "Sepanjang Klip" }
         ].concat(hasVfxSelected ? [{ id: "delete_selected", icon: "bi-trash3", label: "Hapus", isDelete: true }] : []),
         sesuaikan: [
-          { id: "adjust_sliders", icon: "bi-sliders2", label: "Atur Warna" },
-          { id: "adjust_reset", icon: "bi-arrow-counterclockwise", label: "Reset Warna" }
+          { id: "filter_presets", icon: "bi-stars", label: "Filter" },
+          { id: "adjust_sliders", icon: "bi-sliders2", label: "Sesuaikan" },
+          { id: "adjust_reset", icon: "bi-arrow-counterclockwise", label: "Reset" }
         ]
       };
 
@@ -22264,11 +22640,11 @@
     }
 
     function syncEditorResolutionSelect(val) {
-      const safe = val === "720p" || val === "uhd" ? val : "1080p";
+      const normalized = val === "4k" || val === "uhd" ? "uhd" : (val === "720p" ? "720p" : "1080p");
       const deskEl = document.getElementById("editorExportResSelect");
       const mobEl = document.getElementById("editorMobileExportResSelect");
-      if (deskEl && deskEl.value !== safe) deskEl.value = safe;
-      if (mobEl && mobEl.value !== safe) mobEl.value = safe;
+      if (deskEl && deskEl.value !== normalized) deskEl.value = normalized;
+      if (mobEl && mobEl.value !== normalized) mobEl.value = normalized;
     }
 
     function openEditorDockTab(tabKey, keepCollapsed, fromDockClick, mobileOpts) {
@@ -22310,6 +22686,9 @@
       }
       if (tabKey === "edit") {
         switchEditSubTab((mobileOpts && mobileOpts.editSubTab) ? mobileOpts.editSubTab : "crop");
+      }
+      if (tabKey === "adjust") {
+        switchVideoFilterAdjustSubTab((mobileOpts && mobileOpts.adjustSubTab) ? mobileOpts.adjustSubTab : activeVideoFilterSubTab);
       }
       if (tabKey === "background") {
         updateEditorCanvasBackgroundDOM();
@@ -23079,6 +23458,9 @@
       if (contrVal) contrVal.textContent = contr + "%";
       if (satEl) satEl.value = sat;
       if (satVal) satVal.textContent = sat + "%";
+      if (typeof syncVideoFilterStudioUI === "function") {
+        syncVideoFilterStudioUI();
+      }
 
       const syncOff = Number(activeClip.subtitleSyncOffset) || 0;
       const syncSlider = document.getElementById("editorSyncOffsetSlider");
@@ -23231,6 +23613,9 @@
             activeClip._blurPreviewThumbApplied = "";
             if (typeof captureLiveVideoFrameForFilmstrip === "function") {
               captureLiveVideoFrameForFilmstrip(activeClip, videoEl);
+            }
+            if (typeof renderVideoFilterCards === "function") {
+              renderVideoFilterCards();
             }
           }
           updateEditorCanvasBackgroundDOM();
@@ -24474,6 +24859,236 @@
       showToast("Tekan tombol Putar pada kanvas untuk mendengarkan audio video utama.");
     }
 
+    const VIDEO_FILTER_CATEGORIES = [
+      { id: "unggulan", label: "Unggulan" },
+      { id: "jernih_hd", label: "Jernih & HD" },
+      { id: "sinematik", label: "Sinematik" },
+      { id: "hangat", label: "Hangat" },
+      { id: "dingin", label: "Dingin" },
+      { id: "monokrom", label: "Monokrom" }
+    ];
+
+    const VIDEO_FILTERS_CATALOG = [
+      { id: "asli", label: "Asli", cats: ["unggulan", "jernih_hd", "sinematik", "hangat", "dingin", "monokrom"], b: 1, c: 1, s: 1, sep: 0, gs: 0, hue: 0 },
+      { id: "4k_jernih", label: "4K Jernih", cats: ["unggulan", "jernih_hd"], b: 1.04, c: 1.16, s: 1.14, sep: 0, gs: 0, hue: 0 },
+      { id: "8k_tajam", label: "8K Tajam", cats: ["unggulan", "jernih_hd"], b: 1.03, c: 1.24, s: 1.18, sep: 0, gs: 0, hue: 0 },
+      { id: "cinematic", label: "Cinematic", cats: ["unggulan", "sinematik"], b: 0.96, c: 1.20, s: 0.88, sep: 0.14, gs: 0, hue: -4 },
+      { id: "hd_gelap", label: "HD Gelap", cats: ["unggulan", "jernih_hd", "sinematik"], b: 0.86, c: 1.28, s: 0.85, sep: 0.06, gs: 0, hue: 0 },
+      { id: "cahaya_pagi", label: "Cahaya Pagi", cats: ["unggulan", "hangat"], b: 1.10, c: 1.06, s: 1.18, sep: 0.14, gs: 0, hue: -5 },
+      { id: "teal_orange", label: "Teal & Orange", cats: ["unggulan", "sinematik"], b: 0.98, c: 1.22, s: 1.16, sep: 0.18, gs: 0, hue: -10 },
+      { id: "vibrant", label: "Vibrant", cats: ["unggulan", "hangat"], b: 1.05, c: 1.14, s: 1.42, sep: 0, gs: 0, hue: 0 },
+      { id: "bw_kontras", label: "B&W Kontras", cats: ["unggulan", "monokrom"], b: 1.02, c: 1.34, s: 0, sep: 0, gs: 1, hue: 0 },
+      { id: "studio_hd", label: "Studio HD", cats: ["jernih_hd"], b: 1.06, c: 1.18, s: 1.10, sep: 0, gs: 0, hue: 2 },
+      { id: "film_klasik", label: "Film Klasik", cats: ["sinematik"], b: 0.97, c: 1.14, s: 0.84, sep: 0.34, gs: 0, hue: -2 },
+      { id: "sunset_emas", label: "Sunset Emas", cats: ["hangat"], b: 1.04, c: 1.10, s: 1.28, sep: 0.28, gs: 0, hue: -8 },
+      { id: "kopi_hangat", label: "Kopi Hangat", cats: ["hangat"], b: 0.96, c: 1.15, s: 0.92, sep: 0.36, gs: 0, hue: -4 },
+      { id: "es_biru", label: "Es Biru", cats: ["dingin"], b: 1.02, c: 1.12, s: 0.92, sep: 0, gs: 0, hue: 14 },
+      { id: "salju_bersih", label: "Salju Bersih", cats: ["dingin"], b: 1.08, c: 1.08, s: 0.88, sep: 0, gs: 0, hue: 8 },
+      { id: "malam_neon", label: "Malam Neon", cats: ["dingin"], b: 0.94, c: 1.26, s: 1.32, sep: 0, gs: 0, hue: 18 },
+      { id: "noir_klasik", label: "Noir Klasik", cats: ["monokrom"], b: 0.92, c: 1.45, s: 0, sep: 0, gs: 1, hue: 0 },
+      { id: "monokrom_lembut", label: "Monokrom Lembut", cats: ["monokrom"], b: 1.05, c: 1.08, s: 0, sep: 0.08, gs: 1, hue: 0 }
+    ];
+
+    let activeVideoFilterSubTab = "filter";
+    let activeVideoFilterCategory = "unggulan";
+
+    function buildFilterCssForPreset(preset, intensityPct) {
+      if (!preset || preset.id === "asli") return "";
+      const t = Math.max(0, Math.min(1, (intensityPct !== undefined ? Number(intensityPct) : 85) / 100));
+      const b = 1 + (preset.b - 1) * t;
+      const c = 1 + (preset.c - 1) * t;
+      const s = 1 + (preset.s - 1) * t;
+      const sep = (preset.sep || 0) * t;
+      const gs = (preset.gs || 0) * t;
+      const hue = (preset.hue || 0) * t;
+      const parts = [
+        "brightness(" + b.toFixed(3) + ")",
+        "contrast(" + c.toFixed(3) + ")",
+        "saturate(" + s.toFixed(3) + ")"
+      ];
+      if (sep > 0.005) parts.push("sepia(" + sep.toFixed(3) + ")");
+      if (gs > 0.005) parts.push("grayscale(" + gs.toFixed(3) + ")");
+      if (Math.abs(hue) > 0.2) parts.push("hue-rotate(" + hue.toFixed(1) + "deg)");
+      return parts.join(" ");
+    }
+
+    function computeCombinedVideoFilterCss(clipObj, effectsObj, blurFx, retroFx, blurMaxPx) {
+      const effects = effectsObj || (clipObj && clipObj.effects) || { autoColor: true };
+      const bright = clipObj && clipObj.brightness !== undefined ? clipObj.brightness : 100;
+      const contr = clipObj && clipObj.contrast !== undefined ? clipObj.contrast : (effects.autoColor ? 108 : 100);
+      const sat = clipObj && clipObj.saturation !== undefined ? clipObj.saturation : (effects.autoColor ? 112 : 100);
+
+      const filterId = (clipObj && clipObj.videoFilterId) || "asli";
+      const filterIntensity = clipObj && clipObj.videoFilterIntensity !== undefined ? Number(clipObj.videoFilterIntensity) : 85;
+      const preset = VIDEO_FILTERS_CATALOG.find(function (p) { return p.id === filterId; });
+
+      let bMult = bright / 100;
+      let cMult = contr / 100;
+      let sMult = sat / 100;
+      let sepAmt = 0;
+      let gsAmt = 0;
+      let hueDeg = 0;
+
+      if (preset && preset.id !== "asli") {
+        const t = Math.max(0, Math.min(1, filterIntensity / 100));
+        bMult *= 1 + (preset.b - 1) * t;
+        cMult *= 1 + (preset.c - 1) * t;
+        sMult *= 1 + (preset.s - 1) * t;
+        sepAmt = (preset.sep || 0) * t;
+        gsAmt = (preset.gs || 0) * t;
+        hueDeg = (preset.hue || 0) * t;
+      }
+
+      if (retroFx) {
+        sepAmt = Math.min(1, sepAmt + ((Number(retroFx.intensity) || 85) / 100) * 0.65);
+        cMult *= 1.12;
+      }
+
+      const tokens = [
+        "brightness(" + bMult.toFixed(3) + ")",
+        "contrast(" + cMult.toFixed(3) + ")",
+        "saturate(" + sMult.toFixed(3) + ")"
+      ];
+      if (sepAmt > 0.005) tokens.push("sepia(" + sepAmt.toFixed(3) + ")");
+      if (gsAmt > 0.005) tokens.push("grayscale(" + gsAmt.toFixed(3) + ")");
+      if (Math.abs(hueDeg) > 0.2) tokens.push("hue-rotate(" + hueDeg.toFixed(1) + "deg)");
+      if (blurFx) {
+        const maxB = blurMaxPx || 6;
+        tokens.push("blur(" + Math.max(1, ((Number(blurFx.intensity) || 60) / 100) * maxB).toFixed(1) + "px)");
+      }
+      return tokens.join(" ");
+    }
+
+    function getVideoFilterPreviewThumb(clipObj) {
+      if (!clipObj) return "";
+      if (clipObj.coverImage) return clipObj.coverImage;
+      if (clipObj.thumbnailUrl) return clipObj.thumbnailUrl;
+      if (Array.isArray(clipObj._filmstripThumbs) && clipObj._filmstripThumbs[0]) {
+        return clipObj._filmstripThumbs[0];
+      }
+      const videoEl = document.getElementById("editorVideoPlayer");
+      if (videoEl && videoEl.readyState >= 2 && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 160;
+          c.height = 120;
+          const cx = c.getContext("2d");
+          if (cx) {
+            const sc = Math.max(160 / videoEl.videoWidth, 120 / videoEl.videoHeight);
+            const dw = videoEl.videoWidth * sc;
+            const dh = videoEl.videoHeight * sc;
+            cx.drawImage(videoEl, (160 - dw) / 2, (120 - dh) / 2, dw, dh);
+            const url = c.toDataURL("image/jpeg", 0.72);
+            clipObj.coverImage = url;
+            return url;
+          }
+        } catch (e) {}
+      }
+      if (clipObj.videoId && typeof getYoutubeFrameCoverUrl === "function") {
+        return getYoutubeFrameCoverUrl(clipObj.videoId, clipObj.start_sec || 0, clipObj.sourceDuration || 180);
+      }
+      return "";
+    }
+
+    function renderVideoFilterCards() {
+      const grid = document.getElementById("editorVideoFilterCardsGrid");
+      if (!grid) return;
+      const activeId = (activeClip && activeClip.videoFilterId) || "asli";
+      const thumbSrc = getVideoFilterPreviewThumb(activeClip);
+
+      document.querySelectorAll("#editorVideoFilterCategoryBar .video-filter-cat-pill").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-vfilter-cat") === activeVideoFilterCategory);
+      });
+
+      const list = VIDEO_FILTERS_CATALOG.filter(function (f) {
+        return f.id === "asli" || (Array.isArray(f.cats) && f.cats.indexOf(activeVideoFilterCategory) !== -1);
+      });
+
+      grid.innerHTML = list.map(function (f) {
+        const isActive = activeId === f.id;
+        if (f.id === "asli") {
+          return '<button type="button" class="video-filter-card ' + (isActive ? "active" : "") + '" onclick="selectVideoFilterPreset(\'asli\')">' +
+            '<div class="video-filter-thumb-wrap" style="background: linear-gradient(145deg, #0A192F, #1E293B);">' +
+              '<i class="bi bi-slash-circle text-white" style="font-size: 1.25rem; opacity: 0.92;"></i>' +
+            '</div>' +
+            '<span class="video-filter-label">Asli</span>' +
+          '</button>';
+        }
+        const cssFilter = buildFilterCssForPreset(f, 88);
+        const thumbHtml = thumbSrc
+          ? '<img src="' + escapeHtml(thumbSrc) + '" alt="" style="filter:' + cssFilter + ';" />'
+          : '<div class="w-100 h-100" style="background: linear-gradient(135deg, #1E3A8A, #0EA5E9, #F59E0B); filter:' + cssFilter + ';"></div>';
+        return '<button type="button" class="video-filter-card ' + (isActive ? "active" : "") + '" onclick="selectVideoFilterPreset(\'' + f.id + '\')">' +
+          '<div class="video-filter-thumb-wrap">' + thumbHtml + '</div>' +
+          '<span class="video-filter-label">' + escapeHtml(f.label) + '</span>' +
+        '</button>';
+      }).join("");
+    }
+
+    function syncVideoFilterStudioUI() {
+      const activeId = (activeClip && activeClip.videoFilterId) || "asli";
+      const intensity = activeClip && activeClip.videoFilterIntensity !== undefined ? Number(activeClip.videoFilterIntensity) : 85;
+      const preset = VIDEO_FILTERS_CATALOG.find(function (p) { return p.id === activeId; });
+      const intRow = document.getElementById("editorVideoFilterIntensityRow");
+      const intSlider = document.getElementById("editorVideoFilterIntensitySlider");
+      const intVal = document.getElementById("editorVideoFilterIntensityVal");
+      const activeNameEl = document.getElementById("editorVideoFilterActiveName");
+      if (intRow) intRow.classList.toggle("d-none", !preset || preset.id === "asli");
+      if (intSlider) intSlider.value = intensity;
+      if (intVal) intVal.textContent = Math.round(intensity) + "%";
+      if (activeNameEl) activeNameEl.textContent = preset && preset.id !== "asli" ? ("(" + preset.label + ")") : "";
+      renderVideoFilterCards();
+    }
+
+    function switchVideoFilterAdjustSubTab(subKey) {
+      activeVideoFilterSubTab = subKey === "adjust" ? "adjust" : "filter";
+      const btnF = document.getElementById("btnVideoFilterSubTab");
+      const btnA = document.getElementById("btnVideoAdjustSubTab");
+      const paneF = document.getElementById("editorAdjustSubFilter");
+      const paneA = document.getElementById("editorAdjustSubSliders");
+      if (btnF) btnF.classList.toggle("active", activeVideoFilterSubTab === "filter");
+      if (btnA) btnA.classList.toggle("active", activeVideoFilterSubTab === "adjust");
+      if (paneF) paneF.classList.toggle("d-none", activeVideoFilterSubTab !== "filter");
+      if (paneA) paneA.classList.toggle("d-none", activeVideoFilterSubTab !== "adjust");
+      if (activeVideoFilterSubTab === "filter") syncVideoFilterStudioUI();
+    }
+
+    function selectVideoFilterCategory(catId) {
+      activeVideoFilterCategory = catId || "unggulan";
+      renderVideoFilterCards();
+    }
+
+    function selectVideoFilterPreset(filterId) {
+      if (!activeClip) return;
+      activeClip.videoFilterId = filterId || "asli";
+      if (activeClip.videoFilterIntensity === undefined) {
+        activeClip.videoFilterIntensity = 85;
+      }
+      syncVideoFilterStudioUI();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+    }
+
+    function updateVideoFilterIntensity(val, commitHistory) {
+      if (!activeClip) return;
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+      activeClip.videoFilterIntensity = clamped;
+      const intVal = document.getElementById("editorVideoFilterIntensityVal");
+      if (intVal) intVal.textContent = clamped + "%";
+      updateEditorPreviewAtTime(editorCurrentTime);
+      if (commitHistory) pushEditorHistorySnapshot();
+    }
+
+    function confirmVideoFilterAdjustPanel() {
+      pushEditorHistorySnapshot();
+      if (window.innerWidth < 768) {
+        closeEditorBottomDrawer();
+      } else {
+        openEditorDockTab("captions", false, false);
+      }
+      showToast("Filter & penyesuaian warna diterapkan.");
+    }
+
     function updateEditorVisualFilter() {
       if (!activeClip) return;
       const bSlider = document.getElementById("editorBrightnessSlider");
@@ -24499,6 +25114,8 @@
       activeClip.brightness = 100;
       activeClip.contrast = 100;
       activeClip.saturation = 100;
+      activeClip.videoFilterId = "asli";
+      activeClip.videoFilterIntensity = 85;
       const bSlider = document.getElementById("editorBrightnessSlider");
       const cSlider = document.getElementById("editorContrastSlider");
       const sSlider = document.getElementById("editorSaturationSlider");
@@ -24511,9 +25128,10 @@
       if (bVal) bVal.textContent = "100%";
       if (cVal) cVal.textContent = "100%";
       if (sVal) sVal.textContent = "100%";
+      syncVideoFilterStudioUI();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
-      showToast("Penyesuaian warna dikembalikan ke standar (100%).");
+      showToast("Filter & penyesuaian warna dikembalikan ke Asli (100%).");
     }
 
     const EDITOR_VFX_LABELS = {
@@ -25089,6 +25707,66 @@
 
     const REFRAME_SPEED_KEYS = ["slow", "normal", "fast"];
     const REFRAME_SPEED_LABELS = { slow: "Lambat", normal: "Normal", fast: "Cepat" };
+    let activeAutoReframeJobToken = 0;
+    let activeAutoReframeRollback = null;
+    let reframeSuccessPillTimer = null;
+
+    function showReframeFloatingPill(mode, customText) {
+      const pillEl = document.getElementById("editorReframeFloatingPill");
+      const spinnerEl = document.getElementById("editorReframePillSpinner");
+      const checkEl = document.getElementById("editorReframePillCheck");
+      const textEl = document.getElementById("editorReframePillText");
+      const cancelBtn = document.getElementById("editorReframePillCancelBtn");
+      if (!pillEl) return;
+      if (reframeSuccessPillTimer) {
+        clearTimeout(reframeSuccessPillTimer);
+        reframeSuccessPillTimer = null;
+      }
+      if (mode === "hidden") {
+        pillEl.classList.add("d-none");
+        pillEl.classList.remove("is-success");
+        return;
+      }
+      pillEl.classList.remove("d-none");
+      if (mode === "done") {
+        pillEl.classList.add("is-success");
+        if (spinnerEl) spinnerEl.classList.add("d-none");
+        if (checkEl) checkEl.classList.remove("d-none");
+        if (cancelBtn) cancelBtn.classList.add("d-none");
+        if (textEl) textEl.textContent = customText || "Menerapkan 1 fitur";
+        reframeSuccessPillTimer = setTimeout(function () {
+          showReframeFloatingPill("hidden");
+        }, 2000);
+      } else {
+        pillEl.classList.remove("is-success");
+        if (spinnerEl) spinnerEl.classList.remove("d-none");
+        if (checkEl) checkEl.classList.add("d-none");
+        if (cancelBtn) cancelBtn.classList.remove("d-none");
+        if (textEl) textEl.textContent = customText || "Menerapkan perubahan bingkai otomatis...";
+      }
+    }
+
+    function syncReframeBlueGuide() {
+      const guideEl = document.getElementById("editorReframeBlueGuide");
+      const ytWrap = document.getElementById("editorYoutubeWrap");
+      if (!activeClip) {
+        if (guideEl) guideEl.classList.add("d-none");
+        if (ytWrap) ytWrap.style.border = "";
+        return;
+      }
+      const ar = ensureAutoReframeState(activeClip);
+      const isGuideActive = !isPangkasModeActive() && Boolean(
+        (ar.enabled && ar.cropApplied) ||
+        (activeEditorDockTab === "edit" && activeEditSubTab === "reframe" && ar.enabled)
+      );
+      if (guideEl) {
+        guideEl.classList.toggle("d-none", !isGuideActive || !activeClip.videoUrl);
+      }
+      if (ytWrap) {
+        ytWrap.style.border = (isGuideActive && !activeClip.videoUrl) ? "2px solid #2563EB" : "";
+        ytWrap.style.boxSizing = "border-box";
+      }
+    }
 
     function updateAutoReframeUI() {
       if (!activeClip) return;
@@ -25112,41 +25790,69 @@
         } else if (ar.enabled) {
           statusEl.textContent = "Siap diterapkan. Klik Aktifkan Fokus Pembicara untuk memotong otomatis ke wajah pembicara.";
         } else {
-          statusEl.textContent = "Belum aktif. Pilih rasio crop target atau aktifkan untuk memotong otomatis ke wajah pembicara tanpa mengubah Lembar Kerja (" + workspaceLabel + ").";
+          statusEl.textContent = "Belum aktif. Pilih rasio crop target atau aktifkan untuk memotong otomatis ke objek utama tanpa mengubah Lembar Kerja (" + workspaceLabel + ").";
         }
       }
       if (disableBtn) {
         disableBtn.classList.toggle("d-none", !ar.enabled);
       }
+      syncReframeBlueGuide();
+    }
+
+    function captureAutoReframeRollbackSnapshot() {
+      if (!activeClip) return;
+      const ar = ensureAutoReframeState(activeClip);
+      activeAutoReframeRollback = {
+        clipId: activeClip.id,
+        cropRect: Object.assign({}, getActiveClipCropRect(activeClip)),
+        cropPreset: activeClip.cropPreset || "free",
+        autoReframe: {
+          enabled: Boolean(ar.enabled),
+          cropApplied: Boolean(ar.cropApplied),
+          aspectRatio: ar.aspectRatio || "asli",
+          cameraSpeed: ar.cameraSpeed || "normal",
+          keyframes: Array.isArray(ar.keyframes) ? ar.keyframes.slice() : [],
+          prevCropRect: ar.prevCropRect ? Object.assign({}, ar.prevCropRect) : undefined,
+          prevCropPreset: ar.prevCropPreset
+        }
+      };
+    }
+
+    function cancelAutoReframeScan() {
+      activeAutoReframeJobToken += 1;
+      showReframeFloatingPill("hidden");
+      const btn = document.getElementById("btnApplyAutoReframe");
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-person-bounding-box me-1"></i>Aktifkan Fokus Pembicara';
+      }
+      if (activeClip && activeAutoReframeRollback && activeAutoReframeRollback.clipId === activeClip.id) {
+        activeClip.cropRect = normalizeClipCropRect(activeAutoReframeRollback.cropRect);
+        activeClip.cropPreset = activeAutoReframeRollback.cropPreset || "free";
+        activeClip.autoReframe = Object.assign({}, activeAutoReframeRollback.autoReframe);
+      }
+      activeAutoReframeRollback = null;
+      if (typeof syncAllEditorControlsFromActiveClip === "function") {
+        syncAllEditorControlsFromActiveClip();
+      }
+      updateAutoReframeUI();
+      syncReframeBlueGuide();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      showToast("Proses Ubah Bingkai Otomatis dibatalkan.");
     }
 
     function selectReframeTargetAspect(aspectKey) {
       if (!activeClip) return;
       const valid = ["asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1", "4:5"];
+      const normAspect = valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli";
+      captureAutoReframeRollbackSnapshot();
       const ar = ensureAutoReframeState(activeClip);
-      ar.aspectRatio = valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli";
+      ar.aspectRatio = normAspect;
+      updateAutoReframeUI();
 
       // CRITICAL: Never alter outer Lembar Kerja (cropAspectRatio / fitMode / bgMode).
       // Only compute automatic speaker-face cropRect on the video clip.
-      if (Array.isArray(ar.keyframes) && ar.keyframes.length > 0) {
-        if (!ar.prevCropRect) ar.prevCropRect = Object.assign({}, getActiveClipCropRect(activeClip));
-        if (ar.prevCropPreset === undefined) ar.prevCropPreset = activeClip.cropPreset || "free";
-        ar.enabled = true;
-        ar.cropApplied = true;
-        const videoEl = document.getElementById("editorVideoPlayer");
-        activeClip.cropRect = computeSpeakerAutoCropRect(activeClip, ar.keyframes, ar.aspectRatio, videoEl);
-        activeClip.cropPreset = ar.aspectRatio !== "asli"
-          ? ar.aspectRatio
-          : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
-        if (typeof syncAllEditorControlsFromActiveClip === "function") {
-          syncAllEditorControlsFromActiveClip();
-        }
-        updateAutoReframeUI();
-        updateEditorPreviewAtTime(editorCurrentTime);
-        pushEditorHistorySnapshot();
-      } else {
-        applyAutoReframeToActiveClip();
-      }
+      applyAutoReframeToActiveClip(true);
     }
 
     function updateReframeCameraSpeed(idxVal) {
@@ -25158,26 +25864,74 @@
       updateEditorPreviewAtTime(editorCurrentTime);
     }
 
-    async function applyAutoReframeToActiveClip() {
+    async function applyAutoReframeToActiveClip(reuseCachedKeyframes) {
       if (!activeClip) return;
+      const myToken = ++activeAutoReframeJobToken;
+      if (!activeAutoReframeRollback || activeAutoReframeRollback.clipId !== activeClip.id) {
+        captureAutoReframeRollbackSnapshot();
+      }
       const ar = ensureAutoReframeState(activeClip);
       const btn = document.getElementById("btnApplyAutoReframe");
-      const origHtml = btn ? btn.innerHTML : "";
+      const origHtml = '<i class="bi bi-person-bounding-box me-1"></i>Aktifkan Fokus Pembicara';
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai wajah pembicara...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai... 0%';
       }
+      showReframeFloatingPill("loading", "Bingkai Otomatis • 0%");
+
+      let fallbackPctTimer = null;
+      const startSmoothPercentSteps = function () {
+        let pct = 12;
+        showReframeFloatingPill("loading", "Bingkai Otomatis • " + pct + "%");
+        fallbackPctTimer = setInterval(function () {
+          if (myToken !== activeAutoReframeJobToken) {
+            clearInterval(fallbackPctTimer);
+            return;
+          }
+          pct = Math.min(94, pct + 22);
+          showReframeFloatingPill("loading", "Bingkai Otomatis • " + pct + "%");
+          if (btn) {
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai... ' + pct + '%';
+          }
+        }, 85);
+      };
+
       try {
         let keyframes = [];
-        if (activeClip.videoUrl) {
-          keyframes = await analyzeVideoSpeakerReframe(activeClip.videoUrl, activeClip.start_sec, activeClip.end_sec, function (frac) {
-            if (btn) {
-              btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai wajah... (' + Math.round(frac * 100) + '%)';
+        const hasCached = reuseCachedKeyframes && Array.isArray(ar.keyframes) && ar.keyframes.length > 0;
+        if (hasCached) {
+          keyframes = ar.keyframes;
+          startSmoothPercentSteps();
+          await new Promise(function (resolve) { setTimeout(resolve, 340); });
+          if (fallbackPctTimer) clearInterval(fallbackPctTimer);
+        } else if (activeClip.videoUrl) {
+          keyframes = await analyzeVideoSpeakerReframe(
+            activeClip.videoUrl,
+            activeClip.start_sec,
+            activeClip.end_sec,
+            function (frac) {
+              if (myToken !== activeAutoReframeJobToken) return;
+              const pct = Math.max(5, Math.min(98, Math.round(frac * 100)));
+              showReframeFloatingPill("loading", "Bingkai Otomatis • " + pct + "%");
+              if (btn) {
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai... ' + pct + '%';
+              }
+            },
+            function () {
+              return myToken !== activeAutoReframeJobToken;
             }
-          });
+          );
         } else {
+          startSmoothPercentSteps();
+          await new Promise(function (resolve) { setTimeout(resolve, 340); });
+          if (fallbackPctTimer) clearInterval(fallbackPctTimer);
           keyframes = [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.38 }];
         }
+
+        if (myToken !== activeAutoReframeJobToken || !keyframes) {
+          return;
+        }
+
         if (!ar.prevCropRect) ar.prevCropRect = Object.assign({}, getActiveClipCropRect(activeClip));
         if (ar.prevCropPreset === undefined) ar.prevCropPreset = activeClip.cropPreset || "free";
 
@@ -25196,25 +25950,51 @@
           ? targetAr
           : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
 
+        activeAutoReframeRollback = null;
         if (typeof syncAllEditorControlsFromActiveClip === "function") {
           syncAllEditorControlsFromActiveClip();
         }
         updateAutoReframeUI();
+        syncReframeBlueGuide();
         updateEditorPreviewAtTime(editorCurrentTime);
         pushEditorHistorySnapshot();
-        showToast("Auto-crop pembicara diterapkan (" + Math.round(activeClip.cropRect.width) + "% × " + Math.round(activeClip.cropRect.height) + "%), Lembar Kerja tetap utuh.");
+        showReframeFloatingPill("done", "100% Selesai");
       } catch (err) {
-        showToast("Gagal memindai bingkai video: " + (err && err.message ? err.message : "Error"));
+        if (fallbackPctTimer) clearInterval(fallbackPctTimer);
+        if (myToken === activeAutoReframeJobToken) {
+          showReframeFloatingPill("hidden");
+          showToast("Gagal memindai bingkai video: " + (err && err.message ? err.message : "Error"));
+        }
       } finally {
-        if (btn) {
+        if (fallbackPctTimer) clearInterval(fallbackPctTimer);
+        if (myToken === activeAutoReframeJobToken && btn) {
           btn.disabled = false;
-          btn.innerHTML = origHtml || '<i class="bi bi-person-bounding-box me-1"></i>Aktifkan Fokus Pembicara';
+          btn.innerHTML = origHtml;
         }
       }
     }
 
+    function confirmAutoReframePanel() {
+      if (!activeClip) return;
+      const ar = ensureAutoReframeState(activeClip);
+      if (ar.enabled && ar.cropApplied) {
+        pushEditorHistorySnapshot();
+      }
+      if (window.innerWidth < 768) {
+        closeEditorBottomDrawer();
+      } else {
+        openEditorDockTab("captions", false, false);
+      }
+      syncReframeBlueGuide();
+      updateEditorPreviewAtTime(editorCurrentTime);
+      showToast("Ubah Bingkai Otomatis diterapkan. Ukuran Lembar Kerja tetap utuh.");
+    }
+
     function disableAutoReframe() {
       if (!activeClip) return;
+      activeAutoReframeJobToken += 1;
+      activeAutoReframeRollback = null;
+      showReframeFloatingPill("hidden");
       const ar = ensureAutoReframeState(activeClip);
       ar.enabled = false;
       ar.cropApplied = false;
@@ -25228,6 +26008,7 @@
         syncAllEditorControlsFromActiveClip();
       }
       updateAutoReframeUI();
+      syncReframeBlueGuide();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
       showToast("Auto-crop Ubah Bingkai Otomatis dinonaktifkan.");
@@ -26817,6 +27598,7 @@
         if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
       });
 
+      editorCurrentTime = 0;
       editorLastRenderedSubId = "";
       editorLastRenderedSubKey = "";
       editorLastRenderedHookKey = "";
@@ -27227,6 +28009,7 @@
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
           window.removeEventListener("pointercancel", onUp);
+          window.__editorScrubbingVideoTrim = false;
           if (badge.parentNode) badge.parentNode.removeChild(badge);
           if (!moved) {
             if (opts.onClickSeek) opts.onClickSeek(origStart);
@@ -27543,22 +28326,39 @@
     const INSTANT_FILMSTRIP_PLACEHOLDER_URI =
       "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="54" viewBox="0 0 96 54">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="135" viewBox="0 0 240 135">' +
           '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
           '<stop offset="0%" stop-color="#1E293B"/><stop offset="50%" stop-color="#273549"/><stop offset="100%" stop-color="#0F172A"/>' +
           '</linearGradient></defs>' +
-          '<rect width="96" height="54" fill="url(#g)"/>' +
-          '<rect x="6" y="42" width="36" height="4" rx="2" fill="#3B82F6" fill-opacity="0.35"/>' +
+          '<rect width="240" height="135" fill="url(#g)"/>' +
+          '<rect x="14" y="106" width="90" height="8" rx="4" fill="#3B82F6" fill-opacity="0.35"/>' +
         '</svg>'
       );
 
-    function drawVideoElToFilmstripDataUrl(videoEl) {
-      if (!videoEl || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return "";
+    function getFilmstripCanvasBrightness(ctx, w, h) {
+      try {
+        const pixels = ctx.getImageData(0, 0, w, h).data;
+        let sum = 0;
+        let count = 0;
+        for (let i = 0; i < pixels.length; i += 16) {
+          sum += 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+          count++;
+        }
+        return count > 0 ? sum / count : 255;
+      } catch (e) {
+        return 255;
+      }
+    }
+
+    function drawVideoElToFilmstripSample(videoEl) {
+      if (!videoEl || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return null;
       const canvas = document.createElement("canvas");
-      canvas.width = 96;
-      canvas.height = 54;
+      canvas.width = 240;
+      canvas.height = 135;
       const ctx = canvas.getContext("2d");
-      if (!ctx) return "";
+      if (!ctx) return null;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       const vw = videoEl.videoWidth;
       const vh = videoEl.videoHeight;
       const scale = Math.max(canvas.width / vw, canvas.height / vh);
@@ -27567,11 +28367,20 @@
       const drawY = dh > canvas.height ? (canvas.height - dh) * 0.2 : (canvas.height - dh) / 2;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(videoEl, (canvas.width - dw) / 2, drawY, dw, dh);
+      const brightness = getFilmstripCanvasBrightness(ctx, canvas.width, canvas.height);
       try {
-        return canvas.toDataURL("image/jpeg", 0.55);
+        return {
+          dataUrl: canvas.toDataURL("image/jpeg", 0.85),
+          brightness: brightness
+        };
       } catch (e) {
-        return "";
+        return null;
       }
+    }
+
+    function drawVideoElToFilmstripDataUrl(videoEl) {
+      const sample = drawVideoElToFilmstripSample(videoEl);
+      return sample ? sample.dataUrl : "";
     }
 
     function upsertClipFilmstripTimedEntry(clip, timeSec, dataUrl) {
@@ -27589,19 +28398,22 @@
 
     function captureLiveVideoFrameForFilmstrip(clip, videoEl) {
       if (!clip || !videoEl) return "";
-      const dataUrl = drawVideoElToFilmstripDataUrl(videoEl);
-      if (!dataUrl) return "";
-      upsertClipFilmstripTimedEntry(clip, Number(videoEl.currentTime) || 0, dataUrl);
+      const sample = drawVideoElToFilmstripSample(videoEl);
+      if (!sample || !sample.dataUrl) return "";
+      if ((Number(videoEl.currentTime) || 0) < 0.25 && sample.brightness < 12) {
+        return "";
+      }
+      upsertClipFilmstripTimedEntry(clip, Number(videoEl.currentTime) || 0, sample.dataUrl);
       const hasRealFrames = Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.some(function (f) {
         return f && f !== INSTANT_FILMSTRIP_PLACEHOLDER_URI && f.indexOf("data:image/jpeg") === 0;
       });
       if (!hasRealFrames) {
-        clip._filmstripFrames = [dataUrl, dataUrl, dataUrl, dataUrl, dataUrl, dataUrl];
+        clip._filmstripFrames = [sample.dataUrl, sample.dataUrl, sample.dataUrl, sample.dataUrl, sample.dataUrl, sample.dataUrl];
         if (activeClip && activeClip.id === clip.id) {
           renderTimelineVideoSegments();
         }
       }
-      return dataUrl;
+      return sample.dataUrl;
     }
 
     function remapClipFilmstripCacheForRange(clip) {
@@ -27610,12 +28422,15 @@
       if (cache && cache.srcUrl === clip.videoUrl && Array.isArray(cache.entries) && cache.entries.length > 0) {
         const startS = Math.max(0, Number(clip.start_sec) || 0);
         const endS = Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15));
+        const minBrightT = Math.max(0.35, startS - 0.25);
         const inRange = cache.entries.filter(function (it) {
-          return it.timeSec >= startS - 0.5 && it.timeSec <= endS + 0.5;
+          return it.timeSec >= minBrightT && it.timeSec <= endS + 0.5;
         });
         const pool = inRange.length > 0 ? inRange : cache.entries;
+        const firstT = Math.max(0.4, startS + (endS - startS) * 0.08);
+        const lastT = Math.max(firstT + 0.2, endS - (endS - startS) * 0.08);
         const mapped = Array.from({ length: 6 }, function (_, idx) {
-          const targetT = startS + (endS - startS) * (0.1 + 0.8 * (idx / 5));
+          const targetT = firstT + (lastT - firstT) * (idx / 5);
           let best = pool[0];
           let bestDist = Math.abs(best.timeSec - targetT);
           for (let k = 1; k < pool.length; k++) {
@@ -27638,7 +28453,23 @@
       return Array.isArray(clip._filmstripFrames) ? clip._filmstripFrames : [];
     }
 
-    // Track 1: Segmen Video Utama + Thumbnail Filmstrip Strip (0ms live capture + 10%..90% progressive extraction, 500ms timeout)
+    function seekVideoElForFilmstrip(videoEl, targetT, timeoutMs) {
+      return new Promise(function (resolve) {
+        let done = false;
+        const finishSeek = function () {
+          if (done) return;
+          done = true;
+          clearTimeout(st);
+          videoEl.onseeked = null;
+          resolve();
+        };
+        const st = setTimeout(finishSeek, timeoutMs || 550);
+        videoEl.onseeked = finishSeek;
+        try { videoEl.currentTime = targetT; } catch (e) { finishSeek(); }
+      });
+    }
+
+    // Track 1: Segmen Video Utama + Thumbnail Filmstrip 240x135 (JPEG 0.85, lewati frame hitam 0.0s & geser +0.5s bila terlalu gelap)
     async function ensureVideoFilmstripThumbnails(clip, opts) {
       if (!clip) return;
       const forceRefresh = Boolean(opts && opts.forceRefresh);
@@ -27669,7 +28500,9 @@
       thumbVid.muted = true;
       thumbVid.playsInline = true;
       thumbVid.preload = "metadata";
-      thumbVid.crossOrigin = "anonymous";
+      if (!String(clip.videoUrl).startsWith("blob:") && !String(clip.videoUrl).startsWith("data:")) {
+        thumbVid.crossOrigin = "anonymous";
+      }
       thumbVid.src = clip.videoUrl;
 
       try {
@@ -27697,37 +28530,38 @@
         const vidDur = (Number.isFinite(thumbVid.duration) && thumbVid.duration > 0) ? Number(thumbVid.duration) : (startS + 15);
         const endS = Math.min(Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15)), vidDur);
         const span = Math.max(0.4, endS - startS);
+        const maxSeekT = Math.max(0.4, vidDur - 0.08);
+        const firstT = Math.min(maxSeekT, Math.max(0.4, startS + span * 0.08));
+        const lastT = Math.min(maxSeekT, Math.max(firstT + 0.2, endS - span * 0.08));
         const frameCount = 6;
         let decodedAny = false;
 
         for (let i = 0; i < frameCount; i++) {
           if (clip._filmstripGen !== myGen) return;
-          const frac = 0.1 + 0.8 * (i / (frameCount - 1));
-          const targetT = Math.max(0.05, Math.min(Math.max(0.08, vidDur - 0.05), startS + span * frac));
-          await new Promise(function (resolve) {
-            let done = false;
-            const finishSeek = function () {
-              if (done) return;
-              done = true;
-              clearTimeout(st);
-              thumbVid.onseeked = null;
-              resolve();
-            };
-            const st = setTimeout(finishSeek, 500);
-            thumbVid.onseeked = finishSeek;
-            try { thumbVid.currentTime = targetT; } catch (e) { finishSeek(); }
-          });
+          let targetT = Math.min(maxSeekT, firstT + (lastT - firstT) * (i / (frameCount - 1)));
+          await seekVideoElForFilmstrip(thumbVid, targetT, 550);
           if (clip._filmstripGen !== myGen) return;
-          const frameDataUrl = drawVideoElToFilmstripDataUrl(thumbVid);
-          if (frameDataUrl) {
-            upsertClipFilmstripTimedEntry(clip, targetT, frameDataUrl);
+
+          let sample = drawVideoElToFilmstripSample(thumbVid);
+          let darkRetries = 0;
+          while (sample && sample.brightness < 12 && darkRetries < 2 && targetT + 0.5 <= maxSeekT) {
+            darkRetries++;
+            targetT = Math.min(maxSeekT, targetT + 0.5);
+            await seekVideoElForFilmstrip(thumbVid, targetT, 500);
+            if (clip._filmstripGen !== myGen) return;
+            const retrySample = drawVideoElToFilmstripSample(thumbVid);
+            if (retrySample) sample = retrySample;
+          }
+
+          if (sample && sample.dataUrl) {
+            upsertClipFilmstripTimedEntry(clip, targetT, sample.dataUrl);
             if (!decodedAny) {
               decodedAny = true;
               for (let k = i; k < frameCount; k++) {
-                if (!preMapped || !preMapped[k]) slots[k] = frameDataUrl;
+                if (!preMapped || !preMapped[k]) slots[k] = sample.dataUrl;
               }
             }
-            slots[i] = frameDataUrl;
+            slots[i] = sample.dataUrl;
             clip._filmstripFrames = slots.slice();
             if (activeClip && activeClip.id === clip.id) {
               renderTimelineVideoSegments();
@@ -27838,9 +28672,10 @@
             const tDisplay = document.getElementById("editorTimeDisplay");
             if (tDisplay) {
               const fmtLive = function (val) {
-                const m = Math.floor(val / 60).toString().padStart(2, "0");
-                const s = Math.floor(val % 60).toString().padStart(2, "0");
-                const d = Math.floor((val % 1) * 10);
+                const tenths = Math.round(Math.max(0, Number(val) || 0) * 10);
+                const m = Math.floor(tenths / 600).toString().padStart(2, "0");
+                const s = Math.floor((tenths % 600) / 10).toString().padStart(2, "0");
+                const d = tenths % 10;
                 return m + ":" + s + "." + d;
               };
               tDisplay.textContent = fmtLive(editorCurrentTime) + " / " + fmtLive(liveSegDur);
@@ -28392,14 +29227,21 @@
       }
 
       if (editorSelectedTarget === "video" && activeClip.videoSegments && activeClip.videoSegments.length > 1) {
-        activeClip.videoSegments = activeClip.videoSegments.filter(function (v) { return v.id !== selectedVideoSegmentId; });
-        selectedVideoSegmentId = activeClip.videoSegments[0].id;
-        renderTimelineVideoSegments();
-        refreshContextualPropertiesPanel();
+        activeClip.videoSegments.sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
+        const delIdx = activeClip.videoSegments.findIndex(function (v) { return v.id === selectedVideoSegmentId; });
+        const targetIdx = delIdx !== -1 ? delIdx : 0;
+        const deletedSeg = activeClip.videoSegments[targetIdx];
+        const deletedStart = Number(deletedSeg && deletedSeg.start) || 0;
+        activeClip.videoSegments.splice(targetIdx, 1);
+        const nextSel = activeClip.videoSegments[Math.min(targetIdx, activeClip.videoSegments.length - 1)] || activeClip.videoSegments[0];
+        selectedVideoSegmentId = nextSel ? nextSel.id : null;
+        const snapOrigStart = targetIdx === 0
+          ? deletedStart
+          : (Number(activeClip.videoSegments[0] && activeClip.videoSegments[0].start) || 0);
+        commitMagneticVideoTimelineSnap({ origStart: snapOrigStart });
         renderMobileBottomDock();
-        updateEditorPreviewAtTime(editorCurrentTime);
         pushEditorHistorySnapshot();
-        showToast("Potongan segmen video dihapus.");
+        showToast("Potongan segmen video dihapus & merapat ke 00:00.");
         return;
       }
 
@@ -29831,9 +30673,10 @@
       }
 
       const formatT = function (val) {
-        const m = Math.floor(val / 60).toString().padStart(2, "0");
-        const s = Math.floor(val % 60).toString().padStart(2, "0");
-        const d = Math.floor((val % 1) * 10);
+        const tenths = Math.round(Math.max(0, Number(val) || 0) * 10);
+        const m = Math.floor(tenths / 600).toString().padStart(2, "0");
+        const s = Math.floor((tenths % 600) / 10).toString().padStart(2, "0");
+        const d = tenths % 10;
         return m + ":" + s + "." + d;
       };
       document.getElementById("editorTimeDisplay").textContent = formatT(t) + " / " + formatT(activeSegmentDuration);
@@ -29858,14 +30701,7 @@
       const vignetteFx = activeVfxAtT.find(function (fx) { return fx.type === "vignette"; });
       const flashFx = activeVfxAtT.find(function (fx) { return fx.type === "flash"; });
 
-      let filterCss = "brightness(" + (bright / 100) + ") contrast(" + (contr / 100) + ") saturate(" + (sat / 100) + ")";
-      if (blurFx) {
-        filterCss += " blur(" + Math.max(1, ((Number(blurFx.intensity) || 60) / 100) * 6).toFixed(1) + "px)";
-      }
-      if (retroFx) {
-        const rAmt = ((Number(retroFx.intensity) || 85) / 100) * 0.65;
-        filterCss += " sepia(" + rAmt.toFixed(2) + ") contrast(1.12)";
-      }
+      const filterCss = computeCombinedVideoFilterCss(activeClip, effects, blurFx, retroFx, 6);
 
       const vignetteEl = document.getElementById("editorVideoEffectVignette");
       const flashEl = document.getElementById("editorVideoEffectFlash");

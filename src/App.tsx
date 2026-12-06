@@ -40,7 +40,7 @@ import {
 import { extractYouTubeVideoId } from './utils/youtubeTranscript';
 import { extractLocalAudioWavBase64 } from './utils/audioExtractor';
 import { BUILTIN_SUBTITLE_PRESETS, normalizePresetName } from './utils/subtitleStyleMatcher';
-import { ArrowLeft, X, Upload, Sparkles, Sliders } from 'lucide-react';
+import { ArrowLeft, X, Upload, Sparkles, Sliders, Download, Film, ChevronDown } from 'lucide-react';
 
 const DEFAULT_RECIPE: RecipeStyleConfig = {
   layout: '9:16',
@@ -93,6 +93,7 @@ export function App() {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [editorSourceDuration, setEditorSourceDuration] = useState<number>(0);
   const [instantVideoThumb, setInstantVideoThumb] = useState<string | null>(null);
+  const [exportResolution, setExportResolution] = useState<'720p' | '1080p' | '4K'>('1080p');
   const [seekSignal, setSeekSignal] = useState<{ time: number; seq: number } | null>(null);
 
   const playerVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -511,23 +512,24 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setViewMode(activeVideoData ? 'results' : 'tab')}
-                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 cursor-pointer"
+                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 cursor-pointer shrink-0"
                   aria-label="Kembali"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-extrabold text-white truncate">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#2563EB] text-white text-xs font-extrabold whitespace-nowrap shadow-sm shrink-0">
+                  <Film className="w-3.5 h-3.5" />
+                  <span>Edit Video</span>
+                </span>
+                <div className="hidden sm:block min-w-0">
+                  <h2 className="text-xs font-bold text-slate-200 truncate">
                     {selectedClip.title}
                   </h2>
-                  <p className="text-[11px] text-slate-400 font-mono">
-                    Edit Video · {aspectRatio === 'original' ? 'Asli' : aspectRatio}
-                  </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 cursor-pointer whitespace-nowrap">
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <label className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-200 cursor-pointer whitespace-nowrap">
                   <Upload className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Ganti MP4</span>
                   <input
@@ -537,10 +539,36 @@ export function App() {
                     onChange={handleReplaceEditorVideoFile}
                   />
                 </label>
+
+                <div className="relative inline-flex items-center">
+                  <select
+                    value={exportResolution}
+                    onChange={(e) =>
+                      setExportResolution(e.target.value as '720p' | '1080p' | '4K')
+                    }
+                    aria-label="Resolusi Ekspor"
+                    className="appearance-none bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white text-xs font-bold rounded-xl pl-2.5 pr-7 py-1.5 focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  >
+                    <option value="720p">720p</option>
+                    <option value="1080p">1080p</option>
+                    <option value="4K">4K</option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-300 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsExportModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white text-xs font-extrabold whitespace-nowrap shadow-md cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Ekspor</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setViewMode('tab')}
-                  className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 cursor-pointer"
+                  className="w-8 h-8 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
                   aria-label="Tutup Editor"
                 >
                   <X className="w-4 h-4" />
@@ -570,6 +598,9 @@ export function App() {
                   onOpenExportModal={() => setIsExportModalOpen(true)}
                   onUpdateClipTransform={handleUpdateClipTransform}
                   onVideoFrameReady={(dataUrl) => setInstantVideoThumb(dataUrl)}
+                  instantFrameThumb={instantVideoThumb}
+                  exportResolution={exportResolution}
+                  onChangeExportResolution={setExportResolution}
                   videoRef={playerVideoRef}
                   seekSignal={seekSignal}
                   onExplicitSeek={handleExplicitSeek}
@@ -769,6 +800,7 @@ export function App() {
             clip={selectedClip}
             isOpen={isExportModalOpen}
             onClose={() => setIsExportModalOpen(false)}
+            initialResolution={exportResolution}
           />
         </>
       )}

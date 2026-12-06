@@ -1,17 +1,30 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { ClipItem } from '../types';
 import { SAMPLE_VIDEO_STREAM } from '../data/sampleData';
 import { drawMotionGraphicsOnCanvas } from '../remotion/motionCanvasRenderer';
+import { evaluateAutoReframeCropRectAtTime } from '../utils/autoReframe';
+import { buildClipCssFilter } from '../utils/videoFilters';
 import { X, Download, FileText, CheckCircle2, Sparkles, Copy, Check } from 'lucide-react';
 
 interface ExportModalProps {
   clip: ClipItem;
   isOpen: boolean;
   onClose: () => void;
+  initialResolution?: '720p' | '1080p' | '4K';
 }
 
-export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose }) => {
-  const [resolution, setResolution] = useState('1080p');
+export const ExportModal: React.FC<ExportModalProps> = ({
+  clip,
+  isOpen,
+  onClose,
+  initialResolution = '1080p',
+}) => {
+  const [resolution, setResolution] = useState<'720p' | '1080p' | '4K'>(initialResolution);
+  useEffect(() => {
+    if (isOpen) {
+      setResolution(initialResolution);
+    }
+  }, [isOpen, initialResolution]);
   const [fps, setFps] = useState('30');
   const [burnSubtitles, setBurnSubtitles] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
@@ -24,42 +37,42 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
   if (!isOpen) return null;
 
   const getExportCanvasDimensions = (srcW = 1280, srcH = 720): { w: number; h: number } => {
-    const scale = resolution === '4K' ? 2 : 1;
+    const scale = resolution === '4K' ? 2 : resolution === '720p' ? 0.67 : 1;
     const toEven = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 
     if (clip.aspectRatio === 'original') {
       const safeW = Math.max(1, srcW);
       const safeH = Math.max(1, srcH);
       if (safeW >= safeH) {
-        const w = 1280 * scale;
+        const w = toEven(1280 * scale);
         return { w, h: toEven((w * safeH) / safeW) };
       }
-      const w = 720 * scale;
+      const w = toEven(720 * scale);
       return { w, h: toEven((w * safeH) / safeW) };
     }
 
     switch (clip.aspectRatio) {
       case '16:9':
-        return { w: 1280 * scale, h: 720 * scale };
+        return { w: toEven(1280 * scale), h: toEven(720 * scale) };
       case '1:1':
-        return { w: 720 * scale, h: 720 * scale };
+        return { w: toEven(720 * scale), h: toEven(720 * scale) };
       case '4:5':
-        return { w: 720 * scale, h: 900 * scale };
+        return { w: toEven(720 * scale), h: toEven(900 * scale) };
       case '3:4':
-        return { w: 720 * scale, h: 960 * scale };
+        return { w: toEven(720 * scale), h: toEven(960 * scale) };
       case '4:3':
-        return { w: 960 * scale, h: 720 * scale };
+        return { w: toEven(960 * scale), h: toEven(720 * scale) };
       case '5:8':
-        return { w: 720 * scale, h: 1152 * scale };
+        return { w: toEven(720 * scale), h: toEven(1152 * scale) };
       case '2:1':
-        return { w: 1280 * scale, h: 640 * scale };
+        return { w: toEven(1280 * scale), h: toEven(640 * scale) };
       case '2.35:1':
-        return { w: 1280 * scale, h: 544 * scale };
+        return { w: toEven(1280 * scale), h: toEven(544 * scale) };
       case '1.85:1':
-        return { w: 1280 * scale, h: 692 * scale };
+        return { w: toEven(1280 * scale), h: toEven(692 * scale) };
       case '9:16':
       default:
-        return { w: 720 * scale, h: 1280 * scale };
+        return { w: toEven(720 * scale), h: toEven(1280 * scale) };
     }
   };
 
@@ -151,6 +164,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
       for (let f = 0; f <= totalFrames; f++) {
         if (cancelFlagRef.current) break;
         const tSec = (f / totalFrames) * totalSec;
+        const dynCrop = evaluateAutoReframeCropRectAtTime(clip, tSec);
 
         ctx.fillStyle =
           framingMode === 'blur-backdrop-center' && bgMode === 'white'
@@ -165,10 +179,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             hiddenVideo.currentTime = Math.min(hiddenVideo.duration || totalSec, (clip.startTime || 0) + tSec);
             const vw = hiddenVideo.videoWidth;
             const vh = hiddenVideo.videoHeight;
-            const sx = (cropX / 100) * vw;
-            const sy = (cropY / 100) * vh;
-            const sw = Math.max(1, (cropW / 100) * vw);
-            const sh = Math.max(1, (cropH / 100) * vh);
+            const sx = (dynCrop.x / 100) * vw;
+            const sy = (dynCrop.y / 100) * vh;
+            const sw = Math.max(1, (dynCrop.width / 100) * vw);
+            const sh = Math.max(1, (dynCrop.height / 100) * vh);
 
             if (framingMode === 'blur-backdrop-center' && bgMode === 'blur') {
               ctx.save();
@@ -188,13 +202,16 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             const dh = sh * scale;
             const cx = w / 2 + cropPanX * w;
             const cy = h / 2 + cropPanY * h;
+            const videoFilterStr = buildClipCssFilter(clip);
             ctx.save();
+            ctx.filter = videoFilterStr;
             ctx.translate(cx, cy);
             if (cropRotRad !== 0) {
               ctx.rotate(cropRotRad);
             }
             ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
             ctx.restore();
+            ctx.filter = 'none';
           } catch {
             // fallback backdrop already drawn
           }
@@ -432,31 +449,44 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             <>
               <div className="space-y-2.5">
                 <label className="text-xs font-semibold text-gray-300 block">Kualitas Resolusi Video</label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResolution('720p')}
+                    className={`p-3 rounded-xl border text-left text-xs cursor-pointer ${
+                      resolution === '720p'
+                        ? 'bg-[#2563EB]/20 border-[#2563EB] text-white font-bold'
+                        : 'bg-gray-900 border-gray-800 text-gray-300'
+                    }`}
+                  >
+                    <p className="font-bold">720p HD</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">Ringan &amp; cepat</p>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => setResolution('1080p')}
-                    className={`p-3.5 rounded-xl border text-left text-xs cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left text-xs cursor-pointer ${
                       resolution === '1080p'
-                        ? 'bg-emerald-500/15 border-emerald-400 text-white font-bold'
+                        ? 'bg-[#2563EB]/20 border-[#2563EB] text-white font-bold'
                         : 'bg-gray-900 border-gray-800 text-gray-300'
                     }`}
                   >
                     <p className="font-bold">1080p Full HD</p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">Standar TikTok, Shorts, Reels</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">Standar sosial media</p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setResolution('4K')}
-                    className={`p-3.5 rounded-xl border text-left text-xs cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left text-xs cursor-pointer ${
                       resolution === '4K'
-                        ? 'bg-emerald-500/15 border-emerald-400 text-white font-bold'
+                        ? 'bg-[#2563EB]/20 border-[#2563EB] text-white font-bold'
                         : 'bg-gray-900 border-gray-800 text-gray-300'
                     }`}
                   >
                     <p className="font-bold">4K Ultra HD</p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">Kualitas maksimal tajam</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">Kualitas maksimal</p>
                   </button>
                 </div>
               </div>

@@ -29,16 +29,50 @@ interface CachedThumbEntry {
 
 const filmstripTimeCache = new Map<string, CachedThumbEntry[]>();
 
-const captureVideoFrameToThumb = (video: HTMLVideoElement): string | null => {
+const measureCanvasBrightness = (
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number
+): number => {
+  try {
+    const data = ctx.getImageData(0, 0, w, h).data;
+    let sum = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      count++;
+    }
+    return count > 0 ? sum / count : 255;
+  } catch {
+    return 255;
+  }
+};
+
+const captureVideoFrameSample = (
+  video: HTMLVideoElement
+): { url: string; brightness: number } | null => {
   try {
     if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null;
     const canvas = document.createElement('canvas');
-    canvas.width = 96;
-    canvas.height = 54;
+    canvas.width = 240;
+    canvas.height = 135;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    ctx.drawImage(video, 0, 0, 96, 54);
-    return canvas.toDataURL('image/jpeg', 0.55);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const scale = Math.max(canvas.width / vw, canvas.height / vh);
+    const dw = vw * scale;
+    const dh = vh * scale;
+    const drawY = dh > canvas.height ? (canvas.height - dh) * 0.2 : (canvas.height - dh) / 2;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, (canvas.width - dw) / 2, drawY, dw, dh);
+    const brightness = measureCanvasBrightness(ctx, canvas.width, canvas.height);
+    return {
+      url: canvas.toDataURL('image/jpeg', 0.85),
+      brightness,
+    };
   } catch {
     return null;
   }
@@ -51,9 +85,9 @@ const getCachedFramesInRange = (
 ): string[] => {
   const entries = filmstripTimeCache.get(urlKey);
   if (!entries || entries.length === 0) return [];
-  const tol = 0.35;
+  const minT = Math.max(0.35, startSec - 0.25);
   return entries
-    .filter((entry) => entry.time >= startSec - tol && entry.time <= endSec + tol)
+    .filter((entry) => entry.time >= minT && entry.time <= endSec + 0.45)
     .sort((a, b) => a.time - b.time)
     .map((entry) => entry.url);
 };
@@ -125,10 +159,12 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [showCaptionsTrack, setShowCaptionsTrack] = useState(true);
+  const [isVideoSelected, setIsVideoSelected] = useState(true);
   const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
   const [selectedMotionId, setSelectedMotionId] = useState<string | null>(null);
 
   const timelineTrackContainerRef = useRef<HTMLDivElement | null>(null);
+  const addVideoInputRef = useRef<HTMLInputElement | null>(null);
 
   const [dragState, setDragState] = useState<{
     type: 'scrub-playhead' | 'move-subtitle' | 'trim-left' | 'trim-right';
@@ -198,9 +234,13 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       return;
     }
 
-    // 2. Ekstraksi latar belakang cepat: 6 frame merata di [trimStart + 0.1*dur, trimEnd - 0.1*dur]
-    const rangeStart = trimStart + clipDur * 0.1;
-    const rangeEnd = trimEnd - clipDur * 0.1;
+    // 2. Ekstraksi latar belakang cepat 240x135 (JPEG 0.85): lewati frame hitam 0.0s & geser +0.5s bila terlalu gelap
+    const maxSeekLimit = Math.max(
+      0.5,
+      (sourceDurationSeconds && sourceDurationSeconds > 0 ? sourceDurationSeconds : trimEnd) - 0.08
+    );
+    const rangeStart = Math.min(maxSeekLimit, Math.max(0.4, trimStart + clipDur * 0.08));
+    const rangeEnd = Math.min(maxSeekLimit, Math.max(rangeStart + 0.2, trimEnd - clipDur * 0.08));
     const frameCount = 6;
     const sampleTimes = Array.from({ length: frameCount }, (_, i) => {
       const ratio = i / Math.max(1, frameCount - 1);
@@ -222,7 +262,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
           resolve();
           return;
         }
-        const timer = window.setTimeout(resolve, 700);
+        const timer = window.setTimeout(resolve, 750);
         extractor.addEventListener(
           'loadeddata',
           () => {
@@ -243,15 +283,30 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
       if (cancelled || extractor.readyState < 2) return;
 
+      const vidDur =
+        Number.isFinite(extractor.duration) && extractor.duration > 0
+          ? extractor.duration
+          : maxSeekLimit + 0.08;
+      const safeCap = Math.max(0.45, vidDur - 0.08);
       const progressive: string[] = [...cachedInRange];
-      for (const targetTime of sampleTimes) {
+      for (const baseTarget of sampleTimes) {
         if (cancelled) break;
-        await seekVideoWithTimeout(extractor, targetTime, 500);
+        let seekT = Math.min(safeCap, Math.max(0.4, baseTarget));
+        await seekVideoWithTimeout(extractor, seekT, 550);
         if (cancelled) break;
-        const thumb = captureVideoFrameToThumb(extractor);
-        if (thumb) {
-          upsertCacheEntry(directUrl, targetTime, thumb);
-          progressive.push(thumb);
+        let sample = captureVideoFrameSample(extractor);
+        let darkRetries = 0;
+        while (sample && sample.brightness < 12 && darkRetries < 2 && seekT + 0.5 <= safeCap) {
+          darkRetries++;
+          seekT = Math.min(safeCap, seekT + 0.5);
+          await seekVideoWithTimeout(extractor, seekT, 500);
+          if (cancelled) break;
+          const retry = captureVideoFrameSample(extractor);
+          if (retry) sample = retry;
+        }
+        if (sample?.url) {
+          upsertCacheEntry(directUrl, seekT, sample.url);
+          progressive.push(sample.url);
           if (!cancelled) {
             setFilmstripFrames([...progressive]);
           }
@@ -284,10 +339,10 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   }, [instantFrameThumb, clip.mp4Url, clip.videoSrc, clip.startTime]);
 
   const formatTime = (secs: number) => {
-    const safeSecs = Math.max(0, secs);
-    const m = Math.floor(safeSecs / 60);
-    const s = Math.floor(safeSecs % 60);
-    const ms = Math.floor((safeSecs % 1) * 10);
+    const tenthsTotal = Math.round(Math.max(0, Number(secs) || 0) * 10);
+    const m = Math.floor(tenthsTotal / 600);
+    const s = Math.floor((tenthsTotal % 600) / 10);
+    const ms = tenthsTotal % 10;
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}.${ms}`;
   };
 
@@ -320,6 +375,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
     action: 'move-subtitle' | 'trim-left' | 'trim-right'
   ) => {
     e.stopPropagation();
+    setIsVideoSelected(false);
+    setSelectedMotionId(null);
     setSelectedCaptionId(caption.id);
 
     setDragState({
@@ -405,6 +462,9 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   ) => {
     e.stopPropagation();
     e.preventDefault();
+    setIsVideoSelected(true);
+    setSelectedCaptionId(null);
+    setSelectedMotionId(null);
     const origStart = Math.max(0, Number(clip.startTime) || 0);
     const origEnd = Math.max(origStart + 0.5, Number(clip.endTime) || origStart + 30);
     const origDur = Math.max(0.5, origEnd - origStart);
@@ -727,18 +787,23 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
           </div>
         </div>
 
-        {/* Track 1: Video Filmstrip (Magnetic Primary Track with Live Scrub Trim Handles) */}
+        {/* Track 1: Video Filmstrip (CapCut Magnetic Primary Track with Capsule Handles & + Button) */}
         <div className="flex items-center gap-2">
           <div className="w-28 sm:w-36 h-[62px] md:h-[76px] shrink-0 flex items-center justify-between bg-gray-950 border border-gray-800 px-2 rounded-lg text-xs font-bold text-white">
             <span className="flex items-center gap-1.5">
-              <Film className="w-3.5 h-3.5 text-emerald-400" /> Track Video
+              <Film className="w-3.5 h-3.5 text-[#3B82F6]" /> Track Video
             </span>
             <Lock className="w-3 h-3 text-gray-500" />
           </div>
 
           <div
-            onMouseDown={handleRulerMouseDown}
-            className="relative flex-1 h-[62px] md:h-[76px] bg-gray-950 border border-gray-800 rounded-lg p-0.5 flex items-center overflow-hidden cursor-pointer"
+            onMouseDown={(e) => {
+              setIsVideoSelected(true);
+              setSelectedCaptionId(null);
+              setSelectedMotionId(null);
+              handleRulerMouseDown(e);
+            }}
+            className="relative flex-1 h-[66px] md:h-[78px] bg-gray-950 border border-gray-800 rounded-xl p-1 flex items-center gap-1.5 overflow-visible cursor-pointer"
           >
             {(() => {
               const origStart = Math.max(0, Number(clip.startTime) || 0);
@@ -758,78 +823,119 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
               const previewDur = videoTrimPreview
                 ? Math.max(0.5, videoTrimPreview.previewEndTime - videoTrimPreview.previewStartTime)
                 : origDur;
+              const activeSelection = isVideoSelected || Boolean(videoTrimPreview);
 
               return (
-                <div
-                  className={`relative h-full bg-gray-900 rounded-md overflow-hidden border ${
-                    videoTrimPreview ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-white/15'
-                  }`}
-                  style={{
-                    marginLeft: `${trimLeftPct}%`,
-                    width: `${trimWidthPct}%`,
-                    transition: videoTrimPreview ? 'none' : 'margin-left 140ms ease, width 140ms ease',
-                  }}
-                >
-                  {/* Left Magnetic Trim Handle */}
+                <div className="relative flex-1 h-full flex items-center min-w-0">
                   <div
-                    role="slider"
-                    aria-label="Potong Awal Klip Video"
-                    onPointerDown={(e) => handleVideoTrimPointerDown(e, 'left')}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    style={{ touchAction: 'none' }}
-                    title="Geser untuk potong awal video (otomatis merapat ke 00:00)"
-                    className="absolute left-0 top-0 bottom-0 w-3.5 sm:w-4 bg-emerald-500/90 hover:bg-emerald-400 text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsVideoSelected(true);
+                      setSelectedCaptionId(null);
+                      setSelectedMotionId(null);
+                    }}
+                    className={`relative h-full bg-gray-900 rounded-xl overflow-hidden ${
+                      activeSelection
+                        ? 'border-2 border-white ring-2 ring-[#2563EB] z-20'
+                        : 'border border-white/20'
+                    }`}
+                    style={{
+                      marginLeft: `${trimLeftPct}%`,
+                      width: `${trimWidthPct}%`,
+                      transition: videoTrimPreview ? 'none' : 'margin-left 140ms ease, width 140ms ease',
+                    }}
                   >
-                    <span className="w-0.5 h-5 rounded-full bg-[#0A192F]/80" />
+                    {/* Left Vertical Capsule Handle */}
+                    <div
+                      role="slider"
+                      aria-label="Potong Awal Klip Video"
+                      onPointerDown={(e) => handleVideoTrimPointerDown(e, 'left')}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      style={{ touchAction: 'none' }}
+                      title="Geser untuk potong awal video (otomatis merapat ke 00:00)"
+                      className={`absolute left-0 top-0 bottom-0 w-3.5 bg-white hover:bg-blue-50 text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md transition-opacity ${
+                        activeSelection ? 'opacity-100' : 'opacity-0 hover:opacity-100'
+                      }`}
+                    >
+                      <span className="w-1 h-6 rounded-full bg-[#0A192F]/85" />
+                    </div>
+
+                    <div className="w-full h-full flex flex-nowrap">
+                      {Array.from({ length: 12 }).map((_, idx) => {
+                        const frameSrc =
+                          filmstripFrames.length > 0
+                            ? filmstripFrames[idx % filmstripFrames.length]
+                            : instantFrameThumb || clip.thumbnailUrl || '';
+                        return frameSrc ? (
+                          <img
+                            key={idx}
+                            src={frameSrc}
+                            alt=""
+                            className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
+                          />
+                        ) : (
+                          <div
+                            key={idx}
+                            className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
+                          />
+                        );
+                      })}
+                    </div>
+
+                    {/* Right Vertical Capsule Handle */}
+                    <div
+                      role="slider"
+                      aria-label="Potong Akhir Klip Video"
+                      onPointerDown={(e) => handleVideoTrimPointerDown(e, 'right')}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      style={{ touchAction: 'none' }}
+                      title="Geser untuk potong akhir video"
+                      className={`absolute right-0 top-0 bottom-0 w-3.5 bg-white hover:bg-blue-50 text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md transition-opacity ${
+                        activeSelection ? 'opacity-100' : 'opacity-0 hover:opacity-100'
+                      }`}
+                    >
+                      <span className="w-1 h-6 rounded-full bg-[#0A192F]/85" />
+                    </div>
+
+                    <span className="absolute top-1.5 left-5 px-1.5 py-0.5 rounded-md bg-[#0A192F]/85 text-white text-[10px] font-mono font-bold leading-none pointer-events-none z-20">
+                      {videoTrimPreview
+                        ? `${formatTime(previewDur)} (Potong ${videoTrimPreview.side === 'left' ? 'Awal' : 'Akhir'})`
+                        : `${previewDur.toFixed(1)}s`}
+                    </span>
                   </div>
 
-                  <div className="w-full h-full flex flex-nowrap">
-                    {Array.from({ length: 12 }).map((_, idx) => {
-                      const frameSrc =
-                        filmstripFrames.length > 0
-                          ? filmstripFrames[idx % filmstripFrames.length]
-                          : instantFrameThumb || clip.thumbnailUrl || '';
-                      return frameSrc ? (
-                        <img
-                          key={idx}
-                          src={frameSrc}
-                          alt=""
-                          className="flex-1 min-w-0 h-full object-cover object-[center_18%] brightness-105 contrast-105 border-r border-white/15 last:border-r-0 pointer-events-none"
-                        />
-                      ) : (
-                        <div
-                          key={idx}
-                          className="flex-1 min-w-0 h-full bg-slate-800/80 border-r border-white/10 last:border-r-0 pointer-events-none"
-                        />
-                      );
-                    })}
-                  </div>
-
-                  {/* Right Trim Handle */}
                   <div
-                    role="slider"
-                    aria-label="Potong Akhir Klip Video"
-                    onPointerDown={(e) => handleVideoTrimPointerDown(e, 'right')}
-                    onMouseDown={(e) => e.stopPropagation()}
-                    style={{ touchAction: 'none' }}
-                    title="Geser untuk potong akhir video"
-                    className="absolute right-0 top-0 bottom-0 w-3.5 sm:w-4 bg-emerald-500/90 hover:bg-emerald-400 text-[#0A192F] z-30 flex items-center justify-center cursor-ew-resize select-none shadow-md"
-                  >
-                    <span className="w-0.5 h-5 rounded-full bg-[#0A192F]/80" />
-                  </div>
-
-                  <span className="absolute top-1 left-5 px-1.5 py-0.5 rounded bg-[#0A192F]/85 text-white text-[10px] font-mono font-bold leading-none pointer-events-none">
-                    {videoTrimPreview
-                      ? `${formatTime(previewDur)} (Potong ${videoTrimPreview.side === 'left' ? 'Awal' : 'Akhir'})`
-                      : formatTime(previewDur)}
-                  </span>
+                    className="absolute top-0 bottom-0 w-0.5 bg-[#3B82F6] z-30 pointer-events-none"
+                    style={{ left: `${playheadPercentage}%` }}
+                  />
                 </div>
               );
             })()}
 
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-emerald-400 z-30 pointer-events-none"
-              style={{ left: `${playheadPercentage}%` }}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                addVideoInputRef.current?.click();
+              }}
+              title="Ganti / Tambah Klip Video (.MP4)"
+              aria-label="Tambah atau Ganti Klip Video"
+              className="w-8 h-9 sm:w-9 sm:h-10 shrink-0 rounded-xl bg-white hover:bg-blue-50 text-[#0A192F] border border-slate-200 shadow-sm flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+            </button>
+            <input
+              ref={addVideoInputRef}
+              type="file"
+              accept="video/mp4,video/webm,video/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file || !onTrimClip) return;
+                const url = URL.createObjectURL(file);
+                onTrimClip({ mp4Url: url, videoSrc: url, startTime: 0 }, 0);
+                e.target.value = '';
+              }}
             />
           </div>
         </div>
@@ -976,6 +1082,8 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
                   key={mg.id}
                   onMouseDown={(e) => {
                     e.stopPropagation();
+                    setIsVideoSelected(false);
+                    setSelectedCaptionId(null);
                     setSelectedMotionId(mg.id);
                     if (onExplicitSeek) onExplicitSeek(mg.startTime);
                     else setCurrentTime(mg.startTime);

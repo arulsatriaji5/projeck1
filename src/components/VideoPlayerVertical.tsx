@@ -1,9 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { ClipMotionComposition } from '../remotion/ClipMotionComposition';
-import { ClipItem, AspectRatioType, CaptionStyleType } from '../types';
+import { ClipItem, AspectRatioType, CaptionStyleType, AutoReframeKeyframe } from '../types';
 import { SAMPLE_VIDEO_STREAM, CLIP_THUMBNAILS } from '../data/sampleData';
 import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
+import { evaluateAutoReframeCropRectAtTime } from '../utils/autoReframe';
+import {
+  buildClipCssFilter,
+  buildFilterCssForPreset,
+  VIDEO_FILTER_CATEGORIES,
+  VIDEO_FILTERS_CATALOG,
+  VideoFilterCategoryId,
+} from '../utils/videoFilters';
 import {
   formatSubtitleTextByCase,
   getAspectRatioTailwindClass,
@@ -28,6 +36,10 @@ import {
   X,
   Check,
   Sparkles,
+  Loader2,
+  Ban,
+  ChevronDown,
+  Film,
 } from 'lucide-react';
 
 type CropPresetType =
@@ -43,7 +55,7 @@ type CropPresetType =
   | '2.35:1'
   | '1.85:1';
 
-type MobileDockTab = 'edit' | 'audio' | 'teks' | 'subtitle' | 'latar' | 'rasio' | null;
+type MobileDockTab = 'edit' | 'audio' | 'teks' | 'subtitle' | 'latar' | 'rasio' | 'filter' | null;
 
 interface CropRectBox {
   x: number;
@@ -99,12 +111,31 @@ const captureSmallFrameThumbnail = (video: HTMLVideoElement | null): string | nu
   try {
     if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null;
     const canvas = document.createElement('canvas');
-    canvas.width = 96;
-    canvas.height = 54;
+    canvas.width = 240;
+    canvas.height = 135;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    ctx.drawImage(video, 0, 0, 96, 54);
-    return canvas.toDataURL('image/jpeg', 0.55);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const scale = Math.max(canvas.width / vw, canvas.height / vh);
+    const dw = vw * scale;
+    const dh = vh * scale;
+    const drawY = dh > canvas.height ? (canvas.height - dh) * 0.2 : (canvas.height - dh) / 2;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, (canvas.width - dw) / 2, drawY, dw, dh);
+    if ((Number(video.currentTime) || 0) < 0.25) {
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let sum = 0;
+      let count = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        count++;
+      }
+      if (count > 0 && sum / count < 12) return null;
+    }
+    return canvas.toDataURL('image/jpeg', 0.85);
   } catch {
     return null;
   }
@@ -127,6 +158,9 @@ interface VideoPlayerVerticalProps {
   onOpenExportModal: () => void;
   onUpdateClipTransform?: (patch: Partial<ClipItem>) => void;
   onVideoFrameReady?: (dataUrl: string) => void;
+  instantFrameThumb?: string | null;
+  exportResolution?: '720p' | '1080p' | '4K';
+  onChangeExportResolution?: (res: '720p' | '1080p' | '4K') => void;
   videoRef?: React.MutableRefObject<HTMLVideoElement | null>;
   seekSignal?: { time: number; seq: number } | null;
   onExplicitSeek?: (seconds: number) => void;
@@ -150,6 +184,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   onOpenExportModal,
   onUpdateClipTransform,
   onVideoFrameReady,
+  instantFrameThumb,
+  exportResolution = '1080p',
+  onChangeExportResolution,
   videoRef: externalVideoRef,
   seekSignal,
   onExplicitSeek,
@@ -161,6 +198,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [isPangkasOpen, setIsPangkasOpen] = useState(false);
   const [isAutoReframeOpen, setIsAutoReframeOpen] = useState(false);
   const [isRasioPanelOpen, setIsRasioPanelOpen] = useState(false);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(false);
+  const [filterPanelSubTab, setFilterPanelSubTab] = useState<'filter' | 'adjust'>('filter');
+  const [filterCategory, setFilterCategory] = useState<VideoFilterCategoryId>('unggulan');
   const [mobileDockTab, setMobileDockTab] = useState<MobileDockTab>(null);
   const [pinchBadgeText, setPinchBadgeText] = useState<string | null>(null);
   const [liveSubScale, setLiveSubScale] = useState<number | null>(null);
@@ -173,6 +213,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [selectedStageOverlay, setSelectedStageOverlay] = useState<'subtitle' | 'hook' | null>(null);
   const [liveSubPos, setLiveSubPos] = useState<{ x: number; y: number } | null>(null);
   const [liveHookPos, setLiveHookPos] = useState<{ x: number; y: number } | null>(null);
+  const [reframeProcessState, setReframeProcessState] = useState<'idle' | 'processing' | 'done'>('idle');
+  const [reframeProgressPct, setReframeProgressPct] = useState<number>(0);
 
   const stageFrameRef = useRef<HTMLDivElement | null>(null);
   const cropStageRef = useRef<HTMLDivElement | null>(null);
@@ -182,6 +224,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const splitBottomVideoRef = useRef<HTMLVideoElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
   const remotionPlayerRef = useRef<PlayerRef | null>(null);
+  const reframeJobTokenRef = useRef(0);
+  const reframeDoneTimerRef = useRef<number | null>(null);
+  const reframeRollbackRef = useRef<Partial<ClipItem> | null>(null);
   const cropSnapshotRef = useRef<{
     cropRect?: ClipItem['cropRect'];
     cropPreset?: ClipItem['cropPreset'];
@@ -227,6 +272,12 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   });
 
   useEffect(() => {
+    reframeJobTokenRef.current += 1;
+    if (reframeDoneTimerRef.current) {
+      window.clearTimeout(reframeDoneTimerRef.current);
+      reframeDoneTimerRef.current = null;
+    }
+    setReframeProcessState('idle');
     setLiveSubScale(null);
     setLiveHookScale(null);
     setLiveSubPos(null);
@@ -315,7 +366,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const stageH = Math.max(40, stageSize.h || 568);
   const stageAspect = stageW / stageH;
 
-  const activeCropRect = normalizeCropRect(cropDraft || clip.cropRect);
+  const rawCropRect = normalizeCropRect(cropDraft || clip.cropRect);
+  const activeCropRect =
+    !isPangkasOpen && !cropDraft && clip.autoReframeEnabled && clip.autoReframeKeyframes?.length
+      ? evaluateAutoReframeCropRectAtTime(clip, currentTime)
+      : rawCropRect;
   const activeCropPreset: CropPresetType = (clip.cropPreset as CropPresetType) || 'free';
   const selectedPresetOpt = CROP_PRESET_OPTIONS.find((p) => p.id === activeCropPreset);
   const activePresetRatio: number | null =
@@ -342,9 +397,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   );
   const cropRotation = Math.max(-45, Math.min(45, Math.round(Number(clip.cropRotation) || 0)));
 
+  const clipCssFilter = buildClipCssFilter(clip);
   const clipTransformStyle: React.CSSProperties = {
     transform: `scale(${(clipCropZoom / 100).toFixed(3)}) translate(${clipCropPanX}%, ${clipCropPanY}%) rotate(${cropRotation}deg)`,
     transformOrigin: 'center center',
+    filter: clipCssFilter !== 'none' ? clipCssFilter : undefined,
   };
 
   // Source video fitted strictly (contain) inside full-screen Pangkas canvas
@@ -430,48 +487,255 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     }
   };
 
+  const handleCancelAutoReframe = () => {
+    reframeJobTokenRef.current += 1;
+    if (reframeDoneTimerRef.current) {
+      window.clearTimeout(reframeDoneTimerRef.current);
+      reframeDoneTimerRef.current = null;
+    }
+    setReframeProcessState('idle');
+    if (reframeRollbackRef.current) {
+      onUpdateClipTransform?.(reframeRollbackRef.current);
+      reframeRollbackRef.current = null;
+    }
+  };
+
   const detectAndApplySpeakerAutoCrop = async (
     targetAspectKey: AspectRatioType,
     enableReframe = true
   ) => {
-    let focusX = 0.5;
-    let focusY = 0.36;
-    let boxH = 0.34;
+    const myToken = ++reframeJobTokenRef.current;
+    if (reframeDoneTimerRef.current) {
+      window.clearTimeout(reframeDoneTimerRef.current);
+      reframeDoneTimerRef.current = null;
+    }
+    reframeRollbackRef.current = {
+      autoReframeEnabled: clip.autoReframeEnabled,
+      autoReframeTargetAspect: clip.autoReframeTargetAspect,
+      autoReframeSpeed: clip.autoReframeSpeed,
+      autoReframeKeyframes: clip.autoReframeKeyframes,
+      cropRect: clip.cropRect ? { ...clip.cropRect } : { ...DEFAULT_CROP_RECT },
+      cropPreset: clip.cropPreset || 'free',
+      clipCropPanX: clip.clipCropPanX ?? 0,
+      clipCropPanY: clip.clipCropPanY ?? 0,
+    };
+
+    setReframeProgressPct(0);
+    setReframeProcessState('processing');
+    const collectedKeyframes: AutoReframeKeyframe[] = [];
 
     const vid = videoElementRef.current;
-    if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+    const directUrl = clip.mp4Url || clip.videoSrc || videoSrc;
+    const canOffscreenScan =
+      !isYoutubeMode &&
+      Boolean(directUrl) &&
+      isDirectPlayableMediaUrl(directUrl || '') &&
+      vid &&
+      vid.videoWidth > 0;
+
+    if (canOffscreenScan && directUrl) {
       try {
-        const sw = 160;
-        const sh = 90;
-        const scanCanvas = document.createElement('canvas');
-        scanCanvas.width = sw;
-        scanCanvas.height = sh;
-        const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
-        if (ctx) {
-          ctx.drawImage(vid, 0, 0, sw, sh);
-          let detected = false;
-          const FaceDetectorCtor = (window as unknown as { FaceDetector?: new (opts?: { fastMode?: boolean; maxDetectedFaces?: number }) => { detect: (src: HTMLCanvasElement) => Promise<Array<{ boundingBox: DOMRectReadOnly }>> } }).FaceDetector;
-          if (typeof FaceDetectorCtor === 'function') {
-            try {
-              const fd = new FaceDetectorCtor({ fastMode: true, maxDetectedFaces: 4 });
-              const faces = await fd.detect(scanCanvas);
-              if (Array.isArray(faces) && faces.length > 0) {
-                const best = faces.slice().sort(
-                  (a, b) =>
-                    b.boundingBox.width * b.boundingBox.height -
-                    a.boundingBox.width * a.boundingBox.height
-                )[0];
-                const bb = best.boundingBox;
-                focusX = Math.max(0.1, Math.min(0.9, (bb.x + bb.width / 2) / sw));
-                focusY = Math.max(0.14, Math.min(0.82, (bb.y + bb.height / 2) / sh));
-                boxH = Math.max(0.18, Math.min(0.6, bb.height / sh));
-                detected = true;
-              }
-            } catch {
-              // fallback to skin-tone centroid detection
-            }
+        const offVid = document.createElement('video');
+        if (!directUrl.startsWith('blob:') && !directUrl.startsWith('data:')) {
+          offVid.crossOrigin = 'anonymous';
+        }
+        offVid.muted = true;
+        offVid.playsInline = true;
+        offVid.preload = 'auto';
+        offVid.src = directUrl;
+
+        const ready = await new Promise<boolean>((resolve) => {
+          const timer = window.setTimeout(() => resolve(false), 2600);
+          offVid.onloadedmetadata = () => {
+            window.clearTimeout(timer);
+            resolve(true);
+          };
+          offVid.onerror = () => {
+            window.clearTimeout(timer);
+            resolve(false);
+          };
+        });
+
+        if (reframeJobTokenRef.current !== myToken) {
+          try {
+            offVid.removeAttribute('src');
+            offVid.load();
+          } catch {
+            // ignore
           }
-          if (!detected) {
+          return;
+        }
+
+        if (ready && offVid.videoWidth > 0 && offVid.videoHeight > 0) {
+          const sw = 160;
+          const sh = 90;
+          const scanCanvas = document.createElement('canvas');
+          scanCanvas.width = sw;
+          scanCanvas.height = sh;
+          const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+          const FaceDetectorCtor = (
+            window as unknown as {
+              FaceDetector?: new (opts?: { fastMode?: boolean; maxDetectedFaces?: number }) => {
+                detect: (src: HTMLCanvasElement) => Promise<Array<{ boundingBox: DOMRectReadOnly }>>;
+              };
+            }
+          ).FaceDetector;
+          const fd =
+            typeof FaceDetectorCtor === 'function'
+              ? (() => {
+                  try {
+                    return new FaceDetectorCtor({ fastMode: true, maxDetectedFaces: 4 });
+                  } catch {
+                    return null;
+                  }
+                })()
+              : null;
+
+          const segStart = Math.max(0, Number(clip.startTime) || 0);
+          const segDur = Math.max(1.5, (Number(clip.endTime) || segStart + 10) - segStart);
+          const steps = Math.min(8, Math.max(4, Math.round(segDur / 2)));
+
+          for (let i = 0; i < steps; i++) {
+            if (reframeJobTokenRef.current !== myToken) {
+              try {
+                offVid.pause();
+                offVid.removeAttribute('src');
+                offVid.load();
+              } catch {
+                // ignore
+              }
+              return;
+            }
+            const relT = (i / Math.max(1, steps - 1)) * Math.max(0.5, segDur - 0.15);
+            const absT = Math.min(Math.max(0, (offVid.duration || segStart + segDur) - 0.05), segStart + relT);
+            await new Promise<void>((resolve) => {
+              let done = false;
+              const finish = () => {
+                if (!done) {
+                  done = true;
+                  offVid.removeEventListener('seeked', finish);
+                  resolve();
+                }
+              };
+              window.setTimeout(finish, 750);
+              offVid.addEventListener('seeked', finish);
+              try {
+                offVid.currentTime = absT;
+              } catch {
+                finish();
+              }
+            });
+            if (reframeJobTokenRef.current !== myToken) {
+              try {
+                offVid.pause();
+                offVid.removeAttribute('src');
+                offVid.load();
+              } catch {
+                // ignore
+              }
+              return;
+            }
+
+            let fx = 0.5;
+            let fy = 0.38;
+            let fw = 0.24;
+            let fh = 0.34;
+            if (ctx) {
+              try {
+                ctx.drawImage(offVid, 0, 0, sw, sh);
+                let detected = false;
+                if (fd) {
+                  try {
+                    const faces = await fd.detect(scanCanvas);
+                    if (Array.isArray(faces) && faces.length > 0) {
+                      const best = faces
+                        .slice()
+                        .sort(
+                          (a, b) =>
+                            b.boundingBox.width * b.boundingBox.height -
+                            a.boundingBox.width * a.boundingBox.height
+                        )[0];
+                      const bb = best.boundingBox;
+                      fx = Math.max(0.1, Math.min(0.9, (bb.x + bb.width / 2) / sw));
+                      fy = Math.max(0.14, Math.min(0.82, (bb.y + bb.height / 2) / sh));
+                      fw = Math.max(0.14, Math.min(0.55, bb.width / sw));
+                      fh = Math.max(0.18, Math.min(0.6, bb.height / sh));
+                      detected = true;
+                    }
+                  } catch {
+                    // fallback
+                  }
+                }
+                if (!detected) {
+                  const imgData = ctx.getImageData(0, 0, sw, sh).data;
+                  let sumX = 0;
+                  let sumY = 0;
+                  let wt = 0;
+                  const minY = Math.floor(sh * 0.08);
+                  const maxY = Math.floor(sh * 0.78);
+                  for (let yy = minY; yy < maxY; yy++) {
+                    for (let xx = Math.floor(sw * 0.06); xx < Math.floor(sw * 0.94); xx++) {
+                      const idx = (yy * sw + xx) * 4;
+                      const r = imgData[idx];
+                      const g = imgData[idx + 1];
+                      const b = imgData[idx + 2];
+                      if (r > 90 && g > 38 && b > 18 && r > g && r > b && r - Math.min(g, b) > 14) {
+                        sumX += xx;
+                        sumY += yy;
+                        wt += 1;
+                      }
+                    }
+                  }
+                  if (wt > 18) {
+                    fx = Math.max(0.12, Math.min(0.88, sumX / wt / sw));
+                    fy = Math.max(0.18, Math.min(0.72, sumY / wt / sh));
+                  }
+                }
+              } catch {
+                // cross-origin fallback
+              }
+            }
+            collectedKeyframes.push({ time: relT, focusX: fx, focusY: fy, boxW: fw, boxH: fh });
+            setReframeProgressPct(Math.max(8, Math.min(96, Math.round(((i + 1) / steps) * 95))));
+          }
+
+          try {
+            offVid.pause();
+            offVid.removeAttribute('src');
+            offVid.load();
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // fallback to current frame below
+      }
+    }
+
+    if (collectedKeyframes.length === 0) {
+      setReframeProgressPct(25);
+      await new Promise((resolve) => window.setTimeout(resolve, 120));
+      if (reframeJobTokenRef.current !== myToken) return;
+      setReframeProgressPct(65);
+      await new Promise((resolve) => window.setTimeout(resolve, 120));
+      if (reframeJobTokenRef.current !== myToken) return;
+      setReframeProgressPct(92);
+      await new Promise((resolve) => window.setTimeout(resolve, 110));
+      if (reframeJobTokenRef.current !== myToken) return;
+
+      let focusX = 0.5;
+      let focusY = 0.36;
+      let boxH = 0.34;
+      if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+        try {
+          const sw = 160;
+          const sh = 90;
+          const scanCanvas = document.createElement('canvas');
+          scanCanvas.width = sw;
+          scanCanvas.height = sh;
+          const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(vid, 0, 0, sw, sh);
             const imgData = ctx.getImageData(0, 0, sw, sh).data;
             let sumX = 0;
             let sumY = 0;
@@ -496,11 +760,22 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
               focusY = Math.max(0.18, Math.min(0.72, sumY / wt / sh));
             }
           }
+        } catch {
+          // ignore
         }
-      } catch {
-        // cross-origin frame fallback uses balanced upper-center speaker coordinates
       }
+      collectedKeyframes.push({ time: 0, focusX, focusY, boxW: 0.24, boxH });
     }
+
+    if (reframeJobTokenRef.current !== myToken) return;
+
+    const sortedXs = collectedKeyframes.map((k) => k.focusX).sort((a, b) => a - b);
+    const sortedYs = collectedKeyframes.map((k) => k.focusY).sort((a, b) => a - b);
+    const sortedHs = collectedKeyframes.map((k) => k.boxH).sort((a, b) => a - b);
+    const mid = Math.floor(collectedKeyframes.length / 2);
+    const medX = sortedXs[mid] ?? 0.5;
+    const medY = sortedYs[mid] ?? 0.36;
+    const medH = sortedHs[mid] ?? 0.34;
 
     const effectiveTargetRatio =
       targetAspectKey === 'original'
@@ -519,12 +794,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       maxH = Math.max(15, Math.min(100, (sourceAspectRatio / effectiveTargetRatio) * 100));
     }
 
-    // Tighten around face + upper torso when target aspect matches source closely
     const tightenScale = maxW >= 88 && maxH >= 88 ? 0.78 : 1;
     const wPct = Math.max(15, Math.min(100, maxW * tightenScale));
     const hPct = Math.max(15, Math.min(100, maxH * tightenScale));
-    const targetCenterY = Math.max(0.18, Math.min(0.78, focusY + boxH * 0.22));
-    const xPct = Math.max(0, Math.min(100 - wPct, focusX * 100 - wPct / 2));
+    const targetCenterY = Math.max(0.18, Math.min(0.78, medY + medH * 0.22));
+    const xPct = Math.max(0, Math.min(100 - wPct, medX * 100 - wPct / 2));
     const yPct = Math.max(0, Math.min(100 - hPct, targetCenterY * 100 - hPct / 2));
 
     const nextRect = normalizeCropRect({
@@ -539,16 +813,25 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       ? (aspectRatio as CropPresetType)
       : 'free';
 
+    reframeRollbackRef.current = null;
     setCropDraft(null);
     onUpdateClipTransform?.({
       autoReframeEnabled: enableReframe,
       autoReframeTargetAspect: targetAspectKey,
       autoReframeSpeed: clip.autoReframeSpeed || 'normal',
+      autoReframeKeyframes: collectedKeyframes,
       cropRect: nextRect,
       cropPreset: matchedPreset,
       clipCropPanX: 0,
       clipCropPanY: 0,
     });
+
+    setReframeProgressPct(100);
+    setReframeProcessState('done');
+    reframeDoneTimerRef.current = window.setTimeout(() => {
+      setReframeProcessState('idle');
+      reframeDoneTimerRef.current = null;
+    }, 2000);
   };
 
   const openFullScreenPangkas = () => {
@@ -1454,6 +1737,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
               setIsAutoReframeOpen((prev) => !prev);
               setIsPangkasOpen(false);
               setIsRasioPanelOpen(false);
+              setIsFilterPanelOpen(false);
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               isAutoReframeOpen
@@ -1463,7 +1747,26 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             title="Ubah Bingkai Otomatis (Fokus Pembicara)"
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-            <span>Ubah Bingkai Otomatis</span>
+            <span>Ubah Bingkai</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsFilterPanelOpen((prev) => !prev);
+              setIsPangkasOpen(false);
+              setIsAutoReframeOpen(false);
+              setIsRasioPanelOpen(false);
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              isFilterPanelOpen
+                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-white'
+            }`}
+            title="Filter &amp; Sesuaikan Warna Video"
+          >
+            <Sliders className="w-3.5 h-3.5 text-sky-400" />
+            <span>Filter</span>
           </button>
         </div>
 
@@ -1474,7 +1777,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
             <Edit3 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Edit Subtitle</span>
+            <span>Subtitle</span>
           </button>
           <button
             type="button"
@@ -1482,24 +1785,44 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shadow-md"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Ekspor MP4</span>
+            <span>Ekspor</span>
           </button>
         </div>
       </div>
 
       {/* Mobile Compact Header */}
       <div className="flex md:hidden w-full items-center justify-between gap-2 pb-2 border-b border-slate-800 mb-1.5">
-        <span className="text-[11px] font-bold text-slate-300 font-mono truncate">
-          Kanvas: <strong className="text-sky-300">{activeRatioLabel}</strong>
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2563EB] text-white text-[11px] font-extrabold whitespace-nowrap">
+          <Film className="w-3 h-3" />
+          <span>Edit Video</span>
         </span>
-        <button
-          type="button"
-          onClick={onOpenExportModal}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2563EB] text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
-        >
-          <Download className="w-3 h-3" />
-          <span>Ekspor MP4</span>
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          {onChangeExportResolution && (
+            <div className="relative inline-flex items-center">
+              <select
+                value={exportResolution}
+                onChange={(e) =>
+                  onChangeExportResolution(e.target.value as '720p' | '1080p' | '4K')
+                }
+                aria-label="Resolusi Ekspor Mobile"
+                className="appearance-none bg-slate-900 border border-slate-700 text-white text-[11px] font-bold rounded-lg pl-2 pr-6 py-1 focus:outline-none cursor-pointer"
+              >
+                <option value="720p">720p</option>
+                <option value="1080p">1080p</option>
+                <option value="4K">4K</option>
+              </select>
+              <ChevronDown className="w-3 h-3 text-slate-300 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onOpenExportModal}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2563EB] text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3 h-3" />
+            <span>Ekspor</span>
+          </button>
+        </div>
       </div>
 
       {/* Rasio Aspek Drawer */}
@@ -1511,6 +1834,234 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           })}
         </div>
       )}
+
+      {/* Filter / Sesuaikan 4-Column Visual Studio Panel */}
+      {(isFilterPanelOpen || mobileDockTab === 'filter') && (() => {
+        const activeFilterId = clip.videoFilterId || 'asli';
+        const filterIntensity = clip.videoFilterIntensity ?? 85;
+        const activePresetObj = VIDEO_FILTERS_CATALOG.find((p) => p.id === activeFilterId);
+        const previewThumb = instantFrameThumb || effectivePoster;
+        const filteredPresets = VIDEO_FILTERS_CATALOG.filter(
+          (f) => f.id === 'asli' || f.categories.includes(filterCategory)
+        );
+        return (
+          <div className="w-full mb-2 px-3.5 py-3 rounded-2xl bg-[#E6ECF5] border border-[#2563EB]/30 flex flex-col gap-2.5 text-xs z-30 shadow-xl text-[#0A192F]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-[#DCE4F0] border border-white/80">
+                <button
+                  type="button"
+                  onClick={() => setFilterPanelSubTab('filter')}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                    filterPanelSubTab === 'filter'
+                      ? 'bg-[#0A192F] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#0A192F]'
+                  }`}
+                >
+                  Filter
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterPanelSubTab('adjust')}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
+                    filterPanelSubTab === 'adjust'
+                      ? 'bg-[#0A192F] text-white shadow-sm'
+                      : 'text-slate-600 hover:text-[#0A192F]'
+                  }`}
+                >
+                  Sesuaikan
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFilterPanelOpen(false);
+                  if (mobileDockTab === 'filter') setMobileDockTab(null);
+                }}
+                className="w-7 h-7 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white flex items-center justify-center shadow-sm cursor-pointer"
+                aria-label="Terapkan Filter"
+                title="Terapkan Filter"
+              >
+                <Check className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
+
+            {filterPanelSubTab === 'filter' ? (
+              <>
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {VIDEO_FILTER_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setFilterCategory(cat.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors border ${
+                        filterCategory === cat.id
+                          ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm'
+                          : 'bg-white/85 text-[#0A192F] border-white hover:text-[#2563EB]'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                {activePresetObj && activePresetObj.id !== 'asli' && (
+                  <div className="p-2 rounded-xl bg-white/75 border border-[#2563EB]/20 flex flex-col gap-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold text-[#0A192F]">
+                        Intensitas Filter{' '}
+                        <span className="text-[#2563EB]">({activePresetObj.label})</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#2563EB] text-white text-[10px] font-extrabold font-mono">
+                        {Math.round(filterIntensity)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={filterIntensity}
+                      onChange={(e) =>
+                        onUpdateClipTransform?.({
+                          videoFilterIntensity: Number(e.target.value),
+                        })
+                      }
+                      aria-label="Intensitas Filter"
+                      className="w-full accent-[#2563EB] cursor-pointer"
+                    />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-4 gap-2 max-h-[190px] overflow-y-auto pr-0.5">
+                  {filteredPresets.map((preset) => {
+                    const isSelected = activeFilterId === preset.id;
+                    const cardCssFilter = buildFilterCssForPreset(preset, 88);
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateClipTransform?.({
+                            videoFilterId: preset.id,
+                            videoFilterIntensity: clip.videoFilterIntensity ?? 85,
+                          })
+                        }
+                        className={`p-1 rounded-xl flex flex-col items-center gap-1 cursor-pointer transition-all min-w-0 ${
+                          isSelected
+                            ? 'bg-[#EFF6FF] border-2 border-[#2563EB] ring-2 ring-[#2563EB]/20'
+                            : 'bg-white/85 border-2 border-white hover:border-[#2563EB]/40'
+                        }`}
+                      >
+                        <div className="w-full aspect-[4/3] rounded-lg overflow-hidden bg-[#0A192F] flex items-center justify-center">
+                          {preset.id === 'asli' ? (
+                            <Ban className="w-5 h-5 text-white/90" />
+                          ) : previewThumb ? (
+                            <img
+                              src={previewThumb}
+                              alt=""
+                              style={{ filter: cardCssFilter }}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div
+                              className="w-full h-full bg-gradient-to-br from-blue-900 via-sky-500 to-amber-400"
+                              style={{ filter: cardCssFilter }}
+                            />
+                          )}
+                        </div>
+                        <span
+                          className={`w-full text-center text-[10px] truncate ${
+                            isSelected ? 'font-extrabold text-[#2563EB]' : 'font-bold text-[#0A192F]'
+                          }`}
+                        >
+                          {preset.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[#0A192F]">Penyesuaian Warna Manual</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateClipTransform?.({
+                        videoFilterId: 'asli',
+                        videoFilterIntensity: 85,
+                        brightness: 100,
+                        contrast: 100,
+                        saturation: 100,
+                      })
+                    }
+                    className="px-2 py-0.5 rounded-lg bg-white text-[#0A192F] hover:text-[#2563EB] border border-slate-200 text-[10px] font-bold cursor-pointer"
+                  >
+                    Reset Warna
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label className="flex flex-col gap-1 bg-white/75 p-2 rounded-xl border border-white">
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                      <span>Kecerahan</span>
+                      <span className="text-[#2563EB] font-mono">{clip.brightness ?? 100}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={150}
+                      step={2}
+                      value={clip.brightness ?? 100}
+                      onChange={(e) =>
+                        onUpdateClipTransform?.({ brightness: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#2563EB] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 bg-white/75 p-2 rounded-xl border border-white">
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                      <span>Kontras</span>
+                      <span className="text-[#2563EB] font-mono">{clip.contrast ?? 100}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={150}
+                      step={2}
+                      value={clip.contrast ?? 100}
+                      onChange={(e) =>
+                        onUpdateClipTransform?.({ contrast: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#2563EB] cursor-pointer"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 bg-white/75 p-2 rounded-xl border border-white">
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                      <span>Saturasi</span>
+                      <span className="text-[#2563EB] font-mono">{clip.saturation ?? 100}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={200}
+                      step={2}
+                      value={clip.saturation ?? 100}
+                      onChange={(e) =>
+                        onUpdateClipTransform?.({ saturation: Number(e.target.value) })
+                      }
+                      className="w-full accent-[#2563EB] cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Mobile Dock Sub-Panels */}
       {mobileDockTab === 'edit' && !isPangkasOpen && !isAutoReframeOpen && (
@@ -1551,23 +2102,28 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
       )}
 
-      {/* Ubah Bingkai Otomatis (Auto-Crop Wajah Pembicara tanpa Mengubah Lembar Kerja) */}
+      {/* Ubah Bingkai Otomatis (Auto-Crop Objek Utama tanpa Mengubah Lembar Kerja) */}
       {isAutoReframeOpen && (
-        <div className="w-full mb-2 px-3 py-2.5 rounded-xl bg-[#0A192F] border border-[#2563EB]/45 flex flex-col gap-2.5 text-xs z-30 shadow-xl">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold text-sky-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
-              Ubah Bingkai Otomatis (Auto-Crop Wajah Pembicara)
+        <div className="w-full mb-2 px-3.5 py-3 rounded-2xl bg-[#E6ECF5] border border-[#2563EB]/30 flex flex-col gap-2.5 text-xs z-30 shadow-xl text-[#0A192F]">
+          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#0A192F]/10">
+            <span className="text-xs font-extrabold text-[#0A192F] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#2563EB]" />
+              <span>Ubah Bingkai Otomatis</span>
             </span>
             <button
               type="button"
               onClick={() => setIsAutoReframeOpen(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
-              aria-label="Tutup Ubah Bingkai Otomatis"
+              className="w-7 h-7 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white flex items-center justify-center shadow-sm cursor-pointer"
+              aria-label="Konfirmasi Ubah Bingkai Otomatis"
+              title="Konfirmasi Ubah Bingkai Otomatis"
             >
-              <X className="w-3.5 h-3.5" />
+              <Check className="w-4 h-4 stroke-[2.5]" />
             </button>
           </div>
+
+          <p className="text-[11px] font-medium text-slate-600 leading-snug -mt-1">
+            Ubah rasio aspek video dan pastikan objek utama tetap berada dalam bingkai.
+          </p>
 
           <div className="grid grid-cols-5 gap-1.5">
             {ASPECT_OPTIONS.map((opt) => {
@@ -1580,16 +2136,16 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   onClick={() => {
                     void detectAndApplySpeakerAutoCrop(opt.value, true);
                   }}
-                  className={`px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap font-mono flex flex-col items-center justify-center gap-1 ${
+                  className={`px-1.5 py-1.5 rounded-xl text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap font-mono flex flex-col items-center justify-center gap-1 ${
                     isSelected
-                      ? 'bg-[#2563EB] text-white border border-[#3B82F6] shadow-sm'
-                      : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
+                      ? 'bg-[#2563EB] text-white border border-[#2563EB] shadow-md'
+                      : 'bg-white/85 text-[#0A192F] hover:text-[#2563EB] border border-white shadow-sm'
                   }`}
                 >
                   <span
                     className={`inline-block rounded-[2px] border-[1.5px] ${
                       opt.dashed ? 'border-dashed' : 'border-solid'
-                    } ${isSelected ? 'border-white' : 'border-slate-400'}`}
+                    } ${isSelected ? 'border-white' : 'border-[#0A192F]/70'}`}
                     style={{ width: `${opt.glyphW}px`, height: `${opt.glyphH}px` }}
                   />
                   <span>{opt.label}</span>
@@ -1598,47 +2154,92 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold text-slate-400">Kecepatan Kamera:</span>
-              {(['slow', 'normal', 'fast'] as const).map((spd) => (
-                <button
-                  key={spd}
-                  type="button"
-                  onClick={() => onUpdateClipTransform?.({ autoReframeSpeed: spd })}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer ${
-                    (clip.autoReframeSpeed || 'normal') === spd
-                      ? 'bg-[#2563EB] text-white'
-                      : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
-                  }`}
-                >
-                  {spd === 'slow' ? 'Lambat' : spd === 'fast' ? 'Cepat' : 'Normal'}
-                </button>
-              ))}
+          <div className="flex flex-col gap-1.5 pt-2 border-t border-[#0A192F]/10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold text-[#0A192F]">Kecepatan Gerak Kamera</span>
+              <span className="px-2 py-0.5 rounded-md bg-[#2563EB] text-white text-[10px] font-extrabold">
+                {(clip.autoReframeSpeed || 'normal') === 'slow'
+                  ? 'Lambat'
+                  : (clip.autoReframeSpeed || 'normal') === 'fast'
+                  ? 'Cepat'
+                  : 'Normal'}
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (clip.autoReframeEnabled) {
+            <input
+              type="range"
+              min={0}
+              max={2}
+              step={1}
+              value={
+                (clip.autoReframeSpeed || 'normal') === 'slow'
+                  ? 0
+                  : (clip.autoReframeSpeed || 'normal') === 'fast'
+                  ? 2
+                  : 1
+              }
+              onChange={(e) => {
+                const idx = Number(e.target.value);
+                const spd = idx === 0 ? 'slow' : idx === 2 ? 'fast' : 'normal';
+                onUpdateClipTransform?.({ autoReframeSpeed: spd });
+              }}
+              aria-label="Kecepatan Gerak Kamera"
+              className="w-full accent-[#2563EB] cursor-pointer"
+            />
+            <div className="flex items-center justify-between text-[10px] font-bold text-slate-600">
+              <button
+                type="button"
+                onClick={() => onUpdateClipTransform?.({ autoReframeSpeed: 'slow' })}
+                className="hover:text-[#2563EB] cursor-pointer"
+              >
+                Lambat
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateClipTransform?.({ autoReframeSpeed: 'normal' })}
+                className="hover:text-[#2563EB] cursor-pointer"
+              >
+                Normal
+              </button>
+              <button
+                type="button"
+                onClick={() => onUpdateClipTransform?.({ autoReframeSpeed: 'fast' })}
+                className="hover:text-[#2563EB] cursor-pointer"
+              >
+                Cepat
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {clip.autoReframeEnabled ? (
+              <button
+                type="button"
+                onClick={() => {
                   setCropDraft(null);
                   onUpdateClipTransform?.({
                     autoReframeEnabled: false,
+                    autoReframeKeyframes: undefined,
                     cropRect: DEFAULT_CROP_RECT,
                     cropPreset: 'free',
                     clipCropPanX: 0,
                     clipCropPanY: 0,
                   });
-                } else {
-                  void detectAndApplySpeakerAutoCrop(clip.autoReframeTargetAspect || 'original', true);
-                }
-              }}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap ${
-                clip.autoReframeEnabled
-                  ? 'bg-[#2563EB] text-white ring-1 ring-[#3B82F6]'
-                  : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
-              }`}
+                }}
+                className="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-bold cursor-pointer"
+              >
+                Nonaktifkan
+              </button>
+            ) : (
+              <span className="text-[10px] text-slate-500 font-semibold">
+                Lembar Kerja ({activeRatioLabel}) tetap utuh
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void detectAndApplySpeakerAutoCrop(clip.autoReframeTargetAspect || 'original', true)}
+              className="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap shadow-sm"
             >
-              {clip.autoReframeEnabled ? 'Fokus Pembicara Aktif' : 'Aktifkan Fokus Pembicara'}
+              {clip.autoReframeEnabled ? 'Pindai Ulang Pembicara' : 'Aktifkan Fokus Pembicara'}
             </button>
           </div>
         </div>
@@ -2126,6 +2727,12 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       : 'scale-100'
                   }`}
                 />
+                {!isPangkasOpen && (isAutoReframeOpen || clip.autoReframeEnabled) && (
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 z-[5] pointer-events-none border-2 border-[#2563EB] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]"
+                  />
+                )}
               </div>
             </div>
           ) : framingLayout === 'split-screen' ? (
@@ -2234,6 +2841,12 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       objectFit: 'fill',
                     }}
                   />
+                  {!isPangkasOpen && (isAutoReframeOpen || clip.autoReframeEnabled) && (
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 z-[5] pointer-events-none border-2 border-[#2563EB] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.38)]"
+                    />
+                  )}
                 </div>
               </div>
             </>
@@ -2447,6 +3060,43 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             </button>
           )}
         </div>
+
+        {/* Compact Progress Capsule outside stageFrameRef overflow-hidden so never clipped inside 9:16 */}
+        {reframeProcessState !== 'idle' && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`absolute bottom-2 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 max-w-[calc(100%-1rem)] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-xl backdrop-blur-md whitespace-nowrap tabular-nums ${
+              reframeProcessState === 'done'
+                ? 'bg-[#2563EB] border border-blue-300 text-white'
+                : 'bg-[#0A192F]/95 border border-[#2563EB] text-white'
+            }`}
+          >
+            {reframeProcessState === 'processing' ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 text-[#3B82F6] animate-spin shrink-0" />
+                <span>Bingkai Otomatis • {reframeProgressPct}%</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCancelAutoReframe();
+                  }}
+                  className="w-5 h-5 rounded-full bg-white/15 hover:bg-rose-600 border border-white/25 flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Batalkan perubahan bingkai otomatis"
+                  title="Batalkan"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </>
+            ) : (
+              <>
+                <Check className="w-3.5 h-3.5 text-white shrink-0 stroke-[2.5]" />
+                <span>100% Selesai</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Desktop Bottom Transport & Caption Style Bar */}
@@ -2621,6 +3271,21 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         >
           <ImageIcon className="w-4 h-4" />
           <span>Latar</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setIsPangkasOpen(false);
+            setIsAutoReframeOpen(false);
+            setMobileDockTab((prev) => (prev === 'filter' ? null : 'filter'));
+          }}
+          className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0 cursor-pointer ${
+            mobileDockTab === 'filter' ? 'bg-[#2563EB] text-white' : 'text-slate-300 hover:bg-slate-900'
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Filter</span>
         </button>
 
         <button

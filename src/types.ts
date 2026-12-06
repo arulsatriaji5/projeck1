@@ -98,6 +98,14 @@ export interface MotionGraphicItem {
   duration: number;
 }
 
+export interface AutoReframeKeyframe {
+  time: number;
+  focusX: number;
+  focusY: number;
+  boxW: number;
+  boxH: number;
+}
+
 export interface ClipItem {
   id: string;
   title: string;
@@ -161,6 +169,12 @@ export interface ClipItem {
   autoReframeEnabled?: boolean;
   autoReframeSpeed?: 'slow' | 'normal' | 'fast';
   autoReframeTargetAspect?: AspectRatioType;
+  autoReframeKeyframes?: AutoReframeKeyframe[];
+  videoFilterId?: string;
+  videoFilterIntensity?: number;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
 }
 
 export interface VideoData {
