@@ -11,6 +11,10 @@ import {
   resolveEffectiveSubtitleStudioConfig,
 } from '../utils/subtitleStudioCatalog';
 import {
+  isBlueFillSubtitleConfig,
+  splitLongCaptionsIntoShortPhrases,
+} from '../utils/subtitleHelpers';
+import {
   SubtitlePanelView,
   SubtitlePhase,
   SubtitleStudioPanel,
@@ -1509,8 +1513,16 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     const words = formatted.split(/\s+/).filter(Boolean);
     if (words.length === 0) return null;
 
-    const progress = Math.max(0, Math.min(1, (currentTime - subStart) / Math.max(0.1, subEnd - subStart)));
+    const dur = Math.max(0.15, subEnd - subStart);
+    const elapsed = Math.max(0, currentTime - subStart);
+    const progress = Math.max(0, Math.min(1, elapsed / dur));
     const activeWordIndex = Math.min(words.length - 1, Math.max(0, Math.floor(progress * words.length)));
+    const anim = studioCfg.animation || 'none';
+    const isSingleLineBlue = !hasRecipe && isBlueFillSubtitleConfig(studioCfg);
+    const isRoyalHighlight =
+      !hasRecipe &&
+      (studioCfg.templateId === 'royal_highlight' ||
+        studioCfg.templateId === 'blue_pill_highlight');
 
     const effectiveTextColor = hasRecipe ? subSpec.primaryTextColor : studioCfg.textColor;
     const effectiveHighlightColor = hasRecipe ? subSpec.highlightWordColor : studioCfg.highlightColor;
@@ -1523,6 +1535,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         ? 'transparent'
         : subSpec.backgroundColor
       : studioCfg.bgColor;
+    const effectiveBgGradient = !hasRecipe ? studioCfg.bgGradient : undefined;
     const effectiveBgRadius = hasRecipe
       ? subSpec.backgroundShape === 'pill'
         ? 9999
@@ -1534,20 +1547,69 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       ? subSpec.backgroundShape === 'none'
         ? '2px 6px'
         : '6px 14px'
-      : effectiveBgColor !== 'transparent'
-      ? `${Math.max(3, Math.round(studioCfg.bgPadding * 0.6))}px ${Math.max(8, Math.round(studioCfg.bgPadding * 1.4))}px`
+      : effectiveBgColor !== 'transparent' || effectiveBgGradient
+      ? `${Math.max(4, Math.round(studioCfg.bgPadding * 0.6))}px ${Math.max(10, Math.round(studioCfg.bgPadding * 1.45))}px`
       : '2px 6px';
 
     const hasDistinctHighlight =
       effectiveHighlightColor.toUpperCase() !== effectiveTextColor.toUpperCase();
 
+    // Auto-scale font size when locked to 1 single line so blue fill pills never break or overflow
+    const charLen = Math.max(1, formatted.length);
+    const basePx = isSingleLineBlue
+      ? Math.max(10.5, Math.min(18, Math.round((240 / Math.max(12, charLen + 4)) * 13.5) / 10))
+      : undefined;
+
+    // 10 Kinetic Animations evaluated smoothly against clip time
+    let containerScale = 1;
+    let containerTranslateY = 0;
+    let containerOpacity = Math.max(0.15, Math.min(1, (studioCfg.opacity ?? 100) / 100));
+    let containerBlurPx = 0;
+
+    if (anim === 'pop_bounce' || anim === 'pop') {
+      const t = Math.min(1, elapsed / 0.22);
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      const u = t - 1;
+      containerScale = t < 1 ? 0.72 + 0.28 * (1 + c3 * u * u * u + c1 * u * u) : 1;
+    } else if (anim === 'slide_up' || anim === 'slide') {
+      const t = Math.min(1, elapsed / 0.22);
+      const ease = 1 - Math.pow(1 - t, 3);
+      containerTranslateY = (1 - ease) * 16;
+      containerOpacity *= Math.max(0.1, ease);
+    } else if (anim === 'fade_smooth' || anim === 'fade') {
+      const t = Math.min(1, elapsed / 0.28);
+      containerOpacity *= 0.1 + 0.9 * (1 - Math.pow(1 - t, 2));
+    } else if (anim === 'zoom_in') {
+      const t = Math.min(1, elapsed / 0.28);
+      const ease = 1 - Math.pow(1 - t, 2);
+      containerScale = 0.82 + 0.18 * ease;
+      containerOpacity *= Math.min(1, t * 2);
+    } else if (anim === 'blur_reveal') {
+      const t = Math.min(1, elapsed / 0.34);
+      const ease = 1 - Math.pow(1 - t, 2);
+      containerBlurPx = (1 - ease) * 8;
+      containerOpacity *= 0.18 + 0.82 * ease;
+    }
+
     const containerStyle: React.CSSProperties = {
       fontFamily: effectiveFontFamily,
       fontWeight: effectiveFontWeight,
-      fontSize: 'clamp(15px, 4vw, 21px)',
-      opacity: Math.max(0.15, Math.min(1, (studioCfg.opacity ?? 100) / 100)),
-      backgroundColor: effectiveBgColor === 'transparent' ? 'transparent' : effectiveBgColor,
-      borderRadius: effectiveBgColor === 'transparent' ? undefined : `${effectiveBgRadius}px`,
+      fontSize: basePx ? `${basePx}px` : 'clamp(14px, 3.8vw, 20px)',
+      opacity: containerOpacity,
+      transform: `translateY(${containerTranslateY.toFixed(1)}px) scale(${containerScale.toFixed(3)})`,
+      filter: containerBlurPx > 0.2 ? `blur(${containerBlurPx.toFixed(1)}px)` : undefined,
+      background: effectiveBgGradient
+        ? effectiveBgGradient
+        : effectiveBgColor === 'transparent'
+        ? 'transparent'
+        : effectiveBgColor,
+      borderRadius:
+        effectiveBgColor === 'transparent' && !effectiveBgGradient
+          ? undefined
+          : `${effectiveBgRadius}px`,
+      border: studioCfg.bgBorderColor ? `1px solid ${studioCfg.bgBorderColor}` : undefined,
+      backdropFilter: studioCfg.glassBlur ? 'blur(12px)' : undefined,
       padding: effectiveBgPad,
       textShadow:
         hasRecipe && subSpec.hasDropShadow
@@ -1556,38 +1618,96 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           ? `0 2px ${studioCfg.shadowBlur}px ${studioCfg.shadowColor || 'rgba(0,0,0,0.9)'}`
           : undefined,
       WebkitTextStroke:
-        effectiveStrokeWidth > 0
+        effectiveStrokeWidth > 0 && !isRoyalHighlight
           ? `${Math.max(1, effectiveStrokeWidth)}px ${effectiveStrokeColor}`
           : undefined,
       paintOrder: 'stroke fill',
     };
 
+    if (anim === 'typewriter') {
+      const chars = Array.from(formatted);
+      const showCount = Math.max(1, Math.ceil(chars.length * Math.min(1, progress / 0.78)));
+      return (
+        <div
+          style={containerStyle}
+          className={`inline-flex items-center justify-center max-w-full mx-auto text-center leading-tight ${
+            isSingleLineBlue ? 'whitespace-nowrap' : 'whitespace-pre-wrap break-words'
+          }`}
+        >
+          {currentCaption?.emoji && <span className="mr-1">{currentCaption.emoji}</span>}
+          <span>
+            {chars.map((ch, idx) => (
+              <span
+                key={idx}
+                style={{
+                  color: effectiveTextColor,
+                  opacity: idx < showCount ? 1 : 0,
+                }}
+              >
+                {ch}
+              </span>
+            ))}
+          </span>
+        </div>
+      );
+    }
+
     const visibleWords =
-      !hasRecipe && studioCfg.animation === 'word_reveal'
-        ? words.slice(0, activeWordIndex + 1)
-        : words;
+      !hasRecipe && anim === 'word_reveal' ? words.slice(0, activeWordIndex + 1) : words;
 
     return (
       <div
         style={containerStyle}
-        className="inline-flex flex-wrap justify-center items-center gap-x-[0.28em] gap-y-0.5 max-w-[84%] mx-auto text-center break-words leading-tight"
+        className={`inline-flex justify-center items-center gap-x-[0.28em] max-w-full mx-auto text-center leading-tight ${
+          isSingleLineBlue
+            ? 'flex-nowrap whitespace-nowrap'
+            : 'flex-wrap gap-y-0.5 break-words'
+        }`}
       >
         {currentCaption?.emoji && <span className="mr-1">{currentCaption.emoji}</span>}
         {visibleWords.map((word, wIdx) => {
-          const isHighlight = hasDistinctHighlight && wIdx === activeWordIndex;
-          const isPop =
-            wIdx === activeWordIndex &&
-            (studioCfg.animation === 'pop' ||
-              studioCfg.animation === 'kinetic_scale' ||
-              subSpec.animationStyle === 'pop');
+          const isCurrent = wIdx === activeWordIndex;
+          const isKaraokeLit = anim === 'karaoke_fill' && wIdx <= activeWordIndex;
+          const isHighlight =
+            (hasDistinctHighlight && (isCurrent || isKaraokeLit)) || isRoyalHighlight && isCurrent;
+          const waveOffsetY =
+            anim === 'wave_pulse'
+              ? Math.sin(elapsed * 6.5 - wIdx * 0.85) * 3.5
+              : 0;
+          const wordScale =
+            anim === 'word_scale' || anim === 'kinetic_scale'
+              ? isCurrent
+                ? 1.18
+                : 1
+              : anim === 'wave_pulse'
+              ? 1 + 0.08 * Math.max(0, Math.cos(elapsed * 6.5 - wIdx * 0.85))
+              : isCurrent && (anim === 'pop_bounce' || anim === 'pop' || subSpec.animationStyle === 'pop')
+              ? 1.07
+              : 1;
+
           return (
             <span
               key={wIdx}
               style={{
-                color: isHighlight ? effectiveHighlightColor : effectiveTextColor,
+                color:
+                  isRoyalHighlight && isCurrent
+                    ? '#FFFFFF'
+                    : isHighlight
+                    ? effectiveHighlightColor
+                    : effectiveTextColor,
+                backgroundColor: isRoyalHighlight && isCurrent ? '#2563EB' : undefined,
+                borderRadius: isRoyalHighlight && isCurrent ? '999px' : undefined,
+                padding: isRoyalHighlight && isCurrent ? '0.05em 0.36em' : undefined,
+                transform: `translateY(${waveOffsetY.toFixed(1)}px) scale(${wordScale.toFixed(3)})`,
+                WebkitTextStroke:
+                  isRoyalHighlight && !isCurrent && effectiveStrokeWidth > 0
+                    ? `${Math.max(1, effectiveStrokeWidth)}px ${effectiveStrokeColor}`
+                    : isRoyalHighlight && isCurrent
+                    ? '0px transparent'
+                    : undefined,
               }}
-              className={`inline-block max-w-full break-words transition-transform duration-100 ${
-                isPop ? 'scale-105' : ''
+              className={`inline-block transition-transform duration-75 ${
+                isSingleLineBlue ? 'whitespace-nowrap' : 'max-w-full break-words'
               }`}
             >
               {word}
@@ -2499,13 +2619,16 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                 }
 
                 const chosenTpl = getSubtitleTemplateById(initialTemplateId);
+                const finalCaps = isBlueFillSubtitleConfig(chosenTpl.config)
+                  ? splitLongCaptionsIntoShortPhrases(normalizedCaps, 4)
+                  : normalizedCaps;
                 setCaptionStyle(chosenTpl.legacyStyle);
                 onUpdateClipTransform?.({
-                  captions: normalizedCaps,
+                  captions: finalCaps,
                   subtitleStudioConfig: chosenTpl.config,
                   applySubtitleStyleToAll: true,
                 });
-                handleSelectCaption(normalizedCaps[0].id);
+                handleSelectCaption(finalCaps[0].id);
                 setSubtitlePhase('edit');
                 setSubtitlePanelView('home');
 

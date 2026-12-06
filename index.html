@@ -1320,6 +1320,81 @@
     .kl-anim-generic-zoomout { display: inline-block; font-size: 0.62rem; font-weight: 900; color: #FACC15; animation: klAnimGenericZoomOut 2.2s ease-out infinite; }
     .kl-anim-generic-fade { display: inline-block; font-size: 0.62rem; font-weight: 900; color: #E2E8F0; animation: klTplEditorialBreath 2.2s ease-in-out infinite; }
 
+    @keyframes klAnimTypewriterLoop {
+      0%, 10% { max-width: 0; }
+      55%, 88% { max-width: 72px; }
+      100% { max-width: 0; }
+    }
+    @keyframes klAnimBlurRevealLoop {
+      0%, 8% { filter: blur(5px); opacity: 0.2; transform: scale(1.06); }
+      35%, 84% { filter: blur(0px); opacity: 1; transform: scale(1); }
+      100% { filter: blur(4px); opacity: 0.25; }
+    }
+    @keyframes klAnimWavePulseW1 {
+      0%, 100% { transform: translateY(0px) scale(1); color: #FFFFFF; }
+      25% { transform: translateY(-3px) scale(1.12); color: #38BDF8; }
+      55% { transform: translateY(2px) scale(0.97); color: #FFFFFF; }
+    }
+    @keyframes klAnimWavePulseW2 {
+      0%, 100% { transform: translateY(2px) scale(0.97); color: #FFFFFF; }
+      30% { transform: translateY(0px) scale(1); color: #FFFFFF; }
+      60% { transform: translateY(-3px) scale(1.12); color: #FACC15; }
+    }
+    @keyframes klAnimKaraokeSweep {
+      0%, 15% { color: #FFFFFF; }
+      35%, 85% { color: #FACC15; }
+      100% { color: #FFFFFF; }
+    }
+    .kl-anim-typewriter {
+      display: inline-block;
+      overflow: hidden;
+      white-space: nowrap;
+      border-right: 2px solid #38BDF8;
+      padding-right: 2px;
+      font-size: 0.56rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      animation: klAnimTypewriterLoop 2.4s steps(8, end) infinite;
+    }
+    .kl-anim-blur-reveal {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 900;
+      color: #E0F2FE;
+      animation: klAnimBlurRevealLoop 2.2s ease-out infinite;
+    }
+    .kl-anim-wave-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.58rem;
+      font-weight: 900;
+    }
+    .kl-anim-wave-w1 { display: inline-block; animation: klAnimWavePulseW1 1.8s ease-in-out infinite; }
+    .kl-anim-wave-w2 { display: inline-block; animation: klAnimWavePulseW2 1.8s ease-in-out infinite; }
+    .kl-anim-karaoke-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.58rem;
+      font-weight: 900;
+    }
+    .kl-anim-karaoke-w1 { color: #FACC15; }
+    .kl-anim-karaoke-w2 { animation: klAnimKaraokeSweep 2.2s ease-in-out infinite; }
+    .kl-anim-bluepill-1b {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      background: #2563EB;
+      color: #FFFFFF;
+      font-size: 0.52rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.55);
+    }
+
     .subtitle-style-card {
       cursor: pointer;
       background-color: var(--neu-bg) !important;
@@ -1947,12 +2022,23 @@
 
     .rt-satubaris-wrap {
       display: inline-flex;
-      flex-wrap: nowrap;
+      flex-wrap: nowrap !important;
       align-items: center;
       justify-content: center;
-      white-space: nowrap;
-      column-gap: 0.38em;
+      white-space: nowrap !important;
+      column-gap: 0.34em;
       max-width: 100%;
+    }
+    .rt-satubaris-wrap > span {
+      white-space: nowrap !important;
+      flex-shrink: 0;
+    }
+    .rt-glass-blur-box {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .sub-safe-zone:has(.rt-satubaris-wrap) {
+      max-width: 92%;
     }
 
     .rt-gold-gradient-word {
@@ -12102,13 +12188,241 @@
     };
 
     const SUBTITLE_STYLE_META = {
-      mozi_pop: {
-        label: "Mozi Pop",
+      blue_pill_1baris: {
+        label: "Blue Pill 1-Baris",
         fontFamily: "'Montserrat', sans-serif",
-        fontSize: 19,
+        fontWeight: 900,
+        fontSize: 20,
         color: "#FFFFFF",
         highlightColor: "#FACC15",
-        animation: "pop"
+        strokeColor: "#0A192F",
+        strokeWidth: 0,
+        glowColor: "#2563EB",
+        glowBlur: 0,
+        bgColor: "#2563EB",
+        bgBorderColor: "rgba(255, 255, 255, 0.25)",
+        bgRadius: 28,
+        bgPadding: 10,
+        singleLine: true,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "pop_bounce"
+      },
+      royal_highlight: {
+        label: "Royal Highlight",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 21,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#0A192F",
+        strokeWidth: 2.5,
+        glowColor: "#2563EB",
+        glowBlur: 0,
+        bgColor: "transparent",
+        bgRadius: 10,
+        bgPadding: 6,
+        singleLine: true,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "word_scale",
+        accentType: "blue_pill_highlight"
+      },
+      mozi_pop: {
+        label: "Mozi Gold Pop",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 22,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "pop_bounce"
+      },
+      clean_white_outline: {
+        label: "Clean White Outline",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 20,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0F172A",
+        strokeWidth: 2.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.85)",
+        textShadowBlur: 8,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "fade_smooth"
+      },
+      navy_editorial: {
+        label: "Navy Editorial",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 20,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0A192F",
+        strokeWidth: 1.5,
+        glowColor: "#0A192F",
+        glowBlur: 0,
+        shadowColor: "rgba(10, 25, 47, 0.9)",
+        textShadowBlur: 8,
+        bgColor: "rgba(10, 25, 47, 0.90)",
+        bgBorderColor: "rgba(56, 189, 248, 0.45)",
+        bgRadius: 12,
+        bgPadding: 9,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "karaoke_fill"
+      },
+      glass_blur_pill: {
+        label: "Glass Blur Pill",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0F172A",
+        strokeWidth: 0,
+        glowColor: "#38BDF8",
+        glowBlur: 0,
+        bgColor: "rgba(15, 23, 42, 0.48)",
+        bgBorderColor: "rgba(255, 255, 255, 0.28)",
+        bgRadius: 24,
+        bgPadding: 10,
+        glassBlur: true,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "blur_reveal"
+      },
+      yellow_box_bold: {
+        label: "Yellow Box Bold",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 20,
+        color: "#0A192F",
+        highlightColor: "#2563EB",
+        strokeColor: "#FACC15",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "#FACC15",
+        bgRadius: 10,
+        bgPadding: 9,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "pop_bounce"
+      },
+      cyan_neon_glow: {
+        label: "Cyan Neon Glow",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 22,
+        color: "#E0F2FE",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0284C7",
+        strokeWidth: 1.5,
+        glowColor: "#38BDF8",
+        glowBlur: 16,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "wave_pulse",
+        accentType: "chrome_glow"
+      },
+      minimalist_subtitle: {
+        label: "Minimalist Subtitle",
+        fontFamily: "'DM Sans', sans-serif",
+        fontWeight: 700,
+        fontSize: 18,
+        color: "#F8FAFC",
+        highlightColor: "#FACC15",
+        strokeColor: "#0F172A",
+        strokeWidth: 1.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.88)",
+        textShadowBlur: 8,
+        bgColor: "transparent",
+        bgRadius: 6,
+        bgPadding: 4,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "fade_smooth"
+      },
+      gradient_blue_sky: {
+        label: "Gradient Blue-Sky",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 20,
+        color: "#FFFFFF",
+        highlightColor: "#FEF08A",
+        strokeColor: "#0A192F",
+        strokeWidth: 0,
+        glowColor: "#0EA5E9",
+        glowBlur: 0,
+        bgColor: "#2563EB",
+        bgGradient: "linear-gradient(90deg, #2563EB 0%, #0EA5E9 100%)",
+        bgGradientColors: ["#2563EB", "#0EA5E9"],
+        bgBorderColor: "rgba(255, 255, 255, 0.32)",
+        bgRadius: 28,
+        bgPadding: 10,
+        singleLine: true,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "slide_up"
+      },
+      soft_cream_pill: {
+        label: "Soft Cream Pill",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        color: "#0F172A",
+        highlightColor: "#2563EB",
+        strokeColor: "#FEF9C3",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "#FEF9C3",
+        bgBorderColor: "rgba(234, 179, 8, 0.45)",
+        bgRadius: 24,
+        bgPadding: 9,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "slide_up"
+      },
+      high_contrast_cinema: {
+        label: "High-Contrast Cinema",
+        fontFamily: "'IBM Plex Sans', sans-serif",
+        fontWeight: 700,
+        fontSize: 19,
+        color: "#F8FAFC",
+        highlightColor: "#FACC15",
+        strokeColor: "#020617",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "rgba(2, 6, 23, 0.92)",
+        bgBorderColor: "rgba(148, 163, 184, 0.28)",
+        bgRadius: 8,
+        bgPadding: 9,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "fade_smooth"
       },
       simple_clean: {
         label: "Simple Clean",
@@ -12116,7 +12430,7 @@
         fontSize: 17,
         color: "#FFFFFF",
         highlightColor: "#FACC15",
-        animation: "fade"
+        animation: "fade_smooth"
       },
       handwritten_glow: {
         label: "Handwritten Glow",
@@ -12124,7 +12438,7 @@
         fontSize: 23,
         color: "#FDE047",
         highlightColor: "#FACC15",
-        animation: "pop"
+        animation: "pop_bounce"
       },
       karaoke_pill: {
         label: "Karaoke Pill",
@@ -12132,7 +12446,7 @@
         fontSize: 17,
         color: "#FFFFFF",
         highlightColor: "#FACC15",
-        animation: "pop"
+        animation: "karaoke_fill"
       },
       cyan_kinetic: {
         label: "Cyan Kinetic",
@@ -12146,7 +12460,7 @@
         glowBlur: 0,
         uppercase: false,
         emphasisMode: "color_highlight",
-        animation: "word_highlight",
+        animation: "karaoke_fill",
         accentType: "cyan_kinetic"
       },
       chrome_glow: {
@@ -12161,7 +12475,7 @@
         glowBlur: 18,
         uppercase: true,
         emphasisMode: "color_highlight",
-        animation: "pop",
+        animation: "pop_bounce",
         accentType: "chrome_glow"
       },
       stacked_coral: {
@@ -12176,7 +12490,7 @@
         glowBlur: 0,
         uppercase: true,
         emphasisMode: "color_highlight",
-        animation: "pop",
+        animation: "pop_bounce",
         accentType: "stacked_coral"
       },
       gold_word_reveal: {
@@ -12206,7 +12520,7 @@
         glowBlur: 0,
         uppercase: false,
         emphasisMode: "color_highlight",
-        animation: "pop",
+        animation: "pop_bounce",
         accentType: "single_yellow_pop"
       },
       lime_outline: {
@@ -12221,7 +12535,7 @@
         glowBlur: 0,
         uppercase: false,
         emphasisMode: "color_highlight",
-        animation: "word_highlight",
+        animation: "karaoke_fill",
         accentType: "lime_outline"
       },
       blue_pill_highlight: {
@@ -12234,9 +12548,10 @@
         strokeWidth: 2.5,
         glowColor: "#000000",
         glowBlur: 0,
+        singleLine: true,
         uppercase: true,
         emphasisMode: "color_highlight",
-        animation: "word_highlight",
+        animation: "word_scale",
         accentType: "blue_pill_highlight"
       },
       single_word_clean: {
@@ -12251,7 +12566,7 @@
         glowBlur: 0,
         uppercase: true,
         emphasisMode: "kinetic_scale",
-        animation: "pop",
+        animation: "word_scale",
         accentType: "single_word_clean"
       },
       neon_glow: {
@@ -12266,8 +12581,25 @@
         glowBlur: 14,
         uppercase: true,
         emphasisMode: "color_highlight",
-        animation: "pop",
+        animation: "wave_pulse",
         accentType: "neon_glow"
+      },
+      podcast_navy: {
+        label: "Navy Editorial",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontSize: 20,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0A192F",
+        strokeWidth: 2.0,
+        glowColor: "#0A192F",
+        glowBlur: 0,
+        bgColor: "rgba(10, 25, 47, 0.88)",
+        bgRadius: 12,
+        bgPadding: 8,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "karaoke_fill"
       },
       default: {
         label: "Default",
@@ -12283,7 +12615,7 @@
         textShadowBlur: 6,
         uppercase: false,
         emphasisMode: "color_highlight",
-        animation: "fade",
+        animation: "fade_smooth",
         accentType: "none"
       }
     };
@@ -12683,316 +13015,298 @@
       }
     ];
 
-    // Kinetic & Classic/Podcast Subtitle Templates (Never mixed with Title Card / Overlay templates)
+    // 12 Aesthetic Subtitle Templates (Blue Pill 1-Baris default)
     const TEXT_TEMPLATES_CATALOG = [
       {
-        id: "default",
-        label: "Default",
-        cat: "classic",
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        id: "blue_pill_1baris",
+        label: "Blue Pill 1-Baris",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
         fontSize: 20,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#FFFFFF",
-        strokeColor: "#000000",
-        strokeWidth: 2.0,
-        glowColor: "#000000",
-        glowBlur: 0,
-        shadowColor: "rgba(0,0,0,0.85)",
-        textShadowBlur: 6,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "fade",
-        emphasisMode: "color_highlight",
-        uppercase: false,
-        accentType: "none"
-      },
-      {
-        id: "mozi_pop",
-        label: "Mozi Pop",
-        cat: "trending",
-        fontFamily: "'Montserrat', sans-serif",
-        fontSize: 22,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#FACC15",
-        strokeColor: "#000000",
-        strokeWidth: 3.5,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "pop",
-        emphasisMode: "color_highlight",
-        uppercase: true,
-        accentType: "none"
-      },
-      {
-        id: "simple_clean",
-        label: "Simple Clean",
-        cat: "classic",
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        fontSize: 19,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#FACC15",
-        strokeColor: "#000000",
-        strokeWidth: 2.5,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "rgba(7, 19, 36, 0.52)",
-        bgRadius: 8,
-        bgPadding: 6,
-        textEffect: "none",
-        animation: "fade",
-        emphasisMode: "color_highlight",
-        uppercase: true,
-        accentType: "none"
-      },
-      {
-        id: "handwritten_glow",
-        label: "Handwritten",
-        cat: "podcast",
-        fontFamily: "'Caveat', cursive",
-        fontSize: 24,
-        opacity: 100,
-        color: "#FDE047",
-        highlightColor: "#FACC15",
-        strokeColor: "#071324",
-        strokeWidth: 2.5,
-        glowColor: "#FACC15",
-        glowBlur: 12,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "pop",
-        emphasisMode: "color_highlight",
-        uppercase: false,
-        accentType: "handwritten_underline"
-      },
-      {
-        id: "karaoke_pill",
-        label: "Karaoke Pill",
-        cat: "trending",
-        fontFamily: "'Montserrat', sans-serif",
-        fontSize: 19,
         opacity: 100,
         color: "#FFFFFF",
         highlightColor: "#FACC15",
         strokeColor: "#0A192F",
-        strokeWidth: 2,
-        glowColor: "#000000",
+        strokeWidth: 0,
+        glowColor: "#2563EB",
         glowBlur: 0,
-        bgColor: "#0A192F",
-        bgRadius: 32,
+        bgColor: "#2563EB",
+        bgBorderColor: "rgba(255, 255, 255, 0.25)",
+        bgRadius: 28,
         bgPadding: 10,
+        singleLine: true,
         textEffect: "none",
-        animation: "pop",
+        animation: "pop_bounce",
         emphasisMode: "color_highlight",
-        uppercase: true,
+        uppercase: false,
         accentType: "none"
       },
       {
-        id: "cyan_kinetic",
-        label: "Cyan Kinetic",
-        cat: "trending",
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        fontSize: 21,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#38BDF8",
-        strokeColor: "#000000",
-        strokeWidth: 1.5,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "word_highlight",
-        emphasisMode: "color_highlight",
-        uppercase: false,
-        accentType: "cyan_kinetic"
-      },
-      {
-        id: "chrome_glow",
-        label: "Chrome Glow",
+        id: "royal_highlight",
+        label: "Royal Highlight",
         cat: "trending",
         fontFamily: "'Montserrat', sans-serif",
-        fontSize: 23,
-        opacity: 100,
-        color: "#E8F6FF",
-        highlightColor: "#FFFFFF",
-        strokeColor: "#0284C7",
-        strokeWidth: 1.5,
-        glowColor: "#38BDF8",
-        glowBlur: 18,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "pop",
-        emphasisMode: "color_highlight",
-        uppercase: true,
-        accentType: "chrome_glow"
-      },
-      {
-        id: "stacked_coral",
-        label: "Stacked Coral",
-        cat: "trending",
-        fontFamily: "'Roboto Condensed', sans-serif",
-        fontSize: 24,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#F87171",
-        strokeColor: "#000000",
-        strokeWidth: 4,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "pop",
-        emphasisMode: "color_highlight",
-        uppercase: true,
-        accentType: "stacked_coral"
-      },
-      {
-        id: "gold_word_reveal",
-        label: "Gold Word Reveal",
-        cat: "trending",
-        fontFamily: "'Montserrat', sans-serif",
-        fontSize: 22,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#F59E0B",
-        strokeColor: "#000000",
-        strokeWidth: 3.5,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "word_reveal",
-        emphasisMode: "color_highlight",
-        uppercase: true,
-        accentType: "gold_word_reveal"
-      },
-      {
-        id: "single_yellow_pop",
-        label: "Single Yellow Pop",
-        cat: "trending",
-        fontFamily: "'Montserrat', sans-serif",
-        fontSize: 26,
-        opacity: 100,
-        color: "#FACC15",
-        highlightColor: "#FACC15",
-        strokeColor: "#000000",
-        strokeWidth: 4,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "single_yellow_pop",
-        emphasisMode: "color_highlight",
-        uppercase: false,
-        accentType: "single_yellow_pop"
-      },
-      {
-        id: "lime_outline",
-        label: "Lime Outline",
-        cat: "trending",
-        fontFamily: "'Rubik', sans-serif",
-        fontSize: 22,
-        opacity: 100,
-        color: "#FFFFFF",
-        highlightColor: "#EAB308",
-        strokeColor: "#000000",
-        strokeWidth: 5.5,
-        glowColor: "#000000",
-        glowBlur: 0,
-        bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
-        textEffect: "none",
-        animation: "word_highlight",
-        emphasisMode: "color_highlight",
-        uppercase: false,
-        accentType: "lime_outline"
-      },
-      {
-        id: "blue_pill_highlight",
-        label: "Blue Pill Highlight",
-        cat: "trending",
-        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
         fontSize: 21,
         opacity: 100,
         color: "#FFFFFF",
         highlightColor: "#FFFFFF",
-        strokeColor: "#000000",
+        strokeColor: "#0A192F",
         strokeWidth: 2.5,
-        glowColor: "#000000",
+        glowColor: "#2563EB",
         glowBlur: 0,
         bgColor: "transparent",
-        bgRadius: 8,
-        bgPadding: 4,
+        bgRadius: 10,
+        bgPadding: 6,
+        singleLine: true,
         textEffect: "none",
-        animation: "word_highlight",
+        animation: "word_scale",
         emphasisMode: "color_highlight",
         uppercase: true,
         accentType: "blue_pill_highlight"
       },
       {
-        id: "single_word_clean",
-        label: "Single Word Clean",
-        cat: "classic",
+        id: "mozi_pop",
+        label: "Mozi Gold Pop",
+        cat: "trending",
         fontFamily: "'Montserrat', sans-serif",
-        fontSize: 23,
+        fontWeight: 900,
+        fontSize: 22,
         opacity: 100,
         color: "#FFFFFF",
-        highlightColor: "#FFFFFF",
+        highlightColor: "#FACC15",
         strokeColor: "#000000",
-        strokeWidth: 2.0,
+        strokeWidth: 3.5,
         glowColor: "#000000",
         glowBlur: 0,
         bgColor: "transparent",
         bgRadius: 8,
         bgPadding: 4,
         textEffect: "none",
-        animation: "pop",
-        emphasisMode: "kinetic_scale",
+        animation: "pop_bounce",
+        emphasisMode: "color_highlight",
         uppercase: true,
-        accentType: "single_word_clean"
+        accentType: "none"
       },
       {
-        id: "podcast_navy",
-        label: "Podcast Navy",
+        id: "clean_white_outline",
+        label: "Clean White Outline",
+        cat: "classic",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 20,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0F172A",
+        strokeWidth: 2.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.85)",
+        textShadowBlur: 8,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "fade_smooth",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "navy_editorial",
+        label: "Navy Editorial",
         cat: "podcast",
         fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
         fontSize: 20,
         opacity: 100,
         color: "#FFFFFF",
         highlightColor: "#38BDF8",
         strokeColor: "#0A192F",
-        strokeWidth: 2.0,
+        strokeWidth: 1.5,
         glowColor: "#0A192F",
         glowBlur: 0,
         shadowColor: "rgba(10, 25, 47, 0.9)",
         textShadowBlur: 8,
-        bgColor: "rgba(10, 25, 47, 0.88)",
+        bgColor: "rgba(10, 25, 47, 0.90)",
+        bgBorderColor: "rgba(56, 189, 248, 0.45)",
         bgRadius: 12,
-        bgPadding: 8,
+        bgPadding: 9,
         textEffect: "none",
-        animation: "word_highlight",
+        animation: "karaoke_fill",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "glass_blur_pill",
+        label: "Glass Blur Pill",
+        cat: "podcast",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0F172A",
+        strokeWidth: 0,
+        glowColor: "#38BDF8",
+        glowBlur: 0,
+        bgColor: "rgba(15, 23, 42, 0.48)",
+        bgBorderColor: "rgba(255, 255, 255, 0.28)",
+        bgRadius: 24,
+        bgPadding: 10,
+        glassBlur: true,
+        textEffect: "none",
+        animation: "blur_reveal",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "yellow_box_bold",
+        label: "Yellow Box Bold",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 20,
+        opacity: 100,
+        color: "#0A192F",
+        highlightColor: "#2563EB",
+        strokeColor: "#FACC15",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "#FACC15",
+        bgRadius: 10,
+        bgPadding: 9,
+        textEffect: "none",
+        animation: "pop_bounce",
+        emphasisMode: "color_highlight",
+        uppercase: true,
+        accentType: "none"
+      },
+      {
+        id: "cyan_neon_glow",
+        label: "Cyan Neon Glow",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 22,
+        opacity: 100,
+        color: "#E0F2FE",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0284C7",
+        strokeWidth: 1.5,
+        glowColor: "#38BDF8",
+        glowBlur: 16,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "wave_pulse",
+        emphasisMode: "color_highlight",
+        uppercase: true,
+        accentType: "chrome_glow"
+      },
+      {
+        id: "minimalist_subtitle",
+        label: "Minimalist Subtitle",
+        cat: "classic",
+        fontFamily: "'DM Sans', sans-serif",
+        fontWeight: 700,
+        fontSize: 18,
+        opacity: 100,
+        color: "#F8FAFC",
+        highlightColor: "#FACC15",
+        strokeColor: "#0F172A",
+        strokeWidth: 1.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.88)",
+        textShadowBlur: 8,
+        bgColor: "transparent",
+        bgRadius: 6,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "fade_smooth",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "gradient_blue_sky",
+        label: "Gradient Blue-Sky",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 20,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FEF08A",
+        strokeColor: "#0A192F",
+        strokeWidth: 0,
+        glowColor: "#0EA5E9",
+        glowBlur: 0,
+        bgColor: "#2563EB",
+        bgGradient: "linear-gradient(90deg, #2563EB 0%, #0EA5E9 100%)",
+        bgGradientColors: ["#2563EB", "#0EA5E9"],
+        bgBorderColor: "rgba(255, 255, 255, 0.32)",
+        bgRadius: 28,
+        bgPadding: 10,
+        singleLine: true,
+        textEffect: "none",
+        animation: "slide_up",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "soft_cream_pill",
+        label: "Soft Cream Pill",
+        cat: "podcast",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        opacity: 100,
+        color: "#0F172A",
+        highlightColor: "#2563EB",
+        strokeColor: "#FEF9C3",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "#FEF9C3",
+        bgBorderColor: "rgba(234, 179, 8, 0.45)",
+        bgRadius: 24,
+        bgPadding: 9,
+        textEffect: "none",
+        animation: "slide_up",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
+      {
+        id: "high_contrast_cinema",
+        label: "High-Contrast Cinema",
+        cat: "classic",
+        fontFamily: "'IBM Plex Sans', sans-serif",
+        fontWeight: 700,
+        fontSize: 19,
+        opacity: 100,
+        color: "#F8FAFC",
+        highlightColor: "#FACC15",
+        strokeColor: "#020617",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "rgba(2, 6, 23, 0.92)",
+        bgBorderColor: "rgba(148, 163, 184, 0.28)",
+        bgRadius: 8,
+        bgPadding: 9,
+        textEffect: "none",
+        animation: "fade_smooth",
         emphasisMode: "color_highlight",
         uppercase: false,
         accentType: "none"
@@ -13058,24 +13372,16 @@
     ];
 
     const TEXT_ANIMATIONS_CATALOG = [
-      { id: "none", label: "Tidak Ada", icon: "bi-slash-circle" },
-      { id: "kolase_jadul", label: "Kolase Jadul", icon: "bi-grid-3x2-gap-fill" },
-      { id: "garis_bertumpuk", label: "Garis-Garis Bertumpuk", icon: "bi-layers-fill" },
-      { id: "kombo_multibaris", label: "Kombo Multibaris", icon: "bi-text-paragraph" },
-      { id: "pertumbuhan_dinamis", label: "Pertumbuhan Dinamis", icon: "bi-graph-up-arrow" },
-      { id: "acak", label: "Acak", icon: "bi-shuffle" },
-      { id: "multibaris", label: "Multibaris", icon: "bi-justify-left" },
-      { id: "satu_baris", label: "Satu Baris", icon: "bi-dash-lg" },
-      { id: "single_yellow_pop", label: "Single Yellow Pop", icon: "bi-lightning-charge-fill" },
-      { id: "bounce_pop", label: "Memantul ke Luar", icon: "bi-arrows-expand" },
-      { id: "kinetic_scale", label: "Penskalaan Kata", icon: "bi-type-bold" },
-      { id: "word_highlight", label: "Sorotan Kata", icon: "bi-highlighter" },
-      { id: "pop", label: "Pop Up", icon: "bi-box-arrow-up-right" },
-      { id: "zoom_out_pop", label: "Perkecil & Pop", icon: "bi-zoom-out" },
-      { id: "zoom_in", label: "Memperbesar", icon: "bi-zoom-in" },
-      { id: "word_reveal", label: "Kata Demi Kata", icon: "bi-chat-dots" },
-      { id: "slide", label: "Muncul Datar", icon: "bi-arrow-up-short" },
-      { id: "fade", label: "Fade In", icon: "bi-circle-half" }
+      { id: "none", label: "Tanpa Animasi", icon: "bi-slash-circle" },
+      { id: "pop_bounce", label: "Pop Bounce", icon: "bi-arrows-expand" },
+      { id: "word_scale", label: "Word Scale", icon: "bi-type-bold" },
+      { id: "karaoke_fill", label: "Karaoke Fill", icon: "bi-highlighter" },
+      { id: "slide_up", label: "Slide Up", icon: "bi-arrow-up-short" },
+      { id: "fade_smooth", label: "Fade Smooth", icon: "bi-circle-half" },
+      { id: "zoom_in", label: "Zoom In", icon: "bi-zoom-in" },
+      { id: "typewriter", label: "Typewriter", icon: "bi-keyboard" },
+      { id: "blur_reveal", label: "Blur Reveal", icon: "bi-droplet-half" },
+      { id: "wave_pulse", label: "Wave Pulse", icon: "bi-soundwave" }
     ];
 
     const TEXT_IN_ANIMATIONS_CATALOG = [
@@ -13111,38 +13417,55 @@
         return HOOK_TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === tplId; })
           || HOOK_TEXT_TEMPLATES_CATALOG[0];
       }
-      return TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === tplId; })
-        || TEXT_TEMPLATES_CATALOG[0];
+      const found = TEXT_TEMPLATES_CATALOG.find(function (t) { return t.id === tplId; });
+      if (found) return found;
+      if (tplId && SUBTITLE_STYLE_META[tplId]) {
+        const leg = SUBTITLE_STYLE_META[tplId];
+        return Object.assign({
+          id: tplId,
+          opacity: 100,
+          bgColor: "transparent",
+          bgRadius: 8,
+          bgPadding: 4,
+          textEffect: "none",
+          emphasisMode: "color_highlight",
+          uppercase: false,
+          accentType: "none"
+        }, leg);
+      }
+      return TEXT_TEMPLATES_CATALOG[0];
     }
 
     function resolveRichTextStyle(item, kind, clipStyleKey) {
       const isPhoto = kind === "photo";
       const isHook = kind === "hook" || isPhoto;
-      const legacyKey = SUBTITLE_STYLE_META[clipStyleKey] ? clipStyleKey : "mozi_pop";
-      const legacyMeta = SUBTITLE_STYLE_META[legacyKey] || SUBTITLE_STYLE_META.mozi_pop;
+      const legacyKey = SUBTITLE_STYLE_META[clipStyleKey] ? clipStyleKey : "blue_pill_1baris";
+      const legacyMeta = SUBTITLE_STYLE_META[legacyKey] || SUBTITLE_STYLE_META.blue_pill_1baris;
       const obj = item || {};
       const hasTemplate = Boolean(obj.templateId);
       const tpl = hasTemplate ? getTextTemplateById(obj.templateId, kind) : null;
 
       let defFontFamily = tpl ? tpl.fontFamily : (isHook ? "'Montserrat', sans-serif" : legacyMeta.fontFamily);
-      let defFontSize = tpl ? tpl.fontSize : (isHook ? 22 : Math.max(14, Number(legacyMeta.fontSize) || 22));
+      let defFontSize = tpl ? tpl.fontSize : (isHook ? 22 : Math.max(14, Number(legacyMeta.fontSize) || 20));
       let defColor = tpl ? tpl.color : (isHook ? "#FFFFFF" : legacyMeta.color);
       let defHl = tpl ? tpl.highlightColor : (isHook ? "none" : legacyMeta.highlightColor);
-      let defStrokeColor = tpl ? tpl.strokeColor : (legacyMeta.strokeColor || "#000000");
-      let defStrokeWidth = tpl ? tpl.strokeWidth : (isHook ? 0 : (legacyMeta.strokeWidth !== undefined ? legacyMeta.strokeWidth : 3.5));
-      let defGlowColor = tpl ? tpl.glowColor : (legacyMeta.glowColor || "#38BDF8");
-      let defGlowBlur = tpl ? tpl.glowBlur : (legacyMeta.glowBlur !== undefined ? legacyMeta.glowBlur : (legacyKey === "handwritten_glow" ? 12 : 0));
-      let defBgColor = tpl ? tpl.bgColor : (legacyMeta.bgColor || "transparent");
-      let defBgRadius = tpl ? tpl.bgRadius : (isHook ? 10 : (legacyMeta.bgRadius !== undefined ? legacyMeta.bgRadius : 8));
-      let defBgPadding = tpl ? tpl.bgPadding : (isHook ? 10 : (legacyMeta.bgPadding !== undefined ? legacyMeta.bgPadding : 6));
-      let defEffect = tpl ? tpl.textEffect : "none";
-      let defAnim = tpl ? tpl.animation : (isHook ? "none" : (legacyMeta.animation || "pop"));
-      let defEmp = tpl ? tpl.emphasisMode : (legacyMeta.emphasisMode || "color_highlight");
-      let defUpper = tpl ? tpl.uppercase : (isHook ? false : (legacyMeta.uppercase !== undefined ? Boolean(legacyMeta.uppercase) : legacyKey !== "handwritten_glow"));
-      let accentType = tpl ? tpl.accentType : (legacyMeta.accentType || (legacyKey === "handwritten_glow" ? "handwritten_underline" : "none"));
+      let defStrokeColor = tpl ? (tpl.strokeColor || "#000000") : (legacyMeta.strokeColor || "#000000");
+      let defStrokeWidth = tpl && tpl.strokeWidth !== undefined ? tpl.strokeWidth : (isHook ? 0 : (legacyMeta.strokeWidth !== undefined ? legacyMeta.strokeWidth : 2.5));
+      let defGlowColor = tpl ? (tpl.glowColor || "#38BDF8") : (legacyMeta.glowColor || "#38BDF8");
+      let defGlowBlur = tpl && tpl.glowBlur !== undefined ? tpl.glowBlur : (legacyMeta.glowBlur !== undefined ? legacyMeta.glowBlur : (legacyKey === "handwritten_glow" ? 12 : 0));
+      let defBgColor = tpl ? (tpl.bgColor || "transparent") : (legacyMeta.bgColor || "transparent");
+      let defBgRadius = tpl && tpl.bgRadius !== undefined ? tpl.bgRadius : (isHook ? 10 : (legacyMeta.bgRadius !== undefined ? legacyMeta.bgRadius : 8));
+      let defBgPadding = tpl && tpl.bgPadding !== undefined ? tpl.bgPadding : (isHook ? 10 : (legacyMeta.bgPadding !== undefined ? legacyMeta.bgPadding : 6));
+      let defEffect = tpl ? (tpl.textEffect || "none") : "none";
+      let defAnim = tpl ? (tpl.animation || "none") : (isHook ? "none" : (legacyMeta.animation || "pop_bounce"));
+      let defEmp = tpl ? (tpl.emphasisMode || "color_highlight") : (legacyMeta.emphasisMode || "color_highlight");
+      let defUpper = tpl && tpl.uppercase !== undefined ? tpl.uppercase : (isHook ? false : (legacyMeta.uppercase !== undefined ? Boolean(legacyMeta.uppercase) : legacyKey !== "handwritten_glow"));
+      let accentType = tpl ? (tpl.accentType || "none") : (legacyMeta.accentType || (legacyKey === "handwritten_glow" ? "handwritten_underline" : "none"));
       let bgGradient = (tpl && tpl.bgGradient) ? tpl.bgGradient : (legacyMeta.bgGradient || "");
       let bgGradientColors = (tpl && Array.isArray(tpl.bgGradientColors)) ? tpl.bgGradientColors : (Array.isArray(legacyMeta.bgGradientColors) ? legacyMeta.bgGradientColors : null);
       let bgBorderColor = (tpl && tpl.bgBorderColor) ? tpl.bgBorderColor : (legacyMeta.bgBorderColor || "");
+      const defSingleLine = Boolean((tpl && tpl.singleLine) || legacyMeta.singleLine);
+      const defGlassBlur = Boolean((tpl && tpl.glassBlur) || legacyMeta.glassBlur);
 
       if (!hasTemplate && isHook) {
         const bStyle = obj.boxStyle || "none";
@@ -13199,7 +13522,7 @@
         bgBorderColor = "rgba(255, 255, 255, 0.35)";
       }
 
-      const rawAnim = obj.animation ? (obj.animation === "karaoke" ? "none" : obj.animation) : "";
+      const rawAnim = obj.animation ? (obj.animation === "karaoke" ? "karaoke_fill" : obj.animation) : "";
       const animIn = isHook
         ? (obj.animationIn !== undefined ? obj.animationIn : (rawAnim || defAnim))
         : (rawAnim || (obj.animationIn !== undefined ? obj.animationIn : defAnim));
@@ -13208,7 +13531,9 @@
       const outDur = obj.outDuration !== undefined ? Math.max(0.1, Math.min(2.0, Number(obj.outDuration) || 0.4)) : 0.4;
       const anim = animIn;
       const rawEmp = obj.emphasisMode || defEmp;
-      const effectiveEmp = anim === "kinetic_scale" ? "kinetic_scale" : (anim === "word_highlight" ? "color_highlight" : rawEmp);
+      const effectiveEmp = (anim === "kinetic_scale" || anim === "word_scale")
+        ? "kinetic_scale"
+        : ((anim === "word_highlight" || anim === "karaoke_fill") ? "color_highlight" : rawEmp);
       const rawSize = Number(obj.fontSize);
       const minSizeCap = isPhoto ? 12 : 14;
       const maxSizeCap = isPhoto ? 160 : (isHook ? 72 : 64);
@@ -13272,6 +13597,8 @@
         bgBorderColor: obj.bgBorderColor !== undefined ? obj.bgBorderColor : (obj.bgColor !== undefined && obj.bgColor !== defBgColor ? "" : bgBorderColor),
         bgRadius: obj.bgRadius !== undefined ? Math.max(0, Math.min(isPhoto ? 48 : 32, Number(obj.bgRadius))) : defBgRadius,
         bgPadding: obj.bgPadding !== undefined ? Math.max(0, Math.min(isPhoto ? 40 : 28, Number(obj.bgPadding))) : defBgPadding,
+        singleLine: obj.singleLine !== undefined ? Boolean(obj.singleLine) : defSingleLine,
+        glassBlur: obj.glassBlur !== undefined ? Boolean(obj.glassBlur) : defGlassBlur,
         textEffect: obj.textEffect || defEffect,
         animation: anim,
         animationIn: animIn,
@@ -13371,15 +13698,17 @@
       let alpha = 1.0;
       let slideYCanvas = 0;
       let slideYDom = 0;
+      let blurPx = 0;
+      let charRevealFrac = 1;
 
-      if (animMode === "bounce_pop") {
+      if (animMode === "bounce_pop" || animMode === "pop_bounce") {
         const t = Math.min(1, e / 0.24);
         const c1 = 1.70158;
         const c3 = c1 + 1;
         const u = t - 1;
         const backOut = 1 + c3 * u * u * u + c1 * u * u;
         scale = t < 1 ? (0.76 + 0.24 * backOut) : 1.0;
-        alpha = 1.0;
+        alpha = Math.min(1, e / 0.08 + 0.35);
       } else if (animMode === "pop" || animMode === "single_yellow_pop") {
         const t = Math.min(1, e / 0.14);
         const ease = 1 - Math.pow(1 - t, 3);
@@ -13394,15 +13723,26 @@
         const t = Math.min(1, e / 0.28);
         const ease = 1 - Math.pow(1 - t, 2);
         scale = 0.86 + 0.14 * ease + 0.04 * durProg;
-        alpha = 1.0;
-      } else if (animMode === "slide") {
+        alpha = Math.min(1, e / 0.12 + 0.25);
+      } else if (animMode === "slide" || animMode === "slide_up") {
         const t = Math.min(1, e / 0.20);
         const ease = 1 - Math.pow(1 - t, 3);
         alpha = Math.max(0.85, Math.min(1, 0.85 + 0.15 * ease));
         slideYCanvas = (1 - ease) * 28;
         slideYDom = (1 - ease) * 12;
-      } else if (animMode === "fade") {
-        alpha = Math.max(0.15, Math.min(1, e / 0.22));
+      } else if (animMode === "fade" || animMode === "fade_smooth") {
+        alpha = Math.max(0.15, Math.min(1, e / 0.24));
+      } else if (animMode === "typewriter") {
+        charRevealFrac = Math.max(0.08, Math.min(1, e / Math.max(0.32, dur * 0.78)));
+        alpha = 1.0;
+      } else if (animMode === "blur_reveal") {
+        const t = Math.min(1, e / 0.26);
+        const ease = 1 - Math.pow(1 - t, 3);
+        blurPx = (1 - ease) * 8;
+        alpha = Math.max(0.2, Math.min(1, 0.2 + 0.8 * ease));
+        scale = 1.04 - 0.04 * ease;
+      } else if (animMode === "wave_pulse") {
+        alpha = 1.0;
       } else if (KINETIC_SUBTITLE_ANIM_IDS.indexOf(animMode) !== -1) {
         alpha = 1.0;
       }
@@ -13412,9 +13752,10 @@
         alpha: alpha,
         slideYCanvas: slideYCanvas,
         slideYDom: slideYDom,
+        blurPx: blurPx,
         wipeInFrac: 1,
         wipeOutFrac: 1,
-        charRevealFrac: 1,
+        charRevealFrac: charRevealFrac,
         letterPopProgress: 1,
         wordRevealFrac: 1,
         activeInMode: animMode,
@@ -13423,8 +13764,8 @@
         elapsed: e,
         totalDur: dur,
         isKineticPreset: KINETIC_SUBTITLE_ANIM_IDS.indexOf(animMode) !== -1,
-        isKineticScale: animMode === "kinetic_scale",
-        isWordHighlight: animMode === "word_highlight",
+        isKineticScale: animMode === "kinetic_scale" || animMode === "word_scale",
+        isWordHighlight: animMode === "word_highlight" || animMode === "karaoke_fill",
         isWordReveal: animMode === "word_reveal"
       };
     }
@@ -15095,16 +15436,101 @@
       return Math.min(words.length - 1, Math.floor(progress * words.length));
     }
 
+    function isBlueFillSubtitleStyle(styleOrObj) {
+      if (!styleOrObj) return false;
+      if (styleOrObj.singleLine === true) return true;
+      const tid = String(styleOrObj.templateId || styleOrObj.id || "");
+      if (
+        tid === "blue_pill_1baris" ||
+        tid === "royal_highlight" ||
+        tid === "gradient_blue_sky" ||
+        tid === "blue_pill_highlight"
+      ) {
+        return true;
+      }
+      if (styleOrObj.accentType === "blue_pill_highlight") return true;
+      const bg = String(styleOrObj.bgColor || "").toUpperCase();
+      const grad = String(styleOrObj.bgGradient || "").toUpperCase();
+      return bg.indexOf("#2563EB") !== -1 || bg.indexOf("#3B82F6") !== -1 || bg.indexOf("#1D4ED8") !== -1 || grad.indexOf("#2563EB") !== -1;
+    }
+
+    function splitSubtitlesForBlueFill(subs, clipStartSec, maxWordsPerSeg) {
+      const list = Array.isArray(subs) ? subs : [];
+      const maxW = Math.max(2, Math.min(4, Number(maxWordsPerSeg) || 4));
+      const baseStart = Number(clipStartSec) || 0;
+      const out = [];
+      let counter = 0;
+
+      list.forEach(function (sub) {
+        if (!sub) return;
+        const cleanText = String(sub.text || "").replace(/\s+/g, " ").trim();
+        if (!cleanText) return;
+        const words = cleanText.split(" ").filter(Boolean);
+        if (words.length <= maxW) {
+          out.push(sub);
+          return;
+        }
+        const startRel = Math.max(0, Number(sub.start) || 0);
+        const endRel = Math.max(startRel + 0.35, Number(sub.end) || (startRel + 2.0));
+        const dur = endRel - startRel;
+
+        const chunks = [];
+        let i = 0;
+        while (i < words.length) {
+          const remaining = words.length - i;
+          if (remaining <= maxW) {
+            chunks.push(words.slice(i));
+            break;
+          }
+          if (remaining === maxW + 1) {
+            chunks.push(words.slice(i, i + Math.max(2, maxW - 1)));
+            i += Math.max(2, maxW - 1);
+          } else {
+            const take = remaining >= 6 ? 3 : Math.min(maxW, Math.ceil(remaining / 2));
+            chunks.push(words.slice(i, i + take));
+            i += take;
+          }
+        }
+
+        const totalWeight = Math.max(1, chunks.reduce(function (acc, c) { return acc + c.join(" ").length; }, 0));
+        let cursor = startRel;
+        chunks.forEach(function (chunkWords, cIdx) {
+          const wFrac = Math.max(1, chunkWords.join(" ").length) / totalWeight;
+          const nextCursor = cIdx === chunks.length - 1
+            ? endRel
+            : Math.min(endRel - 0.15, Math.round((cursor + dur * wFrac) * 100) / 100);
+          const safeEnd = Math.max(cursor + 0.25, nextCursor);
+          counter++;
+          out.push(Object.assign({}, sub, {
+            id: String(sub.id || "sub") + "-bf" + counter + "-" + (cIdx + 1),
+            start: Math.round(cursor * 100) / 100,
+            end: Math.round(safeEnd * 100) / 100,
+            start_sec: Math.round((baseStart + cursor) * 100) / 100,
+            end_sec: Math.round((baseStart + safeEnd) * 100) / 100,
+            text: chunkWords.join(" "),
+            singleLine: true
+          }));
+          cursor = safeEnd;
+        });
+      });
+
+      return out;
+    }
+
     function buildRichTextAnimatedInnerHtml(displayStr, style, activeWordIdx, motion) {
       const m = motion || {};
       const inMode = m.activeInMode || "none";
+      const wrapCls = isBlueFillSubtitleStyle(style) ? "rt-satubaris-wrap" : "rt-words-flex";
       if (inMode === "typewriter") {
         const chars = Array.from(displayStr);
         const showCount = Math.max(1, Math.ceil(chars.length * Math.max(0, Math.min(1, m.charRevealFrac !== undefined ? m.charRevealFrac : 1))));
-        return chars.map(function (ch, idx) {
+        const charHtml = chars.map(function (ch, idx) {
           const safeC = ch === " " ? "&nbsp;" : escapeHtml(ch);
           return '<span style="opacity:' + (idx < showCount ? "1" : "0") + ';">' + safeC + '</span>';
         }).join("");
+        return isBlueFillSubtitleStyle(style)
+          ? ('<span class="rt-satubaris-wrap" style="column-gap:0;">' + charHtml + '</span>')
+          : charHtml;
       }
       if (inMode === "letter_pop") {
         const chars = Array.from(displayStr);
@@ -15120,7 +15546,7 @@
       if (inMode === "word_by_word") {
         const words = displayStr.split(/\s+/).filter(Boolean);
         const showWords = Math.max(1, Math.ceil(words.length * Math.max(0, Math.min(1, m.wordRevealFrac !== undefined ? m.wordRevealFrac : 1))));
-        return '<span class="rt-words-flex">' + words.map(function (w, idx) {
+        return '<span class="' + wrapCls + '">' + words.map(function (w, idx) {
           return '<span class="rt-word-span" style="opacity:' + (idx < showWords ? "1" : "0") + ';">' + escapeHtml(w) + '</span>';
         }).join("") + '</span>';
       }
@@ -15420,25 +15846,39 @@
         return '<div class="rt-satubaris-wrap" style="font-size:' + sbFontScale.toFixed(2) + 'em;">' + inner + "</div>";
       }
 
+      const isSingleLineBlue = isBlueFillSubtitleStyle(style);
+      const isKaraokeSweep = subAnim === "karaoke_fill";
+      const isWavePulse = subAnim === "wave_pulse";
+      const motionElapsed = Number(m.elapsed) || 0;
+
       const wordHtml = words.map(function (w, i) {
         const safeW = escapeHtml(w);
         const hiddenCls = (isWordReveal && i > targetIdx) ? " rt-word-hidden" : "";
         const isTarget = i === targetIdx;
+        const isKaraokeLit = isKaraokeSweep && i <= targetIdx;
+        let waveStyle = "";
+        if (isWavePulse) {
+          const phase = motionElapsed * 6.4 - i * 0.75;
+          const wy = Math.sin(phase) * 3.5;
+          const wScale = isTarget ? 1.12 : (1 + Math.max(0, Math.sin(phase)) * 0.05);
+          waveStyle = "transform:translateY(" + wy.toFixed(1) + "px) scale(" + wScale.toFixed(2) + ");";
+        }
         if (style.accentType === "blue_pill_highlight" && isTarget) {
-          return '<span class="rt-word-active rt-blue-pill-word' + hiddenCls + '">' + safeW + "</span>";
+          return '<span class="rt-word-active rt-blue-pill-word' + hiddenCls + '"' + (waveStyle ? (' style="' + waveStyle + '"') : '') + '>' + safeW + "</span>";
         }
         if (isTarget && isKinetic) {
           const goldCls = isGoldGrad ? " rt-gold-gradient-word" : "";
-          return '<span class="rt-word-kinetic' + goldCls + hiddenCls + '" style="color:' + escapeHtml(style.color) + ';">' + safeW + "</span>";
+          return '<span class="rt-word-kinetic' + goldCls + hiddenCls + '" style="color:' + escapeHtml(hasHl ? style.highlightColor : style.color) + ';' + waveStyle + '">' + safeW + "</span>";
         }
-        if (isTarget && hasHl) {
-          return '<span class="rt-word-active' + hiddenCls + '" style="color:' + escapeHtml(style.highlightColor) + ';">' + safeW + "</span>";
+        if ((isTarget || isKaraokeLit) && hasHl) {
+          const cls = isTarget ? "rt-word-active" : "rt-word-span";
+          return '<span class="' + cls + hiddenCls + '" style="color:' + escapeHtml(style.highlightColor) + ';' + waveStyle + '">' + safeW + "</span>";
         }
         const goldCls = isGoldGrad ? " rt-gold-gradient-word" : "";
-        return '<span class="rt-word-span' + goldCls + hiddenCls + '" style="color:' + escapeHtml(style.color) + ';">' + safeW + "</span>";
+        return '<span class="rt-word-span' + goldCls + hiddenCls + '" style="color:' + escapeHtml(style.color) + ';' + waveStyle + '">' + safeW + "</span>";
       }).join("");
 
-      return '<span class="rt-words-flex">' + wordHtml + '</span>';
+      return '<span class="' + (isSingleLineBlue ? "rt-satubaris-wrap" : "rt-words-flex") + '">' + wordHtml + '</span>';
     }
 
     function applyRichTextDomElement(boxEl, textEl, itemObj, kind, styleKey, activeWordIdx, stageEl, motion) {
@@ -15457,11 +15897,17 @@
       const stageH = stageEl && stageEl.clientHeight ? stageEl.clientHeight : 420;
       const stageMin = Math.max(210, Math.min(stageW, stageH));
       const isCompactCard = Boolean(stageEl && stageEl.closest && stageEl.closest(".clip-result-card"));
-      const domFontPx = kind === "hook"
+      let domFontPx = kind === "hook"
         ? Math.max(9, Math.round(style.fontSize * (stageMin / 355)))
         : isCompactCard
           ? Math.max(12, Math.min(16, Math.round(style.fontSize * (stageMin / 435))))
           : Math.max(11, Math.min(24, Math.round(style.fontSize * (stageMin / 390))));
+      const isSingleLineBlue = kind !== "hook" && isBlueFillSubtitleStyle(style);
+      if (isSingleLineBlue) {
+        const charLen = String(itemObj.text || "").trim().length;
+        if (charLen > 24) domFontPx = Math.max(10, Math.round(domFontPx * 0.78));
+        else if (charLen > 16) domFontPx = Math.max(10, Math.round(domFontPx * 0.88));
+      }
       const strokeDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.strokeWidth * (stageMin / 380) * 10) / 10);
       const glowDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.glowBlur * (stageMin / 360)));
       const padDomPx = kind === "hook"
@@ -15473,6 +15919,7 @@
       if (style.accentType === "modern_bars") extraClass += " rt-tpl-modern-bars";
       if (style.accentType === "corner_brackets") extraClass += " rt-tpl-corner-brackets";
       if (style.accentType === "chrome_glow") extraClass += " rt-chrome-glow-text";
+      if (style.glassBlur) extraClass += " rt-glass-blur-box";
       boxEl.className = extraClass;
 
       boxEl.style.fontFamily = style.fontFamily;
@@ -15480,6 +15927,7 @@
       boxEl.style.fontSize = domFontPx + "px";
       boxEl.style.color = style.color;
       boxEl.style.textAlign = style.textAlign || "center";
+      boxEl.style.whiteSpace = isSingleLineBlue ? "nowrap" : "";
       boxEl.style.letterSpacing = style.letterSpacing !== null
         ? ((style.letterSpacing * (stageMin / 355)).toFixed(2) + "px")
         : (style.accentType === "editorial_serif" ? "0.14em" : (style.accentType === "nook_display" ? "-0.02em" : "normal"));
@@ -15521,6 +15969,8 @@
       boxEl.style.border = "none";
       boxEl.style.borderLeft = "none";
       boxEl.style.boxShadow = "none";
+      boxEl.style.backdropFilter = style.glassBlur ? "blur(12px)" : "";
+      boxEl.style.webkitBackdropFilter = style.glassBlur ? "blur(12px)" : "";
       if (isCompositeSelfBox) {
         boxEl.style.background = "transparent";
         boxEl.style.padding = "2px 4px";
@@ -15567,9 +16017,22 @@
         targetTextEl.style.textAlign = "inherit";
       }
 
+      // Auto-scale font size cleanly for single-line blue fill capsules so text never wraps or overflows stage
+      if (isSingleLineBlue && stageW > 60) {
+        const maxStageBoxW = Math.max(120, Math.round(stageW * 0.88));
+        let fitPx = domFontPx;
+        let guard = 0;
+        while (boxEl.scrollWidth > maxStageBoxW && fitPx > 9 && guard < 18) {
+          fitPx -= 0.8;
+          boxEl.style.fontSize = fitPx.toFixed(1) + "px";
+          guard++;
+        }
+      }
+
       if (motion) {
         boxEl.style.opacity = String(Math.max(0.02, Math.min(1, (style.opacity / 100) * motion.alpha)));
         boxEl.style.transform = "translateY(" + motion.slideYDom.toFixed(1) + "px) scale(" + motion.scale.toFixed(3) + ")";
+        boxEl.style.filter = (motion.blurPx && motion.blurPx > 0.05) ? ("blur(" + motion.blurPx.toFixed(1) + "px)") : "";
         if (motion.wipeInFrac < 0.999) {
           const rightClip = Math.max(0, Math.round((1 - motion.wipeInFrac) * 100));
           boxEl.style.clipPath = "inset(0 " + rightClip + "% 0 0)";
@@ -15582,6 +16045,7 @@
       } else {
         boxEl.style.opacity = String(Math.max(0.1, Math.min(1, style.opacity / 100)));
         boxEl.style.transform = "";
+        boxEl.style.filter = "";
         boxEl.style.clipPath = "";
       }
     }
@@ -15983,7 +16447,7 @@
         score: 90,
         viral_score: 90,
         score_reason: "Video dimuat langsung ke Edit Foto & Video (kanvas kosong).",
-        style: "mozi_pop",
+        style: "blue_pill_1baris",
         fitMode: "normal",
         cropAspectRatio: "asli",
         bgMode: "normal",
@@ -17581,8 +18045,8 @@
       const safeEnd = Math.max(safeStart + 0.5, Number(cEnd) || (safeStart + 15));
       const segDur = Math.max(0.5, safeEnd - safeStart);
       const cleanIdx = Number(clipIdx) || 0;
-      const defStyle = styleMeta || SUBTITLE_STYLE_META.mozi_pop;
-      const defAnim = defStyle.animation === "karaoke" ? "pop" : (defStyle.animation || "pop");
+      const defStyle = styleMeta || SUBTITLE_STYLE_META.blue_pill_1baris;
+      const defAnim = defStyle.animation === "karaoke" ? "karaoke_fill" : (defStyle.animation || "pop_bounce");
       const defEmphasis = defStyle.emphasisMode || "color_highlight";
       const optRecipe = options && options.recipe ? options.recipe : null;
       const optWordsPerCue = options && Number(options.wordsPerCue) >= 1
@@ -17689,11 +18153,13 @@
             bgBorderColor: s.bgBorderColor !== undefined ? s.bgBorderColor : defStyle.bgBorderColor,
             bgRadius: s.bgRadius !== undefined ? s.bgRadius : defStyle.bgRadius,
             bgPadding: s.bgPadding !== undefined ? s.bgPadding : defStyle.bgPadding,
+            singleLine: s.singleLine !== undefined ? Boolean(s.singleLine) : Boolean(defStyle.singleLine),
+            glassBlur: s.glassBlur !== undefined ? Boolean(s.glassBlur) : Boolean(defStyle.glassBlur),
             textEffect: s.textEffect,
             textTransform: s.textTransform || defStyle.textTransform,
             uppercase: s.uppercase !== undefined ? s.uppercase : defStyle.uppercase,
             emphasisMode: s.emphasisMode || defEmphasis,
-            animation: s.animation === "karaoke" ? "pop" : (s.animation || defAnim)
+            animation: s.animation === "karaoke" ? "karaoke_fill" : (s.animation || defAnim)
           };
         })
         .filter(function (s) {
@@ -17836,19 +18302,30 @@
           });
         });
 
-      // Merge 1-word orphans ONLY when NOT in explicit wordsPerCue === 1 or 2/3 mode
+      // Merge 1-word orphans ONLY when NOT in explicit wordsPerCue === 1 or 2/3 mode and never exceed 4 words on blue-fill styles
+      const preventOverMerge = isBlueFillSubtitleStyle(defStyle);
       const balancedSubs = [];
       if (optWordsPerCue >= 1) {
         chunkedSubs.forEach(function (blk) { balancedSubs.push(blk); });
       } else {
         for (let bi = 0; bi < chunkedSubs.length; bi++) {
           const blk = chunkedSubs[bi];
-          if (balancedSubs.length > 0 && blk._words.length === 1 && balancedSubs[balancedSubs.length - 1]._words.length <= 3) {
+          if (
+            balancedSubs.length > 0 &&
+            blk._words.length === 1 &&
+            balancedSubs[balancedSubs.length - 1]._words.length <= 3 &&
+            (!preventOverMerge || (balancedSubs[balancedSubs.length - 1]._words.length + blk._words.length <= 4))
+          ) {
             const prevBlk = balancedSubs[balancedSubs.length - 1];
             prevBlk._words = prevBlk._words.concat(blk._words);
             prevBlk.end_sec = Math.max(prevBlk.end_sec, blk.end_sec);
             prevBlk.highlightWord = pickBestHighlightWordClient(prevBlk._words, prevBlk.highlightWord || blk.highlightWord);
-          } else if (balancedSubs.length > 0 && balancedSubs[balancedSubs.length - 1]._words.length === 1 && blk._words.length <= 3) {
+          } else if (
+            balancedSubs.length > 0 &&
+            balancedSubs[balancedSubs.length - 1]._words.length === 1 &&
+            blk._words.length <= 3 &&
+            (!preventOverMerge || (balancedSubs[balancedSubs.length - 1]._words.length + blk._words.length <= 4))
+          ) {
             const prevBlk = balancedSubs[balancedSubs.length - 1];
             prevBlk._words = prevBlk._words.concat(blk._words);
             prevBlk.end_sec = Math.max(prevBlk.end_sec, blk.end_sec);
@@ -17893,6 +18370,8 @@
           bgBorderColor: b.bgBorderColor,
           bgRadius: b.bgRadius,
           bgPadding: b.bgPadding,
+          singleLine: b.singleLine !== undefined ? Boolean(b.singleLine) : Boolean(defStyle.singleLine),
+          glassBlur: b.glassBlur !== undefined ? Boolean(b.glassBlur) : Boolean(defStyle.glassBlur),
           textEffect: b.textEffect,
           textShadowBlur: b.textShadowBlur !== undefined ? b.textShadowBlur : (defStyle.textShadowBlur !== undefined ? defStyle.textShadowBlur : null),
           textTransform: b.textTransform || defStyle.textTransform,
@@ -19621,7 +20100,10 @@
                 subStyle.emphasisMode, subStyle.fontFamily, subStyle.fontSize, subStyle.opacity,
                 subStyle.color, subStyle.highlightColor, subStyle.strokeColor, subStyle.strokeWidth,
                 subStyle.glowColor, subStyle.glowBlur, subStyle.bgColor, subStyle.bgRadius,
-                subStyle.bgPadding, subStyle.textEffect, subStyle.animation, subStyle.uppercase ? "U" : "n"
+                subStyle.bgPadding, subStyle.textEffect, subStyle.animation, subStyle.uppercase ? "U" : "n",
+                subStyle.singleLine ? "1L" : "ML", subStyle.glassBlur ? "GB" : "n",
+                subStyle.animation === "typewriter" ? Math.round((subMotion.charRevealFrac || 0) * 40) : 0,
+                subStyle.animation === "wave_pulse" ? Math.floor(subElapsed * 24) : 0
               ].join("|");
               if (lastRenderedSubKey !== subKey) {
                 const skipPopReplay = lastRenderedSubId === activeSub.id;
@@ -19645,6 +20127,7 @@
               } else {
                 subBadge.style.opacity = String(Math.max(0.05, Math.min(1, (subStyle.opacity / 100) * subMotion.alpha)));
                 subBadge.style.transform = "translateY(" + subMotion.slideYDom.toFixed(1) + "px) scale(" + subMotion.scale.toFixed(3) + ")";
+                subBadge.style.filter = (subMotion.blurPx && subMotion.blurPx > 0.05) ? ("blur(" + subMotion.blurPx.toFixed(1) + "px)") : "";
               }
             } else {
               lastRenderedSubId = "";
@@ -20129,7 +20612,7 @@
       }
 
       const itemScalePct = Math.max(0.35, Math.min(2.5, (Number(itemObj.scalePercent) || (isHook ? 100 : 85)) / 100));
-      const fontPx = isHook
+      let fontPx = isHook
         ? Math.max(20, Math.round(style.fontSize * 2.2 * itemScalePct))
         : Math.max(22, Math.round(style.fontSize * 2.3 * itemScalePct));
       const resolvedCanvasWeight = style.fontWeight || (style.accentType === "nook_display" ? 900 : (style.accentType === "editorial_serif" ? 700 : 800));
@@ -20166,6 +20649,7 @@
         ? activeWordIdx
         : 0;
       const isKineticPreset = !isHook && KINETIC_SUBTITLE_ANIM_IDS.indexOf(subAnim) !== -1;
+      const isSingleLineBlue = !isHook && !isKineticPreset && !isSingleWordPop && isBlueFillSubtitleStyle(style);
 
       if (isKineticPreset && words.length > 0) {
         const hlAccentCol = (style.highlightColor && style.highlightColor !== "none") ? style.highlightColor : "#FACC15";
@@ -20451,6 +20935,8 @@
       if (isSingleWordPop) {
         const singleTok = words[targetWordIdx] || words[0] || "";
         if (singleTok) lines.push(singleTok);
+      } else if (isSingleLineBlue) {
+        if (words.length > 0) lines.push(words.join(" "));
       } else if (isStackedCoral) {
         const perLine = words.length <= 3 ? 1 : 2;
         for (let i = 0; i < words.length; i += perLine) {
@@ -20478,15 +20964,6 @@
         lines = [lines[0], secondLine + "…"];
       }
 
-      const strokeCanvasWPre = (!isHook && style.strokeWidth > 0) ? Math.round(style.strokeWidth * 4.2) : 0;
-      const computedSpaceW = Math.max(ctx.measureText(" ").width, Math.round(fontPx * 0.34)) + (strokeCanvasWPre > 0 ? Math.ceil(strokeCanvasWPre * 0.65) : 0);
-      let widestLinePx = 0;
-      lines.forEach(function (ln) {
-        const lnWords = ln.split(/\s+/).filter(Boolean);
-        const lnTotalW = lnWords.reduce(function (acc, w) { return acc + ctx.measureText(w).width; }, 0) + Math.max(0, lnWords.length - 1) * computedSpaceW;
-        widestLinePx = Math.max(widestLinePx, ctx.measureText(ln).width, lnTotalW);
-      });
-
       const padCanvas = Math.round(style.bgPadding * (isHook ? 2.0 : 2.85) * itemScalePct);
       const isLiveStream = style.accentType === "live_stream";
       const isHaveQuestion = style.accentType === "have_a_question";
@@ -20505,6 +20982,35 @@
       const boxPadXTotal = (hasBgBox || style.accentType === "red_tag_quote" || style.accentType === "red_tag_box" || isEditorialCard)
         ? Math.max(36, padCanvas * 2 + 24 + accentBarExtra)
         : (28 + accentBarExtra);
+
+      // Auto-scale font size on canvas for single-line blue fill capsules so text never wraps or clips
+      if (isSingleLineBlue && lines.length > 0) {
+        const joinedLine = lines[0];
+        const maxStageCanvasW = Math.round(canvas.width * 0.88);
+        let guardFit = 0;
+        while (fontPx > 18 && guardFit < 24) {
+          ctx.font = fontWeight + fontPx + "px " + style.fontFamily;
+          const testStrokeW = style.strokeWidth > 0 ? Math.round(style.strokeWidth * 4.2) : 0;
+          const testSpaceW = Math.max(ctx.measureText(" ").width, Math.round(fontPx * 0.34)) + (testStrokeW > 0 ? Math.ceil(testStrokeW * 0.65) : 0);
+          const testLineW = words.reduce(function (acc, w) { return acc + ctx.measureText(w).width; }, 0) + Math.max(0, words.length - 1) * testSpaceW;
+          const testFullW = Math.max(ctx.measureText(joinedLine).width, testLineW);
+          const pillExtra = isBluePillSub ? Math.round(fontPx * 0.9) : 0;
+          if (testFullW + boxPadXTotal + pillExtra <= maxStageCanvasW) break;
+          fontPx = Math.max(18, Math.floor(fontPx * 0.90));
+          guardFit++;
+        }
+        ctx.font = fontWeight + fontPx + "px " + style.fontFamily;
+      }
+
+      const strokeCanvasWPre = (!isHook && style.strokeWidth > 0) ? Math.round(style.strokeWidth * 4.2) : 0;
+      const computedSpaceW = Math.max(ctx.measureText(" ").width, Math.round(fontPx * 0.34)) + (strokeCanvasWPre > 0 ? Math.ceil(strokeCanvasWPre * 0.65) : 0);
+      let widestLinePx = 0;
+      lines.forEach(function (ln) {
+        const lnWords = ln.split(/\s+/).filter(Boolean);
+        const lnTotalW = lnWords.reduce(function (acc, w) { return acc + ctx.measureText(w).width; }, 0) + Math.max(0, lnWords.length - 1) * computedSpaceW;
+        widestLinePx = Math.max(widestLinePx, ctx.measureText(ln).width, lnTotalW);
+      });
+
       const halfBoxPx = (widestLinePx + boxPadXTotal) / 2;
 
       const rawXAnchor = canvas.width * (posX / 100);
@@ -20522,6 +21028,9 @@
       ctx.globalAlpha = finalAlpha;
       ctx.translate(xAnchor, yAnchor + motion.slideYCanvas);
       ctx.scale(motion.scale, motion.scale);
+      if (motion.blurPx && motion.blurPx > 0.05) {
+        try { ctx.filter = "blur(" + motion.blurPx.toFixed(1) + "px)"; } catch (e) {}
+      }
 
       // Horizontal wipe clipping for Masuk ("wipe_reveal") & Keluar ("wipe_out")
       const clipHalfW = halfBoxPx + 80;
@@ -20581,6 +21090,18 @@
         ctx.fill();
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
+
+        if (style.glassBlur) {
+          ctx.save();
+          drawCanvasRoundRect(ctx, -boxW / 2, -boxH / 2, boxW, boxH, radCanvas);
+          ctx.clip();
+          const sheenGrad = ctx.createLinearGradient(0, -boxH / 2, 0, 0);
+          sheenGrad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+          sheenGrad.addColorStop(1, "rgba(255, 255, 255, 0.0)");
+          ctx.fillStyle = sheenGrad;
+          ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH * 0.5);
+          ctx.restore();
+        }
 
         if (style.bgBorderColor) {
           ctx.lineWidth = 4;
@@ -20819,12 +21340,18 @@
           return;
         }
 
+        const isKaraokeSweep = !isHook && subAnim === "karaoke_fill";
+        const isWavePulse = !isHook && subAnim === "wave_pulse";
         let cursorX = lineAlignOffset;
         lineWords.forEach(function (w, wIdx) {
           const pureWidth = wordWidths[wIdx];
           const centerX = cursorX + pureWidth / 2;
           const curGlobalIdx = globalWordCounter;
           const isAccentWord = isSingleWordPop ? true : (curGlobalIdx === targetWordIdx);
+          const isKaraokeLit = isKaraokeSweep && curGlobalIdx <= targetWordIdx;
+          const wavePhase = motionElapsed * 6.4 - curGlobalIdx * 0.75;
+          const waveOffsetY = isWavePulse ? Math.sin(wavePhase) * 8 : 0;
+          const waveScale = isWavePulse ? (isAccentWord ? 1.12 : (1 + Math.max(0, Math.sin(wavePhase)) * 0.06)) : 1;
           const isWordHidden = isSingleWordPop
             ? false
             : (isWordByWord
@@ -20833,12 +21360,14 @@
 
           if (!isWordHidden) {
             ctx.save();
-            ctx.translate(centerX, yPos);
+            ctx.translate(centerX, yPos + waveOffsetY);
             if (isSingleWordPop) {
               ctx.scale(1.12, 1.12);
             } else if (isAccentWord && (isKinetic || hasHl || isChromeGlow || isStackedCoral)) {
-              const wordScale = isKinetic ? 1.28 : 1.07;
+              const wordScale = isKinetic ? 1.24 : 1.07;
               ctx.scale(wordScale, wordScale);
+            } else if (isWavePulse && waveScale !== 1) {
+              ctx.scale(waveScale, waveScale);
             }
 
             if (isBluePillSub && isAccentWord) {
@@ -20919,7 +21448,7 @@
               chromeGrad.addColorStop(0.48, "#E0F2FE");
               chromeGrad.addColorStop(1, "#7DD3FC");
               ctx.fillStyle = chromeGrad;
-            } else if (isAccentWord && hasHl && !isKinetic) {
+            } else if ((isAccentWord || isKaraokeLit) && hasHl && (!isKinetic || isKaraokeLit)) {
               ctx.fillStyle = style.highlightColor;
             } else if (!isHook && style.textEffect === "gold_gradient") {
               const goldGrad = ctx.createLinearGradient(0, -fontPx * 0.55, 0, fontPx * 0.55);
@@ -20944,6 +21473,7 @@
         }
       });
 
+      try { ctx.filter = "none"; } catch (e) {}
       ctx.restore();
     }
 
@@ -23308,7 +23838,7 @@
           ? { autoZoom: false, autoSfx: false, aiBroll: true, autoHook: false, autoColor: false }
           : { autoZoom: true, autoSfx: true, aiBroll: true, autoHook: true, autoColor: true };
       }
-      if (!SUBTITLE_STYLE_META[clip.style]) clip.style = "mozi_pop";
+      if (!SUBTITLE_STYLE_META[clip.style]) clip.style = "blue_pill_1baris";
       const segDur = Math.max(1.5, Number(clip.end_sec || 30) - Number(clip.start_sec || 0));
 
       if (clip.videoSpeed === undefined) clip.videoSpeed = 1.0;
@@ -24676,14 +25206,14 @@
 
     let subtitleToolbarPhase = "create";
     let subtitleDrawerView = "home";
-    let subtitlePendingStyleTemplateId = "mozi_pop";
+    let subtitlePendingStyleTemplateId = "blue_pill_1baris";
     let subtitlePendingStyleOverrides = {};
     const SUBTITLE_AUTO_CONFIG = {
       sourceMode: "all",
       language: "auto",
-      initialTemplateId: "mozi_pop"
+      initialTemplateId: "blue_pill_1baris"
     };
-    const SUBTITLE_AUTO_MINI_PRESET_IDS = ["default", "mozi_pop", "simple_clean", "cyan_kinetic", "gold_word_reveal"];
+    const SUBTITLE_AUTO_MINI_PRESET_IDS = ["blue_pill_1baris", "royal_highlight", "mozi_pop", "gradient_blue_sky", "navy_editorial"];
     let autoSubAbortController = null;
     let autoSubCancelledByUser = false;
 
@@ -25048,9 +25578,9 @@
           return;
         }
 
-        const chosenTplId = SUBTITLE_AUTO_CONFIG.initialTemplateId || activeClip.style || "mozi_pop";
+        const chosenTplId = SUBTITLE_AUTO_CONFIG.initialTemplateId || activeClip.style || "blue_pill_1baris";
         const chosenTpl = getTextTemplateById(chosenTplId, "subtitle");
-        const styleMeta = SUBTITLE_STYLE_META[chosenTplId] || SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+        const styleMeta = SUBTITLE_STYLE_META[chosenTplId] || SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
         if (SUBTITLE_STYLE_META[chosenTplId]) activeClip.style = chosenTplId;
 
         const offsetShift = (activeClip.videoUrl && payload.startSec !== Number(activeClip.start_sec))
@@ -25090,8 +25620,13 @@
             subObj.shadowColor = chosenTpl.shadowColor;
             subObj.textShadowBlur = chosenTpl.textShadowBlur;
             subObj.bgColor = chosenTpl.bgColor;
+            subObj.bgGradient = chosenTpl.bgGradient;
+            subObj.bgGradientColors = chosenTpl.bgGradientColors;
+            subObj.bgBorderColor = chosenTpl.bgBorderColor;
             subObj.bgRadius = chosenTpl.bgRadius;
             subObj.bgPadding = chosenTpl.bgPadding;
+            subObj.singleLine = Boolean(chosenTpl.singleLine);
+            subObj.glassBlur = Boolean(chosenTpl.glassBlur);
             subObj.textEffect = chosenTpl.textEffect;
             subObj.animation = chosenTpl.animation;
             subObj.emphasisMode = chosenTpl.emphasisMode;
@@ -25102,6 +25637,9 @@
               }
             });
           });
+          if (isBlueFillSubtitleStyle(chosenTpl)) {
+            activeClip.subtitles = splitSubtitlesForBlueFill(activeClip.subtitles, activeClip.start_sec, 4);
+          }
         }
         if (activeClip.subtitles.length > 0) {
           selectedSubtitleId = activeClip.subtitles[0].id;
@@ -25401,8 +25939,8 @@
       if (!activeClip) return null;
       ensureActiveClipEditorArrays(activeClip);
       const options = opts || {};
-      const pendingTpl = getTextTemplateById(subtitlePendingStyleTemplateId || activeClip.style || "mozi_pop", "subtitle");
-      const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+      const pendingTpl = getTextTemplateById(subtitlePendingStyleTemplateId || activeClip.style || "blue_pill_1baris", "subtitle");
+      const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
       const rawStart = options.startRel !== undefined ? Number(options.startRel) : Number(editorCurrentTime);
       const startRel = Math.max(0, Math.min(Math.max(0, activeSegmentDuration - 0.5), Math.round((Number.isFinite(rawStart) ? rawStart : 0) * 10) / 10));
       const rawEnd = options.endRel !== undefined ? Number(options.endRel) : (startRel + 2.5);
@@ -25424,6 +25962,7 @@
         scalePercent: (refSub && refSub.scalePercent) || 85,
         templateId: refSub ? refSub.templateId : (pendingTpl ? pendingTpl.id : undefined),
         fontFamily: (refSub && refSub.fontFamily) || (pendingTpl && pendingTpl.fontFamily) || styleMeta.fontFamily,
+        fontWeight: (refSub && refSub.fontWeight) || (pendingTpl && pendingTpl.fontWeight) || styleMeta.fontWeight,
         fontSize: (refSub && refSub.fontSize) || (pendingTpl && pendingTpl.fontSize) || styleMeta.fontSize,
         opacity: refSub ? refSub.opacity : (pendingTpl ? pendingTpl.opacity : undefined),
         color: (refSub && refSub.color) || (pendingTpl && pendingTpl.color) || styleMeta.color,
@@ -25435,11 +25974,16 @@
         shadowColor: refSub ? refSub.shadowColor : (pendingTpl ? pendingTpl.shadowColor : styleMeta.shadowColor),
         textShadowBlur: refSub ? refSub.textShadowBlur : (pendingTpl ? pendingTpl.textShadowBlur : styleMeta.textShadowBlur),
         bgColor: refSub ? refSub.bgColor : (pendingTpl ? pendingTpl.bgColor : undefined),
+        bgGradient: refSub ? refSub.bgGradient : (pendingTpl ? pendingTpl.bgGradient : undefined),
+        bgGradientColors: refSub ? refSub.bgGradientColors : (pendingTpl ? pendingTpl.bgGradientColors : undefined),
+        bgBorderColor: refSub ? refSub.bgBorderColor : (pendingTpl ? pendingTpl.bgBorderColor : undefined),
         bgRadius: refSub ? refSub.bgRadius : (pendingTpl ? pendingTpl.bgRadius : undefined),
         bgPadding: refSub ? refSub.bgPadding : (pendingTpl ? pendingTpl.bgPadding : undefined),
+        singleLine: refSub ? Boolean(refSub.singleLine) : Boolean(pendingTpl && pendingTpl.singleLine),
+        glassBlur: refSub ? Boolean(refSub.glassBlur) : Boolean(pendingTpl && pendingTpl.glassBlur),
         textEffect: refSub ? refSub.textEffect : (pendingTpl ? pendingTpl.textEffect : undefined),
         uppercase: refSub ? refSub.uppercase : (pendingTpl ? pendingTpl.uppercase : styleMeta.uppercase),
-        animation: (refSub && refSub.animation) || (pendingTpl && pendingTpl.animation) || (styleMeta.animation === "karaoke" ? "pop" : styleMeta.animation),
+        animation: (refSub && refSub.animation) || (pendingTpl && pendingTpl.animation) || (styleMeta.animation === "karaoke" ? "karaoke_fill" : styleMeta.animation),
         emphasisMode: (refSub && refSub.emphasisMode) || (pendingTpl && pendingTpl.emphasisMode) || styleMeta.emphasisMode || "color_highlight"
       }, !refSub ? (subtitlePendingStyleOverrides || {}) : {});
 
@@ -27250,6 +27794,21 @@
     function selectTextStudioTemplate(kind, tplId) {
       const tpl = getTextTemplateById(tplId, kind);
       if (!tpl) return;
+      if (
+        kind === "subtitle" &&
+        activeClip &&
+        Array.isArray(activeClip.subtitles) &&
+        activeClip.subtitles.length > 0 &&
+        isBlueFillSubtitleStyle(tpl) &&
+        activeClip.subtitles.some(function (s) {
+          return String(s.text || "").trim().split(/\s+/).filter(Boolean).length > 4;
+        })
+      ) {
+        activeClip.subtitles = splitSubtitlesForBlueFill(activeClip.subtitles, activeClip.start_sec, 4);
+        if (!activeClip.subtitles.some(function (s) { return s.id === selectedSubtitleId; })) {
+          selectedSubtitleId = activeClip.subtitles[0] ? activeClip.subtitles[0].id : null;
+        }
+      }
       const target = getTextStudioTargetItem(kind, true);
       const patch = {
         templateId: tpl.id,
@@ -27271,6 +27830,8 @@
         bgBorderColor: tpl.bgBorderColor,
         bgRadius: tpl.bgRadius,
         bgPadding: tpl.bgPadding,
+        singleLine: Boolean(tpl.singleLine),
+        glassBlur: Boolean(tpl.glassBlur),
         textEffect: tpl.textEffect,
         textTransform: tpl.textTransform,
         animation: tpl.animation,
@@ -27285,6 +27846,8 @@
         if (activeClip && SUBTITLE_STYLE_META[tpl.id]) {
           activeClip.style = tpl.id;
         }
+        subtitlePendingStyleTemplateId = tpl.id;
+        SUBTITLE_AUTO_CONFIG.initialTemplateId = tpl.id;
       }
       applyTextStudioPatch(kind, patch, { renderTimeline: true, previewMotion: true, previewDir: "in" });
       if (kind === "hook" && target) {
@@ -27399,6 +27962,33 @@
     }
 
     function buildSubtitleAnimCardPreviewHtml(animId) {
+      if (animId === "pop_bounce" || animId === "bounce_pop" || animId === "pop") {
+        return '<span class="kl-anim-generic-bounce">POP BOUNCE</span>';
+      }
+      if (animId === "word_scale" || animId === "kinetic_scale") {
+        return '<span class="kl-mozi-wrap" style="font-size:0.64rem;font-weight:900;color:#FFF;"><span class="kl-word kl-w1">SKALA</span> <span class="kl-word kl-w2">KATA</span></span>';
+      }
+      if (animId === "karaoke_fill" || animId === "word_highlight") {
+        return '<span class="kl-anim-karaoke-wrap"><span class="kl-ak-w kl-ak-w1">KARAOKE</span> <span class="kl-ak-w kl-ak-w2">FILL</span></span>';
+      }
+      if (animId === "slide_up" || animId === "slide") {
+        return '<span class="kl-anim-generic-slide">SLIDE UP</span>';
+      }
+      if (animId === "fade_smooth" || animId === "fade") {
+        return '<span class="kl-anim-generic-fade">FADE</span>';
+      }
+      if (animId === "zoom_in") {
+        return '<span class="kl-tpl-nook" style="font-size:0.66rem;font-weight:900;color:#38BDF8;">ZOOM IN</span>';
+      }
+      if (animId === "typewriter") {
+        return '<span class="kl-anim-typewriter">KETIK...</span>';
+      }
+      if (animId === "blur_reveal") {
+        return '<span class="kl-anim-blur-reveal">BLUR IN</span>';
+      }
+      if (animId === "wave_pulse") {
+        return '<span class="kl-anim-wave-wrap"><span class="kl-aw kl-aw1">WAVE</span> <span class="kl-aw kl-aw2">PULSE</span></span>';
+      }
       if (animId === "kolase_jadul") {
         return '<div class="kl-anim-kolase"><span class="kl-anim-kolase-b c0">KLIP</span><span class="kl-anim-kolase-b c1">SERU</span><span class="kl-anim-kolase-b c2">INI</span></div>';
       }
@@ -27423,29 +28013,11 @@
       if (animId === "single_yellow_pop") {
         return '<span class="kl-single-stage" style="color:#FACC15;font-weight:900;font-size:0.76rem;-webkit-text-stroke:1.1px #000;"><span class="kl-sw kl-sw1">SINGLE</span><span class="kl-sw kl-sw2">POP</span><span class="kl-sw kl-sw3">VIRAL</span></span>';
       }
-      if (animId === "bounce_pop" || animId === "pop") {
-        return '<span class="kl-anim-generic-bounce">POP UP</span>';
-      }
-      if (animId === "kinetic_scale") {
-        return '<span class="kl-mozi-wrap" style="font-size:0.64rem;font-weight:900;color:#FFF;"><span class="kl-word kl-w1">SKALA</span> <span class="kl-word kl-w2">KATA</span></span>';
-      }
-      if (animId === "word_highlight") {
-        return '<span class="kl-cyan-wrap" style="font-size:0.62rem;font-weight:900;color:#FFF;"><span class="kl-word kl-cw1">SOROT</span> <span class="kl-word kl-cw2">KATA</span></span>';
-      }
       if (animId === "zoom_out_pop") {
         return '<span class="kl-anim-generic-zoomout">PERKECIL</span>';
       }
-      if (animId === "zoom_in") {
-        return '<span class="kl-tpl-nook" style="font-size:0.66rem;font-weight:900;color:#38BDF8;">ZOOM IN</span>';
-      }
       if (animId === "word_reveal") {
         return '<span class="kl-gold-wrap" style="font-size:0.58rem;font-weight:900;color:#FFF;"><span class="kl-gw kl-gw1">SATU</span> <span class="kl-gw kl-gw2">PER</span> <span class="kl-gw kl-gw3">SATU</span></span>';
-      }
-      if (animId === "slide") {
-        return '<span class="kl-anim-generic-slide">GESER</span>';
-      }
-      if (animId === "fade") {
-        return '<span class="kl-anim-generic-fade">FADE</span>';
       }
       return '<i class="bi bi-slash-circle text-white-50"></i>';
     }
@@ -27513,12 +28085,45 @@
         : (tpl.glowBlur > 0 ? ("text-shadow:0 0 8px " + tpl.glowColor + ";") : "");
       const strokeCss = tpl.strokeWidth > 0 ? ("-webkit-text-stroke:0.7px " + tpl.strokeColor + ";") : "";
 
+      if (tpl.id === "blue_pill_1baris") {
+        return '<span class="kl-anim-bluepill-1b" style="font-family:' + tpl.fontFamily + ';"><span>Satu</span> <span style="color:#FACC15;">Baris!</span></span>';
+      }
+      if (tpl.id === "royal_highlight" || tpl.id === "blue_pill_highlight") {
+        return '<span class="kl-bluepill-wrap" style="color:#FFF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.58rem;"><span class="kl-bp kl-bp1">ROYAL</span> <span class="kl-bp kl-bp2">GLOW</span></span>';
+      }
       if (tpl.id === "mozi_pop" || tpl.id === "default" || tpl.id === "the_quick") {
         const w1 = tpl.id === "the_quick" ? "THE" : (tpl.uppercase ? "CLIP" : "Clip");
         const w2 = tpl.id === "the_quick" ? "QUICK" : (tpl.uppercase ? "PRO" : "Pro");
         return '<span class="kl-mozi-wrap" style="font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.72rem;color:#FFFFFF;' + strokeCss + 'text-shadow:0 2px 6px rgba(0,0,0,0.9);">' +
           '<span class="kl-word kl-w1">' + w1 + '</span> <span class="kl-word kl-w2">' + w2 + '</span>' +
           '</span>';
+      }
+      if (tpl.id === "clean_white_outline") {
+        return '<span style="font-family:' + tpl.fontFamily + ';font-weight:800;font-size:0.66rem;color:#FFFFFF;-webkit-text-stroke:1.2px #0F172A;paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,0.85);">Clean <span style="color:#38BDF8;">Out</span></span>';
+      }
+      if (tpl.id === "navy_editorial") {
+        return '<span style="background:rgba(10,25,47,0.92);border:1px solid rgba(56,189,248,0.5);border-radius:8px;padding:2px 8px;font-family:' + tpl.fontFamily + ';font-weight:800;font-size:0.62rem;color:#FFFFFF;">Navy <span style="color:#38BDF8;">Ed</span></span>';
+      }
+      if (tpl.id === "glass_blur_pill") {
+        return '<span style="background:rgba(15,23,42,0.55);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.32);border-radius:999px;padding:2px 9px;font-family:' + tpl.fontFamily + ';font-weight:800;font-size:0.62rem;color:#FFFFFF;">Glass <span style="color:#38BDF8;">Pill</span></span>';
+      }
+      if (tpl.id === "yellow_box_bold") {
+        return '<span style="background:#FACC15;color:#0A192F;border-radius:7px;padding:2px 8px;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.64rem;">BOLD <span style="color:#2563EB;">BOX</span></span>';
+      }
+      if (tpl.id === "cyan_neon_glow" || tpl.id === "chrome_glow") {
+        return '<span class="kl-chrome-loop" style="color:#E0F2FE;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.68rem;-webkit-text-stroke:0.7px #0284C7;text-shadow:0 0 8px #38BDF8,0 0 14px #0EA5E9;letter-spacing:0.04em;">CYAN GLOW</span>';
+      }
+      if (tpl.id === "minimalist_subtitle") {
+        return '<span style="font-family:' + tpl.fontFamily + ';font-weight:700;font-size:0.64rem;color:#F8FAFC;text-shadow:0 2px 6px rgba(0,0,0,0.9);">Minimal <span style="color:#FACC15;">Sub</span></span>';
+      }
+      if (tpl.id === "gradient_blue_sky") {
+        return '<span style="background:linear-gradient(90deg,#2563EB,#0EA5E9);border:1px solid rgba(255,255,255,0.35);border-radius:999px;padding:2px 9px;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.60rem;color:#FFFFFF;white-space:nowrap;">Blue <span style="color:#FEF08A;">Sky</span></span>';
+      }
+      if (tpl.id === "soft_cream_pill") {
+        return '<span style="background:#FEF9C3;border:1px solid rgba(234,179,8,0.45);border-radius:999px;padding:2px 9px;font-family:' + tpl.fontFamily + ';font-weight:800;font-size:0.62rem;color:#0F172A;">Soft <span style="color:#2563EB;">Cream</span></span>';
+      }
+      if (tpl.id === "high_contrast_cinema") {
+        return '<span style="background:rgba(2,6,23,0.94);border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:2px 8px;font-family:' + tpl.fontFamily + ';font-weight:700;font-size:0.62rem;color:#F8FAFC;">Cinema <span style="color:#FACC15;">HD</span></span>';
       }
       if (tpl.id === "simple_clean" || tpl.id === "simple_caption") {
         if (tpl.id === "simple_caption") {
@@ -27564,9 +28169,6 @@
       if (tpl.id === "cyan_kinetic") {
         return '<span class="kl-cyan-wrap" style="color:#FFFFFF;font-family:' + tpl.fontFamily + ';font-weight:800;font-size:0.66rem;text-shadow:0 2px 6px rgba(0,0,0,0.9);"><span class="kl-word kl-cw1">Le</span> <span class="kl-word kl-cw2">renard</span> <span class="kl-word kl-cw3">brun</span></span>';
       }
-      if (tpl.id === "chrome_glow") {
-        return '<span class="kl-chrome-loop" style="color:#E8F6FF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.96rem;-webkit-text-stroke:0.7px #0284C7;text-shadow:0 0 6px #FFF,0 0 14px #38BDF8;letter-spacing:0.04em;">1989</span>';
-      }
       if (tpl.id === "stacked_coral") {
         return '<div class="kl-stacked-wrap d-flex flex-column align-items-center" style="font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.5rem;line-height:0.92;-webkit-text-stroke:1px #000;"><span class="kl-st-line kl-st1" style="color:#FFF;">THE</span><span class="kl-st-line kl-st2" style="color:#F87171;">QUICK</span><span class="kl-st-line kl-st3" style="color:#FFF;">BROWN</span></div>';
       }
@@ -27578,9 +28180,6 @@
       }
       if (tpl.id === "lime_outline") {
         return '<span class="kl-lime-wrap" style="color:#FFFFFF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.68rem;-webkit-text-stroke:1.8px #000;paint-order:stroke fill;"><span class="kl-lw kl-lw1">Rubah</span> <span class="kl-lw kl-lw2">Coklat</span></span>';
-      }
-      if (tpl.id === "blue_pill_highlight") {
-        return '<span class="kl-bluepill-wrap" style="color:#FFF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.58rem;"><span class="kl-bp kl-bp1">KAPSUL</span> <span class="kl-bp kl-bp2">BIRU</span></span>';
       }
       if (tpl.id === "single_word_clean") {
         return '<span class="kl-single-stage" style="color:#FFFFFF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.78rem;-webkit-text-stroke:1px #000;text-shadow:0 2px 6px rgba(0,0,0,0.92);"><span class="kl-sw kl-sw1" style="color:#FFF;">KATA</span><span class="kl-sw kl-sw2" style="color:#FFF;">PER</span><span class="kl-sw kl-sw3" style="color:#FFF;">BEAT</span></span>';
@@ -27650,12 +28249,12 @@
       const item = realItem || Object.assign({
         id: "__pending__",
         text: "",
-        templateId: subtitlePendingStyleTemplateId || "mozi_pop"
+        templateId: subtitlePendingStyleTemplateId || "blue_pill_1baris"
       }, subtitlePendingStyleOverrides || {});
 
       const ui = TEXT_STUDIO_UI_STATE[kind] || { tab: "template", cat: "semua", layer: "text", animDir: "in", applyAll: !isHook };
       if (isHook && ui.tab === "efek") ui.tab = "template";
-      const clipStyleKey = activeClip && SUBTITLE_STYLE_META[activeClip.style] ? activeClip.style : "mozi_pop";
+      const clipStyleKey = activeClip && SUBTITLE_STYLE_META[activeClip.style] ? activeClip.style : "blue_pill_1baris";
       const style = resolveRichTextStyle(item, kind, clipStyleKey);
       const batchLabel = isHook ? "Terapkan ke semua Teks" : "Terapkan ke semua subtitle";
 
@@ -31640,7 +32239,7 @@
       document.getElementById("editorTimeDisplay").textContent = formatT(t) + " / " + formatT(activeSegmentDuration);
 
       const effects = (activeClip && activeClip.effects) || { autoZoom: true, autoSfx: true, aiBroll: true, autoHook: true, autoColor: true };
-      const styleKey = activeClip && SUBTITLE_STYLE_META[activeClip.style] ? activeClip.style : "mozi_pop";
+      const styleKey = activeClip && SUBTITLE_STYLE_META[activeClip.style] ? activeClip.style : "blue_pill_1baris";
 
       const videoEl = document.getElementById("editorVideoPlayer");
       const blurEl = document.getElementById("editorBgBlurVideo");
@@ -32040,6 +32639,9 @@
           subStyle.color, subStyle.highlightColor, subStyle.strokeColor, subStyle.strokeWidth,
           subStyle.glowColor, subStyle.glowBlur, subStyle.bgColor, subStyle.bgRadius,
           subStyle.bgPadding, subStyle.textEffect, subStyle.animation, subStyle.uppercase ? "U" : "n",
+          subStyle.singleLine ? "1L" : "ML", subStyle.glassBlur ? "GB" : "n",
+          subStyle.animation === "typewriter" ? Math.round((subMotion.charRevealFrac || 0) * 40) : 0,
+          subStyle.animation === "wave_pulse" ? Math.floor(sRawElapsed * 24) : 0,
           subMotion.isWordReveal ? "R" : "F", subMotion.showAllWordsStatic ? "A" : "P"
         ].join("|");
         if (editorLastRenderedSubKey !== subKey) {
@@ -32064,6 +32666,7 @@
         } else {
           subSpan.style.opacity = String(Math.max(0.05, Math.min(1, (subStyle.opacity / 100) * subMotion.alpha)));
           subSpan.style.transform = "translateY(" + subMotion.slideYDom.toFixed(1) + "px) scale(" + subMotion.scale.toFixed(3) + ")";
+          subSpan.style.filter = (subMotion.blurPx && subMotion.blurPx > 0.05) ? ("blur(" + subMotion.blurPx.toFixed(1) + "px)") : "";
         }
       } else {
         editorLastRenderedSubId = "";
@@ -33679,7 +34282,7 @@
         score: 94,
         viral_score: 94,
         score_reason: "Dibuat dari Auto Script.",
-        style: "mozi_pop",
+        style: "blue_pill_1baris",
         fitMode: "normal",
         cropAspectRatio: "asli",
         bgMode: "normal",
@@ -41909,29 +42512,47 @@
       if (!q) return null;
       if (SUBTITLE_STYLE_META[q]) return q;
       const aliasMap = {
+        "blue pill 1-baris": "blue_pill_1baris",
+        "blue pill": "blue_pill_1baris",
+        "satu baris": "blue_pill_1baris",
+        "fill biru": "blue_pill_1baris",
+        "royal highlight": "royal_highlight",
+        "mozi gold pop": "mozi_pop",
         "mozi pop": "mozi_pop",
         "hormozi": "mozi_pop",
+        "clean white outline": "clean_white_outline",
+        "navy editorial": "navy_editorial",
+        "glass blur pill": "glass_blur_pill",
+        "glass blur": "glass_blur_pill",
+        "yellow box bold": "yellow_box_bold",
+        "cyan neon glow": "cyan_neon_glow",
+        "minimalist subtitle": "minimalist_subtitle",
+        "gradient blue-sky": "gradient_blue_sky",
+        "gradient blue sky": "gradient_blue_sky",
+        "soft cream pill": "soft_cream_pill",
+        "high-contrast cinema": "high_contrast_cinema",
+        "high contrast cinema": "high_contrast_cinema",
         "single yellow pop": "single_yellow_pop",
-        "yellow": "single_yellow_pop",
-        "kuning": "single_yellow_pop",
+        "yellow": "yellow_box_bold",
+        "kuning": "yellow_box_bold",
         "karaoke pill": "karaoke_pill",
         "karaoke": "karaoke_pill",
         "karaoke highlight": "karaoke_pill",
-        "simple clean": "simple_clean",
-        "clean": "simple_clean",
-        "minimal": "simple_clean",
-        "cyan kinetic": "cyan_kinetic",
-        "cyan": "cyan_kinetic",
-        "chrome glow": "chrome_glow",
+        "simple clean": "clean_white_outline",
+        "clean": "clean_white_outline",
+        "minimal": "minimalist_subtitle",
+        "cyan kinetic": "cyan_neon_glow",
+        "cyan": "cyan_neon_glow",
+        "chrome glow": "cyan_neon_glow",
         "stacked coral": "stacked_coral",
         "gold word reveal": "gold_word_reveal",
         "lime outline": "lime_outline",
-        "blue pill highlight": "blue_pill_highlight",
+        "blue pill highlight": "royal_highlight",
         "single word clean": "single_word_clean",
         "handwritten glow": "handwritten_glow",
         "handwritten": "handwritten_glow",
-        "neon glow": "neon_glow",
-        "neon": "neon_glow"
+        "neon glow": "cyan_neon_glow",
+        "neon": "cyan_neon_glow"
       };
       if (aliasMap[q] && SUBTITLE_STYLE_META[aliasMap[q]]) return aliasMap[q];
       const keys = Object.keys(SUBTITLE_STYLE_META);
@@ -42409,6 +43030,11 @@
           activeClip.style = styleKey;
           const meta = SUBTITLE_STYLE_META[styleKey];
           const hasTpl = TEXT_TEMPLATES_CATALOG.some(function (t) { return t.id === styleKey; });
+          if (isBlueFillSubtitleStyle(meta) && Array.isArray(activeClip.subtitles) && activeClip.subtitles.some(function (s) {
+            return String(s.text || "").trim().split(/\s+/).filter(Boolean).length > 4;
+          })) {
+            activeClip.subtitles = splitSubtitlesForBlueFill(activeClip.subtitles, activeClip.start_sec, 4);
+          }
           activeClip.subtitles.forEach(function (s) {
             if (hasTpl) s.templateId = styleKey;
             else delete s.templateId;
@@ -42418,11 +43044,19 @@
             s.color = meta.color;
             s.highlightColor = meta.highlightColor;
             s.strokeColor = meta.strokeColor || "#000000";
-            s.strokeWidth = meta.strokeWidth !== undefined ? meta.strokeWidth : 3.5;
+            s.strokeWidth = meta.strokeWidth !== undefined ? meta.strokeWidth : 0;
             s.glowColor = meta.glowColor || "#000000";
             s.glowBlur = meta.glowBlur !== undefined ? meta.glowBlur : (styleKey === "handwritten_glow" ? 12 : 0);
+            s.bgColor = meta.bgColor || "transparent";
+            s.bgGradient = meta.bgGradient || "";
+            s.bgGradientColors = meta.bgGradientColors || null;
+            s.bgBorderColor = meta.bgBorderColor || "";
+            s.bgRadius = meta.bgRadius !== undefined ? meta.bgRadius : 8;
+            s.bgPadding = meta.bgPadding !== undefined ? meta.bgPadding : 6;
+            s.singleLine = Boolean(meta.singleLine);
+            s.glassBlur = Boolean(meta.glassBlur);
             s.uppercase = meta.uppercase !== undefined ? Boolean(meta.uppercase) : (styleKey !== "handwritten_glow");
-            s.animation = meta.animation === "karaoke" ? "pop" : meta.animation;
+            s.animation = meta.animation === "karaoke" ? "karaoke_fill" : meta.animation;
             s.emphasisMode = meta.emphasisMode || "color_highlight";
           });
           editorLastRenderedSubKey = "";

@@ -72,3 +72,91 @@ export function pickBestHighlightWordClient(
 
   return bestWord || rawTokens[0] || '';
 }
+
+const BLUE_FILL_TEMPLATE_IDS = new Set([
+  'blue_pill_1baris',
+  'royal_highlight',
+  'gradient_blue_sky',
+  'blue_pill_highlight',
+]);
+
+export function isBlueFillSubtitleConfig(cfg?: {
+  templateId?: string;
+  bgColor?: string;
+  bgGradient?: string;
+  singleLine?: boolean;
+} | null): boolean {
+  if (!cfg) return false;
+  if (cfg.singleLine) return true;
+  if (cfg.templateId && BLUE_FILL_TEMPLATE_IDS.has(cfg.templateId)) return true;
+  const bg = String(cfg.bgColor || '').toLowerCase();
+  const grad = String(cfg.bgGradient || '').toLowerCase();
+  return (
+    bg.includes('#2563eb') ||
+    bg.includes('37, 99, 235') ||
+    grad.includes('#2563eb') ||
+    grad.includes('37, 99, 235')
+  );
+}
+
+export function splitLongCaptionsIntoShortPhrases<
+  T extends { id: string; start: number; end: number; text: string; highlight?: string; highlightWord?: string }
+>(captions: T[], maxWords = 4): T[] {
+  if (!Array.isArray(captions) || captions.length === 0) return [];
+  const capMax = Math.max(2, Math.min(4, maxWords));
+  const result: T[] = [];
+
+  for (const cap of captions) {
+    const words = String(cap.text || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length <= capMax) {
+      result.push(cap);
+      continue;
+    }
+
+    const groups: string[][] = [];
+    let idx = 0;
+    while (idx < words.length) {
+      const remaining = words.length - idx;
+      if (remaining <= capMax) {
+        groups.push(words.slice(idx));
+        break;
+      }
+      if (remaining === 5) {
+        groups.push(words.slice(idx, idx + 3));
+        groups.push(words.slice(idx + 3));
+        break;
+      }
+      const take = capMax >= 3 ? 3 : capMax;
+      groups.push(words.slice(idx, idx + take));
+      idx += take;
+    }
+
+    const totalDur = Math.max(0.4, cap.end - cap.start);
+    const weights = groups.map((grp) =>
+      grp.reduce((sum, w) => sum + Math.max(2, w.replace(/[^a-zA-Z0-9]/g, '').length + 1), 0)
+    );
+    const totalWeight = Math.max(1, weights.reduce((a, b) => a + b, 0));
+
+    let cursor = cap.start;
+    groups.forEach((grp, gIdx) => {
+      const frac = weights[gIdx] / totalWeight;
+      const nextCursor =
+        gIdx === groups.length - 1
+          ? cap.end
+          : Math.round(Math.min(cap.end, cursor + totalDur * frac) * 100) / 100;
+      const phrase = grp.join(' ');
+      result.push({
+        ...cap,
+        id: `${cap.id}-p${gIdx + 1}`,
+        start: Math.round(cursor * 100) / 100,
+        end: Math.max(Math.round((cursor + 0.15) * 100) / 100, nextCursor),
+        text: phrase,
+        highlight: pickBestHighlightWordClient(grp, cap.highlight || cap.highlightWord),
+      });
+      cursor = nextCursor;
+    });
+  }
+
+  return result;
+}
+

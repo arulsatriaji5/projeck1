@@ -18,6 +18,10 @@ import {
   SubtitleTemplateCategoryId,
 } from '../utils/subtitleStudioCatalog';
 import {
+  isBlueFillSubtitleConfig,
+  splitLongCaptionsIntoShortPhrases,
+} from '../utils/subtitleHelpers';
+import {
   Check,
   Copy,
   Layers,
@@ -83,7 +87,7 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
   const [sourceMode, setSourceMode] = useState<AutoSubSourceMode>('all');
   const [sourceLanguage, setSourceLanguage] = useState<AutoSubLanguage>('auto');
   const [initialTemplateId, setInitialTemplateId] = useState<string>(
-    clip.subtitleStudioConfig?.templateId || 'mozi_pop'
+    clip.subtitleStudioConfig?.templateId || 'blue_pill_1baris'
   );
   const [studioTab, setStudioTab] = useState<StudioTabId>('template');
   const [templateCategory, setTemplateCategory] = useState<SubtitleTemplateCategoryId>('semua');
@@ -114,20 +118,24 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
       ...effectiveCfg,
       ...patch,
     };
+    const shouldSplitBlue = isBlueFillSubtitleConfig(mergedClipCfg);
     if (nextLegacyStyle) {
       setCaptionStyle(nextLegacyStyle);
     }
     if (applyAll || !targetCaption) {
-      const clearedCaptions = captions.map((c) =>
+      let nextCaps = captions.map((c) =>
         c.styleOverride ? { ...c, styleOverride: undefined } : c
       );
+      if (shouldSplitBlue && nextCaps.some((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 4)) {
+        nextCaps = splitLongCaptionsIntoShortPhrases(nextCaps, 4);
+      }
       onUpdateClipTransform?.({
         subtitleStudioConfig: mergedClipCfg,
         applySubtitleStyleToAll: true,
-        captions: clearedCaptions,
+        captions: nextCaps,
       });
     } else {
-      const updatedCaptions = captions.map((c) =>
+      let updatedCaptions = captions.map((c) =>
         c.id === targetCaption.id
           ? {
               ...c,
@@ -138,6 +146,9 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
             }
           : c
       );
+      if (shouldSplitBlue && updatedCaptions.some((c) => c.text.trim().split(/\s+/).filter(Boolean).length > 4)) {
+        updatedCaptions = splitLongCaptionsIntoShortPhrases(updatedCaptions, 4);
+      }
       onUpdateClipTransform?.({
         applySubtitleStyleToAll: false,
         captions: updatedCaptions,
@@ -470,20 +481,44 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
                       <span
                         style={{
                           fontFamily: tpl.config.fontFamily,
-                          color:
-                            tpl.config.highlightColor !== tpl.config.textColor
-                              ? tpl.config.highlightColor
-                              : tpl.config.textColor,
+                          color: tpl.config.textColor,
+                          background: tpl.config.bgGradient
+                            ? tpl.config.bgGradient
+                            : tpl.config.bgColor !== 'transparent'
+                            ? tpl.config.bgColor
+                            : undefined,
+                          borderRadius:
+                            tpl.config.bgGradient || tpl.config.bgColor !== 'transparent'
+                              ? '999px'
+                              : undefined,
+                          padding:
+                            tpl.config.bgGradient || tpl.config.bgColor !== 'transparent'
+                              ? '2px 6px'
+                              : undefined,
+                          border: tpl.config.bgBorderColor
+                            ? `1px solid ${tpl.config.bgBorderColor}`
+                            : undefined,
                           WebkitTextStroke:
                             tpl.config.strokeWidth > 0
                               ? `0.8px ${tpl.config.strokeColor}`
                               : undefined,
                         }}
-                        className={`text-[10px] font-black leading-none truncate ${
+                        className={`text-[9px] font-black leading-none whitespace-nowrap truncate ${
                           tpl.config.uppercase ? 'uppercase' : ''
                         }`}
                       >
-                        {tpl.config.uppercase ? 'TEKS' : 'Teks'}
+                        {tpl.id === 'royal_highlight' ? (
+                          <>
+                            KLIP{' '}
+                            <span className="bg-[#2563EB] text-white px-1.5 py-0.5 rounded-full">
+                              PRO
+                            </span>
+                          </>
+                        ) : tpl.config.uppercase ? (
+                          'KLIP PRO'
+                        ) : (
+                          'Klip Pro'
+                        )}
                       </span>
                     </div>
                     <span className="text-[9px] font-bold text-[#0A192F] truncate w-full text-center">
@@ -625,9 +660,10 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-1.5 max-h-[168px] overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-3 gap-1.5 max-h-[190px] overflow-y-auto pr-0.5">
                 {filteredTemplates.map((tpl) => {
                   const isActive = effectiveCfg.templateId === tpl.id;
+                  const hasBg = Boolean(tpl.config.bgGradient || (tpl.config.bgColor && tpl.config.bgColor !== 'transparent'));
                   return (
                     <button
                       key={tpl.id}
@@ -644,26 +680,48 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
                           style={{
                             fontFamily: tpl.config.fontFamily,
                             color: tpl.config.textColor,
-                            backgroundColor:
-                              tpl.config.bgColor !== 'transparent' ? tpl.config.bgColor : undefined,
-                            borderRadius: tpl.config.bgColor !== 'transparent' ? '6px' : undefined,
-                            padding: tpl.config.bgColor !== 'transparent' ? '2px 6px' : undefined,
+                            background: tpl.config.bgGradient
+                              ? tpl.config.bgGradient
+                              : tpl.config.bgColor !== 'transparent'
+                              ? tpl.config.bgColor
+                              : undefined,
+                            borderRadius: hasBg
+                              ? `${Math.min(999, tpl.config.bgRadius)}px`
+                              : undefined,
+                            padding: hasBg ? '2px 7px' : undefined,
+                            border: tpl.config.bgBorderColor
+                              ? `1px solid ${tpl.config.bgBorderColor}`
+                              : undefined,
+                            backdropFilter: tpl.config.glassBlur ? 'blur(8px)' : undefined,
+                            textShadow:
+                              tpl.config.shadowBlur > 10 && !hasBg
+                                ? `0 0 8px ${tpl.config.shadowColor}`
+                                : undefined,
                             WebkitTextStroke:
                               tpl.config.strokeWidth > 0
                                 ? `0.8px ${tpl.config.strokeColor}`
                                 : undefined,
                           }}
-                          className={`text-[11px] font-black leading-none truncate ${
+                          className={`text-[10px] font-black leading-none whitespace-nowrap truncate ${
                             tpl.config.uppercase ? 'uppercase' : ''
                           }`}
                         >
-                          {tpl.config.uppercase ? 'VIRAL ' : 'Viral '}
-                          <span style={{ color: tpl.config.highlightColor }}>
-                            {tpl.config.uppercase ? 'AI' : 'AI'}
-                          </span>
+                          {tpl.id === 'royal_highlight' ? (
+                            <>
+                              VIRAL{' '}
+                              <span className="bg-[#2563EB] text-white px-1.5 py-0.5 rounded-full">
+                                AI
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              {tpl.config.uppercase ? 'VIRAL ' : 'Viral '}
+                              <span style={{ color: tpl.config.highlightColor }}>AI</span>
+                            </>
+                          )}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold text-[#0A192F] truncate w-full text-center">
+                      <span className="text-[9.5px] font-bold text-[#0A192F] truncate w-full text-center">
                         {tpl.label}
                       </span>
                     </button>

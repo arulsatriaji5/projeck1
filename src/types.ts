@@ -24,6 +24,8 @@ export interface SubtitleStudioStyleConfig {
   strokeColor: string;
   strokeWidth: number;
   bgColor: string;
+  bgGradient?: string;
+  bgBorderColor?: string;
   bgRadius: number;
   bgPadding: number;
   shadowColor: string;
@@ -32,6 +34,8 @@ export interface SubtitleStudioStyleConfig {
   animation: string;
   uppercase: boolean;
   opacity: number;
+  singleLine?: boolean;
+  glassBlur?: boolean;
 }
 
 export interface CaptionItem {

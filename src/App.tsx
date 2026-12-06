@@ -46,8 +46,8 @@ const DEFAULT_RECIPE: RecipeStyleConfig = {
   layout: '9:16',
   framingLayout: 'full-bleed',
   autoHook: true,
-  subtitleTemplateId: 'mozi_pop',
-  subtitleTemplateName: 'Mozi Pop',
+  subtitleTemplateId: 'blue_pill_1baris',
+  subtitleTemplateName: 'Blue Pill 1-Baris',
   customInstructions: '',
 };
 
