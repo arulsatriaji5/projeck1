@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Play,
+  Pause,
   Download,
   Pencil,
   ArrowLeft,
@@ -49,6 +50,59 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
   const [filterMode, setFilterMode] = useState<'all' | 'top'>('all');
   const [previewClip, setPreviewClip] = useState<ClipItem | null>(null);
   const [isMuted, setIsMuted] = useState(false);
+  const [isYtPreviewPlaying, setIsYtPreviewPlaying] = useState(true);
+  const ytPreviewIframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const sendYtModalCommand = useCallback((func: string, args: unknown[] = []) => {
+    const win = ytPreviewIframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    } catch {
+      // ignore startup cross-origin timing
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!previewClip) return;
+    setIsYtPreviewPlaying(true);
+    const handleMessage = (ev: MessageEvent) => {
+      if (typeof ev.origin !== 'string' || !ev.origin.includes('youtube')) return;
+      try {
+        const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+        if (msg?.event === 'onReady') {
+          sendYtModalCommand(isMuted ? 'mute' : 'unMute');
+          sendYtModalCommand('playVideo');
+          setIsYtPreviewPlaying(true);
+        } else if (msg?.event === 'onStateChange' && typeof msg.info === 'number') {
+          if (msg.info === 1) setIsYtPreviewPlaying(true);
+          else if (msg.info === 2 || msg.info === 0) setIsYtPreviewPlaying(false);
+        } else if (msg?.event === 'infoDelivery' && typeof msg?.info?.playerState === 'number') {
+          if (msg.info.playerState === 1) setIsYtPreviewPlaying(true);
+          else if (msg.info.playerState === 2 || msg.info.playerState === 0) setIsYtPreviewPlaying(false);
+        }
+      } catch {
+        // ignore non-JSON messages
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [previewClip, sendYtModalCommand, isMuted]);
+
+  useEffect(() => {
+    if (!previewClip) return;
+    sendYtModalCommand(isMuted ? 'mute' : 'unMute');
+  }, [isMuted, previewClip, sendYtModalCommand]);
+
+  const handleToggleYtPreviewPlay = () => {
+    if (isYtPreviewPlaying) {
+      sendYtModalCommand('pauseVideo');
+      setIsYtPreviewPlaying(false);
+    } else {
+      sendYtModalCommand('playVideo');
+      setIsYtPreviewPlaying(true);
+    }
+  };
 
   const visibleClips = videoData.clips.filter((c) =>
     filterMode === 'top' ? c.viralScore >= 95 : true
@@ -219,12 +273,13 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                     {firstCapText && (
                       <div
                         style={{ top: `${Math.min(78, subSpec.subtitleY)}%` }}
-                        className="absolute -translate-y-1/2 inset-x-3 z-10 text-center pointer-events-none"
+                        className="absolute -translate-y-1/2 inset-x-2 z-10 flex justify-center pointer-events-none"
                       >
                         <span
                           style={{
                             fontFamily: subSpec.fontFamily,
                             fontWeight: subSpec.fontWeight,
+                            fontSize: 'clamp(12px, 3.3vw, 16px)',
                             color: subSpec.primaryTextColor,
                             backgroundColor:
                               subSpec.backgroundShape === 'none'
@@ -245,8 +300,9 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                               subSpec.strokeWidth > 0
                                 ? `1px ${subSpec.strokeColor}`
                                 : undefined,
+                            paintOrder: 'stroke fill',
                           }}
-                          className="inline-block text-[11px] truncate max-w-full"
+                          className="inline-block max-w-[84%] mx-auto text-center break-words leading-snug whitespace-normal"
                         >
                           {firstCapText}
                         </span>
@@ -371,22 +427,54 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                       : null;
                     if (ytId) {
                       return (
-                        <iframe
-                          src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(previewClip.startTime))}&end=${Math.max(Math.floor(previewClip.startTime) + 1, Math.ceil(previewClip.endTime))}&autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`}
-                          title={previewClip.title}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          className={`w-full h-full border-0 ${
-                            modalFraming === 'blur-backdrop-center'
-                              ? 'scale-100'
-                              : modalRatio === '9:16'
-                              ? 'scale-[1.85]'
-                              : modalRatio === '4:5' || modalRatio === '3:4'
-                              ? 'scale-[1.55]'
-                              : modalRatio === '1:1'
-                              ? 'scale-[1.35]'
-                              : 'scale-100'
-                          }`}
-                        />
+                        <div className="relative w-full h-full overflow-hidden bg-black group">
+                          <iframe
+                            ref={ytPreviewIframeRef}
+                            onLoad={() => {
+                              try {
+                                ytPreviewIframeRef.current?.contentWindow?.postMessage(
+                                  JSON.stringify({ event: 'listening', id: 'clipa-modal-yt' }),
+                                  '*'
+                                );
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(previewClip.startTime))}&end=${Math.max(Math.floor(previewClip.startTime) + 1, Math.ceil(previewClip.endTime))}&autoplay=1&mute=${isMuted ? 1 : 0}&rel=0&modestbranding=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&playsinline=1&cc_load_policy=0&enablejsapi=1`}
+                            title={previewClip.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            className={`w-full h-full border-0 pointer-events-none ${
+                              modalFraming === 'blur-backdrop-center'
+                                ? 'scale-100'
+                                : modalRatio === '9:16'
+                                ? 'scale-[1.85]'
+                                : modalRatio === '4:5' || modalRatio === '3:4'
+                                ? 'scale-[1.55]'
+                                : modalRatio === '1:1'
+                                ? 'scale-[1.35]'
+                                : 'scale-100'
+                            }`}
+                          />
+                          {/* Non-intrusive Pause/Hover Shield: blocks YouTube "More videos" shelf & toggles YT Player API */}
+                          <button
+                            type="button"
+                            onClick={handleToggleYtPreviewPlay}
+                            aria-label={isYtPreviewPlaying ? 'Jeda pratinjau' : 'Putar pratinjau'}
+                            className={`absolute inset-0 z-10 pointer-events-auto flex items-center justify-center transition-opacity cursor-pointer ${
+                              !isYtPreviewPlaying
+                                ? 'bg-black/40 opacity-100'
+                                : 'bg-black/20 opacity-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            <div className="w-12 h-12 rounded-full bg-white/95 text-gray-950 flex items-center justify-center shadow-xl">
+                              {isYtPreviewPlaying ? (
+                                <Pause className="w-5 h-5 fill-current" />
+                              ) : (
+                                <Play className="w-5 h-5 fill-current ml-0.5" />
+                              )}
+                            </div>
+                          </button>
+                        </div>
                       );
                     }
                     if (modalFraming === 'blur-backdrop-center') {

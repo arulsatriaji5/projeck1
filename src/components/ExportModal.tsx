@@ -141,7 +141,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
       const cropX = Math.max(0, Math.min(100 - cropW, Number(rawCrop.x ?? 0)));
       const cropY = Math.max(0, Math.min(100 - cropH, Number(rawCrop.y ?? 0)));
       const hookScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.hookScale ?? 100) || 100) / 100));
-      const subScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.subtitleScale ?? 100) || 100) / 100));
+      const subScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.subtitleScale ?? 85) || 85) / 100));
 
       for (let f = 0; f <= totalFrames; f++) {
         if (cancelFlagRef.current) break;

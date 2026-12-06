@@ -195,17 +195,16 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
           e.stopPropagation();
           onSelectSubtitle(sub.id);
         }}
-        className={`cursor-pointer transition-all flex flex-wrap justify-center items-center gap-x-[0.3em] gap-y-1 max-w-[86%] mx-auto text-center ${animationClass} ${
+        className={`cursor-pointer transition-all flex flex-wrap justify-center items-center gap-x-[0.28em] gap-y-1 max-w-[84%] mx-auto text-center break-words leading-tight ${animationClass} ${
           isSelected ? 'ring-2 ring-sky-400/80 ring-offset-2 ring-offset-black rounded-lg p-1' : ''
         }`}
         style={{
           fontFamily: sub.fontFamily,
-          fontSize: `${sub.fontSize}px`,
+          fontSize: `calc(clamp(15px, 4vw, 21px) * ${Math.max(0.5, Math.min(2.5, (Number(sub.fontSize) || 34) / 34)).toFixed(2)})`,
           color: sub.color,
-          WebkitTextStroke: `${sub.strokeWidth}px ${sub.strokeColor}`,
+          WebkitTextStroke: `${Math.max(1, sub.strokeWidth * 0.65)}px ${sub.strokeColor}`,
           paintOrder: 'stroke fill',
           textShadow: sub.shadowBlur > 0 ? `0 4px ${sub.shadowBlur * 2}px rgba(0,0,0,0.9)` : 'none',
-          lineHeight: 1.15,
           fontWeight: 900,
           textAlign: 'center',
           letterSpacing: '-0.02em',
@@ -217,7 +216,7 @@ export const VideoPreviewCanvas: React.FC<VideoPreviewCanvasProps> = ({
           return (
             <span
               key={wIdx}
-              className="inline-block whitespace-nowrap transition-transform duration-100"
+              className="inline-block max-w-full break-words transition-transform duration-100"
               style={{
                 paintOrder: 'stroke fill',
                 color: isHighlight ? (sub.highlightColor || '#FACC15') : sub.color,

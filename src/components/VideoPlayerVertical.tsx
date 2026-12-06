@@ -275,7 +275,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
   const effectiveSubScale = Math.max(
     40,
-    Math.min(250, Math.round(liveSubScale ?? Number(clip.subtitleScale ?? 100)))
+    Math.min(250, Math.round(liveSubScale ?? Number(clip.subtitleScale ?? 85)))
   );
   const effectiveHookScale = Math.max(
     40,
@@ -578,14 +578,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           sendYtCommand('seekTo', [Math.max(0, clip.startTime + currentTime), true]);
           sendYtCommand(isMuted ? 'mute' : 'unMute');
           if (isPlaying) sendYtCommand('playVideo');
-        } else if (msg?.event === 'infoDelivery' && msg?.info && typeof msg.info.currentTime === 'number') {
-          const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
-          const rel = msg.info.currentTime - clip.startTime;
-          if (isPlaying && rel >= clipDurationSeconds) {
-            sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
-            setCurrentTime(0);
-          } else if (isPlaying && rel >= 0 && Math.abs(rel - currentTime) > 0.45) {
-            setCurrentTime(rel);
+        } else if (msg?.event === 'onStateChange' && typeof msg.info === 'number') {
+          if (msg.info === 1) setIsPlaying(true);
+          else if (msg.info === 2 || msg.info === 0) setIsPlaying(false);
+        } else if (msg?.event === 'infoDelivery' && msg?.info) {
+          if (typeof msg.info.playerState === 'number') {
+            if (msg.info.playerState === 1) setIsPlaying(true);
+            else if (msg.info.playerState === 2 || msg.info.playerState === 0) setIsPlaying(false);
+          }
+          if (typeof msg.info.currentTime === 'number') {
+            const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
+            const rel = msg.info.currentTime - clip.startTime;
+            if (isPlaying && rel >= clipDurationSeconds) {
+              sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
+              setCurrentTime(0);
+            } else if (isPlaying && rel >= 0 && Math.abs(rel - currentTime) > 0.45) {
+              setCurrentTime(rel);
+            }
           }
         }
       } catch {
@@ -808,6 +817,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     const containerStyle: React.CSSProperties = {
       fontFamily: subSpec.fontFamily,
       fontWeight: subSpec.fontWeight,
+      fontSize: 'clamp(15px, 4vw, 21px)',
       backgroundColor:
         subSpec.backgroundShape === 'none' ? 'transparent' : subSpec.backgroundColor,
       borderRadius:
@@ -826,7 +836,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     return (
       <div
         style={containerStyle}
-        className="inline-flex flex-wrap justify-center items-center gap-x-[0.3em] gap-y-0.5 max-w-[90%] text-center text-base sm:text-lg leading-tight"
+        className="inline-flex flex-wrap justify-center items-center gap-x-[0.28em] gap-y-0.5 max-w-[84%] mx-auto text-center break-words leading-tight"
       >
         {currentCaption?.emoji && <span className="mr-1">{currentCaption.emoji}</span>}
         {words.map((word, wIdx) => {
@@ -837,7 +847,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
               style={{
                 color: isHighlight ? subSpec.highlightWordColor : subSpec.primaryTextColor,
               }}
-              className={`inline-block whitespace-nowrap transition-transform duration-100 ${
+              className={`inline-block max-w-full break-words transition-transform duration-100 ${
                 wIdx === activeWordIndex && subSpec.animationStyle === 'pop' ? 'scale-105' : ''
               }`}
             >
@@ -1292,28 +1302,46 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       )}
 
       {mobileDockTab === 'subtitle' && (
-        <div className="w-full mb-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-1.5 text-xs md:hidden">
-          <div className="flex items-center gap-1">
-            {(['hormozi', 'neon', 'karaoke', 'minimal'] as CaptionStyleType[]).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setCaptionStyle(st)}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold capitalize cursor-pointer ${
-                  captionStyle === st ? 'bg-[#2563EB] text-white' : 'bg-slate-800 text-slate-300'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+        <div className="w-full mb-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-2 text-xs md:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1">
+              {(['hormozi', 'neon', 'karaoke', 'minimal'] as CaptionStyleType[]).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setCaptionStyle(st)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold capitalize cursor-pointer ${
+                    captionStyle === st ? 'bg-[#2563EB] text-white' : 'bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCaptionEditor}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500 text-gray-950 font-extrabold text-[10px] cursor-pointer"
+            >
+              Ubah Teks
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onOpenCaptionEditor}
-            className="px-2.5 py-1 rounded-lg bg-emerald-500 text-gray-950 font-extrabold text-[10px] cursor-pointer"
-          >
-            Ubah Teks
-          </button>
+          <label className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+            <span className="whitespace-nowrap font-bold">Ukuran Teks ({effectiveSubScale}%)</span>
+            <input
+              type="range"
+              min={40}
+              max={250}
+              step={2}
+              value={effectiveSubScale}
+              onChange={(e) => {
+                const nextPct = Number(e.target.value);
+                setLiveSubScale(nextPct);
+                onUpdateClipTransform?.({ subtitleScale: nextPct });
+              }}
+              className="flex-1 max-w-[170px] accent-emerald-400 cursor-pointer"
+            />
+          </label>
         </div>
       )}
 
@@ -1549,7 +1577,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       // ignore
                     }
                   }}
-                  src={`https://www.youtube.com/embed/${ytId}?start=${Math.max(0, Math.floor(clip.startTime))}&enablejsapi=1&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&mute=${isMuted ? 1 : 0}`}
+                  src={`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?start=${Math.max(0, Math.floor(clip.startTime))}&enablejsapi=1&rel=0&modestbranding=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&playsinline=1&cc_load_policy=0&mute=${isMuted ? 1 : 0}`}
                   title={clip.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   className={`w-full h-full border-0 pointer-events-none ${
@@ -1894,7 +1922,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   void handleTogglePlayGesture();
                 }
               }}
-              className="absolute inset-x-3 z-20 flex flex-col items-center justify-center pointer-events-auto touch-none select-none"
+              className="absolute inset-x-2 z-20 flex flex-col items-center justify-center pointer-events-auto touch-none select-none"
             >
               {renderStyledCaption(
                 currentCaption.text,
@@ -1982,7 +2010,12 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             <button
               type="button"
               onClick={handleTogglePlayGesture}
-              className="absolute inset-0 z-10 flex items-center justify-center bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              aria-label={isPlaying ? 'Jeda video' : 'Putar video'}
+              className={`absolute inset-0 z-10 pointer-events-auto flex items-center justify-center transition-opacity cursor-pointer ${
+                isYoutubeMode && !isPlaying
+                  ? 'bg-black/35 opacity-100'
+                  : 'bg-black/25 opacity-0 group-hover:opacity-100'
+              }`}
             >
               <div className="w-14 h-14 rounded-full bg-white text-gray-950 flex items-center justify-center shadow-xl">
                 {isPlaying ? (
@@ -2073,9 +2106,27 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           ))}
         </div>
 
-        <span className="font-mono tabular-nums text-xs font-bold text-slate-300">
-          {currentTime.toFixed(1)}s / {totalClipSeconds.toFixed(1)}s
-        </span>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-1.5 text-[11px] text-slate-300" title="Ukuran Subtitle">
+            <span className="font-mono text-[10px]">{effectiveSubScale}%</span>
+            <input
+              type="range"
+              min={40}
+              max={250}
+              step={2}
+              value={effectiveSubScale}
+              onChange={(e) => {
+                const nextPct = Number(e.target.value);
+                setLiveSubScale(nextPct);
+                onUpdateClipTransform?.({ subtitleScale: nextPct });
+              }}
+              className="w-16 accent-emerald-400 cursor-pointer"
+            />
+          </label>
+          <span className="font-mono tabular-nums text-xs font-bold text-slate-300">
+            {currentTime.toFixed(1)}s / {totalClipSeconds.toFixed(1)}s
+          </span>
+        </div>
       </div>
 
       {/* Mobile Bottom Dock: Edit, Audio, Teks, Subtitle, Latar, Rasio Aspek */}

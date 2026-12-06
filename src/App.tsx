@@ -591,6 +591,26 @@ export function App() {
                   onExplicitSeek={handleExplicitSeek}
                   onTogglePlay={() => togglePlayRef.current?.()}
                   instantFrameThumb={instantVideoThumb}
+                  sourceDurationSeconds={editorSourceDuration}
+                  onScrubSourceTime={(sourceSec) => {
+                    const vid = playerVideoRef.current;
+                    if (!vid || vid.readyState < 1) return;
+                    if (!vid.paused) {
+                      vid.pause();
+                      setIsPlaying(false);
+                    }
+                    try {
+                      vid.currentTime = Math.max(0, sourceSec);
+                    } catch {
+                      // ignore seek error during metadata load
+                    }
+                  }}
+                  onTrimClip={(patch, resetPlayheadSeconds) => {
+                    handleUpdateClipTransform(patch);
+                    if (typeof resetPlayheadSeconds === 'number') {
+                      handleExplicitSeek(resetPlayheadSeconds);
+                    }
+                  }}
                 />
               </div>
             </div>

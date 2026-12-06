@@ -82,7 +82,7 @@ export const ClipCard: React.FC<ClipCardProps> = ({
         {isInlineYtPlaying && ytVideoId ? (
           <div className="absolute inset-0 overflow-hidden bg-black">
             <iframe
-              src={`https://www.youtube.com/embed/${ytVideoId}?start=${Math.max(0, Math.floor(clip.startTime))}&end=${Math.max(Math.floor(clip.startTime) + 1, Math.ceil(clip.endTime))}&autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0&enablejsapi=1`}
+              src={`https://www.youtube.com/embed/${encodeURIComponent(ytVideoId)}?start=${Math.max(0, Math.floor(clip.startTime))}&end=${Math.max(Math.floor(clip.startTime) + 1, Math.ceil(clip.endTime))}&autoplay=1&mute=1&rel=0&modestbranding=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&playsinline=1&cc_load_policy=0&enablejsapi=1`}
               title={clip.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               className={`w-full h-full border-0 pointer-events-none ${
@@ -92,6 +92,15 @@ export const ClipCard: React.FC<ClipCardProps> = ({
                   ? 'scale-[1.85]'
                   : 'scale-[1.15]'
               }`}
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsInlineYtPlaying(false);
+              }}
+              aria-label="Jeda pratinjau YouTube"
+              className="absolute inset-0 z-10 pointer-events-auto bg-transparent cursor-pointer"
             />
           </div>
         ) : clip.thumbnailUrl ? (
@@ -182,17 +191,17 @@ export const ClipCard: React.FC<ClipCardProps> = ({
 
         {/* 2. Subtitle Presisi Sesuai Preset / Resep Referensi */}
         <div
-          className="absolute inset-x-3 z-20 text-center pointer-events-none -translate-y-1/2"
+          className="absolute inset-x-2 z-20 flex justify-center pointer-events-none -translate-y-1/2"
           style={{
             top: `${recipe?.hasEditorialCard ? Math.min(subSpec.subtitleY, 64) : subSpec.subtitleY}%`,
           }}
         >
           <span
-            className="inline-block tracking-wide leading-tight line-clamp-2"
+            className="inline-block max-w-[84%] mx-auto text-center break-words leading-snug whitespace-normal tracking-wide line-clamp-2"
             style={{
               fontFamily: subSpec.fontFamily,
               fontWeight: subSpec.fontWeight,
-              fontSize: '12px',
+              fontSize: 'clamp(12px, 3.3vw, 16px)',
               color: subSpec.primaryTextColor,
               opacity: 1,
               backgroundColor:

@@ -1355,21 +1355,29 @@
       position: absolute;
       left: 50%;
       width: max-content;
-      max-width: 88%;
+      max-width: 84%;
       top: 56%;
       bottom: auto;
       transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 8;
       text-align: center;
+      margin-left: auto;
+      margin-right: auto;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
 
     .editor-sub-free {
       bottom: auto !important;
       width: max-content !important;
-      max-width: 88% !important;
+      max-width: 84% !important;
       pointer-events: auto !important;
       text-align: center;
+      margin-left: auto;
+      margin-right: auto;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
 
     .editor-sub-coord-readout {
@@ -1393,160 +1401,165 @@
 
     .sub-render-mozi_pop {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(18px, 5.4cqw, 25px);
+      font-size: clamp(14px, 3.8cqw, 19px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 3px #000000;
+      -webkit-text-stroke: 2.2px #000000;
       paint-order: stroke fill;
-      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
       background: transparent !important;
-      line-height: 1.2;
+      line-height: 1.24;
     }
 
     .sub-render-simple_clean {
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: clamp(17px, 5.0cqw, 23px);
+      font-size: clamp(13px, 3.6cqw, 18px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2.5px #000000;
+      -webkit-text-stroke: 2px #000000;
       paint-order: stroke fill;
-      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
       background: rgba(7, 19, 36, 0.45);
       border-radius: 0.45rem;
-      line-height: 1.2;
+      line-height: 1.24;
     }
 
     .sub-render-handwritten_glow {
       font-family: "Caveat", cursive;
-      font-size: clamp(20px, 6.0cqw, 28px);
+      font-size: clamp(15px, 4.2cqw, 21px);
       font-weight: 700;
       font-style: italic;
       color: #FDE047;
-      -webkit-text-stroke: 2.2px rgba(7, 19, 36, 0.94);
+      -webkit-text-stroke: 1.8px rgba(7, 19, 36, 0.94);
       paint-order: stroke fill;
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 4px;
-      text-shadow: 0 0 12px rgba(250, 204, 21, 0.8), 0 4px 12px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.78), 0 3px 10px rgba(0, 0, 0, 0.85);
       background: transparent !important;
-      line-height: 1.18;
+      line-height: 1.22;
     }
 
     .sub-render-karaoke_pill {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(17px, 5.0cqw, 23px);
+      font-size: clamp(13px, 3.6cqw, 18px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2px rgba(7, 19, 36, 0.95);
+      -webkit-text-stroke: 1.6px rgba(7, 19, 36, 0.95);
       paint-order: stroke fill;
-      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
       background: linear-gradient(135deg, rgba(10, 25, 47, 0.92) 0%, rgba(37, 99, 235, 0.92) 100%);
       border: 1.5px solid rgba(255, 255, 255, 0.3);
       border-radius: 999px;
       box-shadow: 0 4px 12px rgba(10, 25, 47, 0.7);
-      line-height: 1.2;
+      line-height: 1.24;
     }
 
     .sub-render-cyan_kinetic {
       font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: clamp(17px, 5.0cqw, 23px);
+      font-size: clamp(13px, 3.6cqw, 18px);
       font-weight: 800;
       color: #FFFFFF;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
       background: transparent !important;
-      line-height: 1.2;
+      line-height: 1.24;
     }
 
     .sub-render-chrome_glow {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(18px, 5.4cqw, 25px);
+      font-size: clamp(14px, 3.8cqw, 19px);
       font-weight: 900;
       text-transform: uppercase;
       color: #E8F6FF;
-      -webkit-text-stroke: 1.2px #0284C7;
+      -webkit-text-stroke: 1px #0284C7;
       paint-order: stroke fill;
-      text-shadow: 0 0 8px #FFFFFF, 0 0 18px #38BDF8, 0 0 28px rgba(56, 189, 248, 0.85);
+      text-shadow: 0 0 8px #FFFFFF, 0 0 16px #38BDF8, 0 0 24px rgba(56, 189, 248, 0.85);
       background: transparent !important;
-      line-height: 1.18;
+      line-height: 1.22;
     }
 
     .sub-render-stacked_coral {
       font-family: "Roboto Condensed", sans-serif;
-      font-size: clamp(19px, 5.6cqw, 26px);
+      font-size: clamp(14px, 4.0cqw, 20px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2.5px #000000;
+      -webkit-text-stroke: 2px #000000;
       paint-order: stroke fill;
       text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
       background: transparent !important;
-      line-height: 0.96;
+      line-height: 1.05;
     }
 
     .sub-render-gold_word_reveal {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(17px, 5.0cqw, 23px);
+      font-size: clamp(13px, 3.6cqw, 18px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2.5px #000000;
+      -webkit-text-stroke: 2px #000000;
       paint-order: stroke fill;
       text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
       background: transparent !important;
-      line-height: 1.18;
+      line-height: 1.22;
     }
 
     .sub-render-single_yellow_pop {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(20px, 6.0cqw, 28px);
+      font-size: clamp(15px, 4.2cqw, 21px);
       font-weight: 900;
       color: #FACC15;
-      -webkit-text-stroke: 3px #000000;
+      -webkit-text-stroke: 2.2px #000000;
       paint-order: stroke fill;
-      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.92);
-      background: transparent !important;
-      line-height: 1.15;
-    }
-
-    .sub-render-lime_outline {
-      font-family: "Rubik", sans-serif;
-      font-size: clamp(18px, 5.2cqw, 24px);
-      font-weight: 900;
-      color: #FFFFFF;
-      -webkit-text-stroke: 4px #000000;
-      paint-order: stroke fill;
-      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.92);
       background: transparent !important;
       line-height: 1.2;
     }
 
+    .sub-render-lime_outline {
+      font-family: "Rubik", sans-serif;
+      font-size: clamp(14px, 3.8cqw, 19px);
+      font-weight: 900;
+      color: #FFFFFF;
+      -webkit-text-stroke: 3px #000000;
+      paint-order: stroke fill;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.9);
+      background: transparent !important;
+      line-height: 1.24;
+    }
+
     .sub-render-blue_pill_highlight {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(17px, 5.0cqw, 23px);
+      font-size: clamp(13px, 3.6cqw, 18px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2px #000000;
+      -webkit-text-stroke: 1.8px #000000;
       paint-order: stroke fill;
       text-shadow: 0 3px 10px rgba(0, 0, 0, 0.88);
       background: transparent !important;
-      line-height: 1.25;
+      line-height: 1.26;
     }
 
     .sub-render-single_word_clean {
       font-family: "Montserrat", sans-serif;
-      font-size: clamp(19px, 5.6cqw, 26px);
+      font-size: clamp(14px, 4.0cqw, 20px);
       font-weight: 900;
       text-transform: uppercase;
       color: #FFFFFF;
-      -webkit-text-stroke: 2px #000000;
+      -webkit-text-stroke: 1.8px #000000;
       paint-order: stroke fill;
-      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.92);
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.92);
       background: transparent !important;
-      line-height: 1.15;
+      line-height: 1.2;
+    }
+
+    .clip-result-card [class*="sub-render-"] {
+      font-size: clamp(12px, 3.3vw, 16px) !important;
+      line-height: 1.375 !important;
     }
 
     .style-mini-stage .sub-render-mozi_pop,
@@ -1741,10 +1754,12 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
-      column-gap: 0.38em;
-      row-gap: 0.25rem;
+      column-gap: 0.34em;
+      row-gap: 0.2rem;
       max-width: 100%;
       text-align: center;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
 
     .rt-stacked-coral-line {
@@ -1752,32 +1767,42 @@
       flex-wrap: wrap;
       justify-content: center;
       align-items: center;
-      column-gap: 0.38em;
-      row-gap: 0.25rem;
+      column-gap: 0.34em;
+      row-gap: 0.2rem;
+      max-width: 100%;
     }
 
     .rt-word-span {
       display: inline-block;
-      white-space: nowrap;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
       paint-order: stroke fill;
       transition: transform 0.08s ease-out, color 0.08s ease-out;
     }
 
     .rt-word-active {
       display: inline-block;
-      white-space: nowrap;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
       paint-order: stroke fill;
-      transform: scale(1.08);
+      transform: scale(1.06);
     }
 
     .rt-word-kinetic {
       display: inline-block;
-      white-space: nowrap;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
       paint-order: stroke fill;
-      transform: scale(1.35);
+      transform: scale(1.25);
       transform-origin: center center;
       font-weight: 900;
-      margin: 0 0.14em;
+      margin: 0 0.12em;
     }
 
     .rt-word-hidden {
@@ -2624,6 +2649,21 @@
       transform-origin: center center;
       will-change: transform, filter;
       transition: filter 0.2s ease;
+    }
+
+    .yt-crop-frame,
+    .yt-contain-stage {
+      overflow: hidden;
+    }
+
+    .yt-crop-frame iframe,
+    .yt-contain-stage iframe,
+    #editorYoutubeWrap iframe {
+      pointer-events: none !important;
+    }
+
+    #editorYoutubeWrap {
+      overflow: hidden !important;
     }
 
     .yt-crop-frame {
@@ -9474,8 +9514,8 @@
                               <input type="range" id="propOverlayPosYRange" class="form-range mb-0" min="5" max="95" step="1" value="54" oninput="updateSelectedOverlayProperties('range')" onchange="pushEditorHistorySnapshot()" />
                             </div>
                             <div class="col-6 mt-1">
-                              <label for="propSubScale" class="form-label mb-0">Skala: <strong id="propSubScaleVal" class="text-primary font-mono-tabular">100%</strong></label>
-                              <input type="range" id="propSubScale" class="form-range mb-0" min="40" max="250" step="2" value="100" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
+                              <label for="propSubScale" class="form-label mb-0">Skala: <strong id="propSubScaleVal" class="text-primary font-mono-tabular">85%</strong></label>
+                              <input type="range" id="propSubScale" class="form-range mb-0" min="40" max="250" step="2" value="85" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
                             </div>
                             <div class="col-6 mt-1 d-flex align-items-center justify-content-end">
                               <label class="form-check form-switch m-0 small" style="cursor: pointer; font-size: 0.63rem;" title="Samakan koordinat X/Y saat subtitle digeser">
@@ -14312,15 +14352,18 @@
       const stageW = stageEl && stageEl.clientWidth ? stageEl.clientWidth : 240;
       const stageH = stageEl && stageEl.clientHeight ? stageEl.clientHeight : 420;
       const stageMin = Math.max(210, Math.min(stageW, stageH));
+      const isCompactCard = Boolean(stageEl && stageEl.closest && stageEl.closest(".clip-result-card"));
       const domFontPx = kind === "hook"
         ? Math.max(9, Math.round(style.fontSize * (stageMin / 355)))
-        : Math.max(10, Math.round(style.fontSize * (stageMin / 300)));
-      const strokeDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.strokeWidth * (stageMin / 300) * 10) / 10);
-      const glowDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.glowBlur * (stageMin / 300)));
+        : isCompactCard
+          ? Math.max(12, Math.min(16, Math.round(style.fontSize * (stageMin / 435))))
+          : Math.max(11, Math.min(24, Math.round(style.fontSize * (stageMin / 390))));
+      const strokeDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.strokeWidth * (stageMin / 380) * 10) / 10);
+      const glowDomPx = kind === "hook" ? 0 : Math.max(0, Math.round(style.glowBlur * (stageMin / 360)));
       const padDomPx = kind === "hook"
         ? Math.max(0, Math.round(style.bgPadding * (stageMin / 400)))
-        : Math.max(0, Math.round(style.bgPadding * (stageMin / 320)));
-      const radDomPx = Math.min(32, Math.round(style.bgRadius * (stageMin / 300)));
+        : Math.max(0, Math.round(style.bgPadding * (stageMin / 380)));
+      const radDomPx = Math.min(32, Math.round(style.bgRadius * (stageMin / 340)));
 
       let extraClass = "rt-stage-box";
       if (style.accentType === "modern_bars") extraClass += " rt-tpl-modern-bars";
@@ -15351,7 +15394,7 @@
       previewContainer.innerHTML = `
         <iframe
           class="w-100 h-100 border-0"
-          src="https://www.youtube.com/embed/${pendingSource.videoId}?cc_load_policy=0&iv_load_policy=3&rel=0&modestbranding=1"
+          src="https://www.youtube.com/embed/${pendingSource.videoId}?cc_load_policy=0&iv_load_policy=3&rel=0&modestbranding=1&controls=0&disablekb=1&fs=0&playsinline=1"
           title="${escapeHtml(pendingSource.title)}"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen
@@ -16513,7 +16556,7 @@
             highlightWord: String(s.highlightWord || s.highlight || "").trim(),
             posX: s.posX !== undefined ? s.posX : 50,
             posY: s.posY !== undefined ? s.posY : 56,
-            scalePercent: s.scalePercent !== undefined ? s.scalePercent : 100,
+            scalePercent: s.scalePercent !== undefined ? s.scalePercent : 85,
             templateId: s.templateId || defStyle.templateId,
             fontFamily: s.fontFamily || defStyle.fontFamily,
             fontWeight: s.fontWeight !== undefined ? s.fontWeight : defStyle.fontWeight,
@@ -17919,13 +17962,14 @@
                  ${clip.coverImage ? `<img id="card-cover-img-${clip.id}" src="${clip.coverImage}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="z-index: 2; pointer-events: none; object-fit: ${cardIsBlurBg ? "contain" : "cover"};" />` : ""}
                </div>
              </div>`
-          : `<div id="card-yt-wrap-${clip.id}" class="clip-video-viewport" onclick="toggleYoutubeCardPlay('${clip.id}')" style="cursor: pointer;">
+          : `<div id="card-yt-wrap-${clip.id}" class="clip-video-viewport overflow-hidden" onclick="toggleYoutubeCardPlay('${clip.id}')" style="cursor: pointer;">
                ${cardIsBlurBg && ytFrameCover ? `<img src="${ytFrameCover}" alt="" class="yt-blur-backdrop" />` : ""}
                <div id="card-yt-zoom-${clip.id}" class="yt-zoom-stage" style="z-index: 2; ${effects.autoColor ? "filter: contrast(1.08) saturate(1.12);" : ""}">
                  <div id="card-yt-mount-${clip.id}" class="${cardIsBlurBg ? "yt-contain-stage" : "yt-crop-frame"}">
                    <iframe
                      class="w-100 h-100 border-0"
                      loading="lazy"
+                     style="pointer-events: none;"
                      src="https://www.youtube.com/embed/${clip.videoId}?start=${startSec}&mute=1&cc_load_policy=0&iv_load_policy=3&rel=0&modestbranding=1&controls=0&playsinline=1&disablekb=1&fs=0"
                      title="${escapeHtml(clip.title)}"
                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -17933,7 +17977,7 @@
                  </div>
                  ${ytFrameCover ? `<img id="card-yt-thumb-${clip.id}" src="${ytFrameCover}" alt="${escapeHtml(clip.title)}" class="thumb-cover position-absolute top-0 start-0 w-100 h-100" style="object-fit: ${cardIsBlurBg ? "contain" : "cover"}; z-index: 2; pointer-events: none;" />` : ""}
                </div>
-               <div id="card-yt-poster-${clip.id}" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(7, 19, 36, 0.14); z-index: 4;">
+               <div id="card-yt-poster-${clip.id}" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(7, 19, 36, 0.34); z-index: 4; pointer-events: auto;">
                  <span class="btn btn-accent rounded-circle shadow d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
                    <i class="bi bi-play-fill fs-4"></i>
                  </span>
@@ -18011,11 +18055,11 @@
                 <!-- AI B-Roll / Multi-Layer Photo & Video Overlay -->
                 <div id="card-broll-layers-${clip.id}" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none; z-index: 6;"></div>
                 <!-- Dynamic Subtitle Overlay -->
-                <div id="card-sub-wrap-${clip.id}" class="sub-safe-zone" style="left: ${initSubPosX}%; top: ${initSubPosY}%; bottom: auto; width: max-content; max-width: 88%; transform: translate(-50%, -50%);">
+                <div id="card-sub-wrap-${clip.id}" class="sub-safe-zone" style="left: ${initSubPosX}%; top: ${initSubPosY}%; bottom: auto; width: max-content; max-width: 84%; transform: translate(-50%, -50%);">
                   <span
                     id="card-sub-${clip.id}"
                     class="d-inline-block px-2 py-1 anim-pop sub-render-${styleKey}"
-                    style="${initialSub ? "" : "display:none;"}"
+                    style="${initialSub ? "" : "display:none;"} max-width: 100%; overflow-wrap: break-word; word-break: break-word; text-align: center;"
                   >${initialSub ? formatSubtitleDomHtml(initialSub.text, styleKey, initialSub.highlightColor, 0, initialSub.emphasisMode, initialSub.color) : ""}</span>
                 </div>
               </div>
@@ -18757,10 +18801,12 @@
                 startYoutubeCardRafLoop(clip, ev.target);
               } else if (ev.data === window.YT.PlayerState.PAUSED) {
                 cardState.isPlaying = false;
+                if (posterOverlay) posterOverlay.classList.remove("d-none");
                 setCardPlayButtonState(clipId, false, false);
               } else if (ev.data === window.YT.PlayerState.ENDED) {
                 cardState.isPlaying = false;
                 cardState.localTime = segDur;
+                if (posterOverlay) posterOverlay.classList.remove("d-none");
                 setCardPlayButtonState(clipId, false, false);
                 if (typeof clip._syncCardUI === "function") {
                   clip._syncCardUI(cEnd);
@@ -18956,10 +19002,10 @@
         return;
       }
 
-      const itemScalePct = Math.max(0.4, Math.min(2.5, (Number(itemObj.scalePercent) || 100) / 100));
+      const itemScalePct = Math.max(0.4, Math.min(2.5, (Number(itemObj.scalePercent) || (isHook ? 100 : 85)) / 100));
       const fontPx = isHook
         ? Math.max(20, Math.round(style.fontSize * 2.2 * itemScalePct))
-        : Math.max(24, Math.round(style.fontSize * 2.85 * itemScalePct));
+        : Math.max(22, Math.round(style.fontSize * 2.3 * itemScalePct));
       const resolvedCanvasWeight = style.fontWeight || (style.accentType === "nook_display" ? 900 : (style.accentType === "editorial_serif" ? 700 : 800));
       const fontWeight = (style.templateId === "handwritten_glow" || style.italic) ? ("italic " + resolvedCanvasWeight + " ") : (resolvedCanvasWeight + " ");
       const canvasShadowColor = style.shadowColor || "rgba(0, 0, 0, 0.85)";
@@ -21902,7 +21948,7 @@
       });
       if (Array.isArray(clip.subtitles)) {
         clip.subtitles.forEach(function (s) {
-          if (s && s.scalePercent === undefined) s.scalePercent = 100;
+          if (s && s.scalePercent === undefined) s.scalePercent = 85;
         });
       }
 
@@ -21935,7 +21981,7 @@
         if (!s.id) s.id = "sub-" + clip.id + "-" + sIdx;
         if (s.posX === undefined) s.posX = 50;
         if (s.posY === undefined) s.posY = 56;
-        if (s.scalePercent === undefined) s.scalePercent = 100;
+        if (s.scalePercent === undefined) s.scalePercent = 85;
         // Convert absolute source timestamps if they still carry clip.start_sec offset
         if (clip.start_sec > 1.5 && Number(s.start) >= clip.start_sec - 0.5 && Number(s.end) <= (clip.end_sec || clip.start_sec + segDur) + 1.5) {
           s.start = Math.max(0, Number(s.start) - clip.start_sec);
@@ -22639,6 +22685,7 @@
             <div id="editorYtMount" class="${ytUseContain ? "yt-contain-stage" : "yt-crop-frame"}">
               <iframe
                 class="w-100 h-100 border-0"
+                style="pointer-events: none;"
                 src="https://www.youtube.com/embed/${activeClip.videoId}?start=${ytStartSec}&mute=1&cc_load_policy=0&iv_load_policy=3&rel=0&modestbranding=1&controls=0&playsinline=1&disablekb=1&fs=0"
                 title="${escapeHtml(activeClip.title)}"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -22646,7 +22693,7 @@
             </div>
             ${ytFrameBackdropSrc ? `<img id="editorYtThumb" src="${ytFrameBackdropSrc}" alt="${escapeHtml(activeClip.title)}" class="w-100 h-100 position-absolute top-0 start-0" style="object-fit: cover; z-index: 2; pointer-events: none;" />` : ""}
           </div>
-          <div id="editorYtPosterOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(10, 25, 47, 0.18); z-index: 3; cursor: pointer;" onclick="toggleEditorPlay()">
+          <div id="editorYtPosterOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="background: rgba(10, 25, 47, 0.34); z-index: 3; pointer-events: auto; cursor: pointer;" onclick="toggleEditorPlay()">
             <span class="btn btn-accent rounded-circle shadow d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
               <i class="bi bi-play-fill fs-3"></i>
             </span>
@@ -23556,7 +23603,7 @@
         text: initText,
         posX: inheritPos && refSub.posX !== undefined ? Number(refSub.posX) : 50,
         posY: inheritPos && refSub.posY !== undefined ? Number(refSub.posY) : 56,
-        scalePercent: (refSub && refSub.scalePercent) || 100,
+        scalePercent: (refSub && refSub.scalePercent) || 85,
         templateId: refSub ? refSub.templateId : (clipHasCatalogTpl ? activeClip.style : undefined),
         fontFamily: (refSub && refSub.fontFamily) || styleMeta.fontFamily,
         fontSize: (refSub && refSub.fontSize) || styleMeta.fontSize,
@@ -24700,11 +24747,17 @@
                     editorYtLastTimeUpdatedAt = performance.now();
                   }
                 } catch (e) {}
-              } else if (ev.data === window.YT.PlayerState.ENDED && isEditorPlaying) {
-                try {
-                  ev.target.seekTo(activeClip.start_sec, true);
-                  ev.target.playVideo();
-                } catch (e) {}
+              } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                if (posterOverlay) posterOverlay.classList.remove("d-none");
+              } else if (ev.data === window.YT.PlayerState.ENDED) {
+                if (isEditorPlaying) {
+                  try {
+                    ev.target.seekTo(activeClip.start_sec, true);
+                    ev.target.playVideo();
+                  } catch (e) {}
+                } else if (posterOverlay) {
+                  posterOverlay.classList.remove("d-none");
+                }
               }
             }
           }
@@ -25840,7 +25893,7 @@
       if (startInput && document.activeElement !== startInput) startInput.value = Math.round((Number(item.start) || 0) * 10) / 10;
       if (endInput && document.activeElement !== endInput) endInput.value = Math.round((Number(item.end) || 1) * 10) / 10;
       syncSubtitlePositionControlsUI(item.posX, item.posY);
-      const subSc = Math.max(40, Math.min(250, Number(item.scalePercent) || 100));
+      const subSc = Math.max(40, Math.min(250, Number(item.scalePercent) || 85));
       if (scInput) scInput.value = subSc;
       if (scVal) scVal.textContent = subSc + "%";
 
@@ -26091,7 +26144,7 @@
       if (readoutEl) readoutEl.textContent = "X: " + clampedX + "% · Y: " + clampedY + "%";
       if (txtEl) item.text = txtEl.value;
       const rawSc = scEl ? Number(scEl.value) : Number(item.scalePercent);
-      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
+      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 85));
       item.scalePercent = nextSc;
       if (scVal) scVal.textContent = nextSc + "%";
 
@@ -26104,22 +26157,115 @@
       updateEditorPreviewAtTime(editorCurrentTime);
     }
 
+    function commitMagneticVideoTimelineSnap(options) {
+      if (!activeClip) return;
+      ensureActiveClipEditorArrays(activeClip);
+      const segs = Array.isArray(activeClip.videoSegments) ? activeClip.videoSegments : [];
+      if (segs.length === 0) return;
+
+      segs.sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
+      const firstSeg = segs[0];
+      const origSegStart = options && options.origStart !== undefined ? Number(options.origStart) : 0;
+      const newFirstStart = Math.max(0, Number(firstSeg.start) || 0);
+      const leftCutShift = Math.round((newFirstStart - origSegStart) * 100) / 100;
+
+      // Snap all video segments magnetically from 00:00 with zero left or inter-clip gaps
+      let cursor = 0;
+      segs.forEach(function (v) {
+        const vDur = Math.max(0.4, (Number(v.end) || 0) - (Number(v.start) || 0));
+        v.start = Math.round(cursor * 10) / 10;
+        v.end = Math.round((cursor + vDur) * 10) / 10;
+        cursor = v.end;
+      });
+
+      if (segs.length === 1) {
+        const onlySeg = segs[0];
+        const offsetDelta = Number(onlySeg.sourceOffset) || 0;
+        if (offsetDelta > 0) {
+          activeClip.start_sec = Math.round(Math.max(0, (Number(activeClip.start_sec) || 0) + offsetDelta) * 100) / 100;
+          onlySeg.sourceOffset = 0;
+        }
+      }
+
+      const newTotalDur = Math.max(0.5, Math.round(cursor * 10) / 10);
+      activeClip._userOrAiTrimmed = true;
+      activeSegmentDuration = newTotalDur;
+      activeClip.end_sec = Math.round(((Number(activeClip.start_sec) || 0) + newTotalDur) * 100) / 100;
+      activeClip.duration = formatSeconds(newTotalDur);
+
+      const shiftAndClampTimedList = function (list, minItemDur) {
+        if (!Array.isArray(list)) return [];
+        const minD = minItemDur || 0.15;
+        return list.filter(function (item) {
+          const s0 = Math.max(0, Number(item.start) || 0);
+          const e0 = Math.max(s0 + minD, Number(item.end) || (s0 + minD));
+          const ns = Math.round(Math.max(0, s0 - Math.max(0, leftCutShift)) * 10) / 10;
+          const ne = Math.round(Math.min(newTotalDur, e0 - Math.max(0, leftCutShift)) * 10) / 10;
+          if (ne - ns < minD) return false;
+          item.start = ns;
+          item.end = ne;
+          item.start_sec = Math.round((activeClip.start_sec + ns) * 100) / 100;
+          item.end_sec = Math.round((activeClip.start_sec + ne) * 100) / 100;
+          return true;
+        });
+      };
+
+      activeClip.subtitles = shiftAndClampTimedList(activeClip.subtitles, 0.15);
+      activeClip.hookOverlays = shiftAndClampTimedList(activeClip.hookOverlays, 0.2);
+      activeClip.broll_moments = shiftAndClampTimedList(activeClip.broll_moments, 0.25);
+      activeClip.videoEffects = shiftAndClampTimedList(activeClip.videoEffects, 0.2);
+      activeClip.musicTracks = shiftAndClampTimedList(activeClip.musicTracks, 0.2);
+      activeClip.sfxEvents = shiftAndClampTimedList(activeClip.sfxEvents, 0.15);
+      if (Array.isArray(activeClip.motionGraphics)) {
+        activeClip.motionGraphics = activeClip.motionGraphics.filter(function (mg) {
+          const st0 = Math.max(0, Number(mg.startTime) || 0);
+          const en0 = st0 + Math.max(0.5, Number(mg.duration) || 3);
+          const ns = Math.max(0, st0 - Math.max(0, leftCutShift));
+          const ne = Math.min(newTotalDur, en0 - Math.max(0, leftCutShift));
+          if (ne - ns < 0.25) return false;
+          mg.startTime = Math.round(ns * 10) / 10;
+          mg.duration = Math.round(Math.max(0.5, ne - ns) * 10) / 10;
+          return true;
+        });
+      }
+
+      const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+        if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+      });
+
+      editorLastRenderedSubId = "";
+      editorLastRenderedSubKey = "";
+      editorLastRenderedHookKey = "";
+      renderTimelineVideoSegments();
+      renderTimelineAudioTrack();
+      renderTimelineSubtitles();
+      renderTimelineOverlays();
+      refreshContextualPropertiesPanel();
+      if (typeof ensureVideoFilmstripThumbnails === "function") {
+        ensureVideoFilmstripThumbnails(activeClip, { forceRefresh: true });
+      }
+      seekEditorTime(0);
+    }
+
     function updateSelectedVideoProperties() {
       if (!activeClip) return;
       const seg = activeClip.videoSegments.find(function (v) { return v.id === selectedVideoSegmentId; });
       if (!seg) return;
       const oldStart = seg.start;
-      const newStart = Math.max(0, Math.min(activeSegmentDuration - 0.4, Math.round((Number(document.getElementById("propVideoStart").value) || 0) * 10) / 10));
-      const newEnd = Math.min(activeSegmentDuration, Math.max(newStart + 0.4, Math.round((Number(document.getElementById("propVideoEnd").value) || (newStart + 2.0)) * 10) / 10));
+      const maxSourceAvail = activeClip.sourceDuration && activeClip.sourceDuration > 0
+        ? Math.max(activeSegmentDuration, activeClip.sourceDuration - (Number(activeClip.start_sec) || 0))
+        : activeSegmentDuration;
+      const newStart = Math.max(0, Math.min(maxSourceAvail - 0.4, Math.round((Number(document.getElementById("propVideoStart").value) || 0) * 10) / 10));
+      const newEnd = Math.min(maxSourceAvail, Math.max(newStart + 0.4, Math.round((Number(document.getElementById("propVideoEnd").value) || (newStart + 2.0)) * 10) / 10));
       seg.sourceOffset = Math.max(0, (seg.sourceOffset !== undefined ? seg.sourceOffset : oldStart) + (newStart - oldStart));
       seg.start = newStart;
       seg.end = newEnd;
-      renderTimelineVideoSegments();
+      commitMagneticVideoTimelineSnap({ origStart: oldStart });
       const infoEl = document.getElementById("editorVideoSegmentInfo");
       if (infoEl) {
         infoEl.textContent = "Segmen aktif: " + formatSeconds(seg.start) + " – " + formatSeconds(seg.end) + " (" + seg.label + ")";
       }
-      updateEditorPreviewAtTime(editorCurrentTime);
     }
 
     function updateSelectedAudioProperties() {
@@ -26441,9 +26587,11 @@
 
       const leftHandle = document.createElement("div");
       leftHandle.className = "timeline-trim-handle left";
+      leftHandle.style.touchAction = "none";
       leftHandle.title = "Tarik untuk memotong awal (Trim In)";
       const rightHandle = document.createElement("div");
       rightHandle.className = "timeline-trim-handle right";
+      rightHandle.style.touchAction = "none";
       rightHandle.title = "Tarik untuk memotong akhir (Trim Out)";
       block.appendChild(leftHandle);
       block.appendChild(rightHandle);
@@ -26458,16 +26606,18 @@
         const origStart = Number(opts.getStart()) || 0;
         const origEnd = Math.max(origStart + minDur, Number(opts.getEnd()) || (origStart + minDur));
         const dur = origEnd - origStart;
+        const maxEndLimit = opts.getMaxEnd ? opts.getMaxEnd() : activeSegmentDuration;
         let moved = false;
 
         const badge = document.createElement("div");
         badge.className = "timeline-floating-time-badge";
+        badge.style.pointerEvents = "none";
         badge.textContent = origStart.toFixed(1) + "s – " + origEnd.toFixed(1) + "s";
         block.appendChild(badge);
 
         function onMove(moveEv) {
           const dx = moveEv.clientX - startX;
-          if (Math.abs(dx) > 3) moved = true;
+          if (Math.abs(dx) > 2) moved = true;
           const deltaSec = (dx / Math.max(1, rect.width)) * activeSegmentDuration;
           let newStart = origStart;
           let newEnd = origEnd;
@@ -26478,7 +26628,7 @@
           } else if (mode === "trim-left") {
             newStart = Math.max(0, Math.min(origEnd - minDur, Math.round((origStart + deltaSec) * 10) / 10));
           } else if (mode === "trim-right") {
-            newEnd = Math.min(activeSegmentDuration, Math.max(origStart + minDur, Math.round((origEnd + deltaSec) * 10) / 10));
+            newEnd = Math.min(maxEndLimit, Math.max(origStart + minDur, Math.round((origEnd + deltaSec) * 10) / 10));
           }
 
           opts.setRange(newStart, newEnd, mode, newStart - origStart);
@@ -26487,23 +26637,25 @@
           block.style.left = leftPct + "%";
           block.style.width = widthPct + "%";
           badge.textContent = newStart.toFixed(1) + "s – " + newEnd.toFixed(1) + "s";
-          if (opts.onDragTick) opts.onDragTick(newStart, newEnd, mode);
+          if (opts.onDragTick) opts.onDragTick(newStart, newEnd, mode, origStart, origEnd);
         }
 
         function onUp() {
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
           if (badge.parentNode) badge.parentNode.removeChild(badge);
           if (!moved) {
             if (opts.onClickSeek) opts.onClickSeek(origStart);
           } else {
-            if (opts.onDone) opts.onDone();
+            if (opts.onDone) opts.onDone(mode, origStart, origEnd);
             pushEditorHistorySnapshot();
           }
         }
 
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
       }
 
       leftHandle.addEventListener("pointerdown", function (ev) { startInteraction(ev, "trim-left"); });
@@ -27058,6 +27210,12 @@
           minDur: 0.4,
           getStart: function () { return seg.start; },
           getEnd: function () { return seg.end; },
+          getMaxEnd: function () {
+            if (activeClip && activeClip.sourceDuration && activeClip.sourceDuration > 0) {
+              return Math.max(activeSegmentDuration, activeClip.sourceDuration - (Number(activeClip.start_sec) || 0));
+            }
+            return activeSegmentDuration;
+          },
           setRange: function (s, e, mode, deltaStart) {
             seg.start = s;
             seg.end = e;
@@ -27070,18 +27228,46 @@
               selectEditorTarget("video", seg.id);
             }
           },
-          onDragTick: function () {
+          onDragTick: function (newS, newE, mode) {
             const vs = document.getElementById("propVideoStart");
             const ve = document.getElementById("propVideoEnd");
-            if (vs) vs.value = seg.start.toFixed(1);
-            if (ve) ve.value = seg.end.toFixed(1);
-            updateEditorPreviewAtTime(editorCurrentTime);
+            if (vs) vs.value = newS.toFixed(1);
+            if (ve) ve.value = newE.toFixed(1);
+            const metaPill = block.querySelector(".timeline-video-meta-pill");
+            const liveSegDur = Math.max(0.1, newE - newS);
+            if (metaPill) metaPill.textContent = liveSegDur.toFixed(1) + "s" + spdTxt;
+            const scrubOffset = mode === "trim-right"
+              ? (seg.sourceOffset !== undefined ? seg.sourceOffset : newS) + liveSegDur
+              : (seg.sourceOffset !== undefined ? seg.sourceOffset : newS);
+            const targetSrcSec = Math.max(0, (Number(activeClip.start_sec) || 0) + scrubOffset);
+            window.__editorScrubbingVideoTrim = true;
+            const vEl = document.getElementById("editorVideoPlayer");
+            const bEl = document.getElementById("editorBgBlurVideo");
+            if (vEl && activeClip.videoUrl) {
+              if (!vEl.paused) stopEditorPlayback();
+              try { vEl.currentTime = targetSrcSec; } catch (e) {}
+              if (bEl && isCanvasBlurActive(activeClip)) {
+                try { bEl.currentTime = targetSrcSec; } catch (e) {}
+              }
+            } else if (!activeClip.videoUrl && editorYtPlayer && editorYtPlayerReady) {
+              try { editorYtPlayer.seekTo(targetSrcSec, true); } catch (e) {}
+            }
+            const tDisplay = document.getElementById("editorTimeDisplay");
+            if (tDisplay) {
+              const fmtLive = function (val) {
+                const m = Math.floor(val / 60).toString().padStart(2, "0");
+                const s = Math.floor(val % 60).toString().padStart(2, "0");
+                const d = Math.floor((val % 1) * 10);
+                return m + ":" + s + "." + d;
+              };
+              tDisplay.textContent = fmtLive(editorCurrentTime) + " / " + fmtLive(liveSegDur);
+            }
+            updateEditorPreviewAtTime(editorCurrentTime, 0, true);
           },
           onClickSeek: function (s) { seekEditorTime(s); },
-          onDone: function () {
-            renderTimelineVideoSegments();
-            refreshContextualPropertiesPanel();
-            updateEditorPreviewAtTime(editorCurrentTime);
+          onDone: function (mode, oStart) {
+            window.__editorScrubbingVideoTrim = false;
+            commitMagneticVideoTimelineSnap({ origStart: oStart });
           }
         });
         container.appendChild(block);
@@ -27946,6 +28132,10 @@
       if (editorYtPlayer && editorYtPlayerReady && typeof editorYtPlayer.pauseVideo === "function") {
         try { editorYtPlayer.pauseVideo(); } catch (e) {}
       }
+      if (activeClip && !activeClip.videoUrl) {
+        const edPoster = document.getElementById("editorYtPosterOverlay");
+        if (edPoster) edPoster.classList.remove("d-none");
+      }
       syncEditorPlayButtonUI(false);
     }
 
@@ -28375,7 +28565,7 @@
             const t1 = ev.touches[0];
             const t2 = ev.touches[1];
             const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-            const curSc = Math.max(40, Math.min(250, Math.round(Number(item.scalePercent) || 100)));
+            const curSc = Math.max(40, Math.min(250, Math.round(Number(item.scalePercent) || 85)));
             pinchState = { active: true, item: item, startDist: Math.max(10, dist), startScale: curSc, changed: false };
             showPinchScaleBadge(curSc);
           }
@@ -28931,7 +29121,7 @@
       const useContain = isNormalUnCroppedFit(activeClip) || (isBlurBg && activeClip.fitMode !== "crop");
 
       const vidMapping = resolveTimelineVideoMapping(activeClip, t);
-      const hasVideoAtPlayhead = Boolean(vidMapping);
+      const hasVideoAtPlayhead = Boolean(vidMapping) || Boolean(window.__editorScrubbingVideoTrim);
 
       updateEditorCanvasBackgroundDOM();
 
@@ -29245,7 +29435,7 @@
       const activeSub = activeClip ? findActiveSubtitleWithLeadIn(activeClip.subtitles, activeClip.start_sec, adjAbsTime) : null;
       const subSpan = document.getElementById("editorSubtitleText");
       if (activeSub && subOverlay && subSpan) {
-        const sScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 100) / 100));
+        const sScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 85) / 100));
         const subX = Math.max(5, Math.min(95, Math.round(activeSub.posX !== undefined ? Number(activeSub.posX) : 50)));
         const subY = Math.max(5, Math.min(95, Math.round(activeSub.posY !== undefined ? Number(activeSub.posY) : 56)));
         subOverlay.style.left = subX + "%";
