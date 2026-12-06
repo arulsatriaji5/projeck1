@@ -151,10 +151,16 @@ export interface ClipItem {
     | '2:1'
     | '2.35:1'
     | '1.85:1';
+  cropRotation?: number;
   subtitleScale?: number;
+  subtitlePosX?: number;
+  subtitlePosY?: number;
   hookScale?: number;
+  hookPosX?: number;
+  hookPosY?: number;
   autoReframeEnabled?: boolean;
   autoReframeSpeed?: 'slow' | 'normal' | 'fast';
+  autoReframeTargetAspect?: AspectRatioType;
 }
 
 export interface VideoData {

@@ -3191,13 +3191,13 @@
     }
 
     .editor-crop-handle.corner.nw { top: -11px; left: -11px; cursor: nwse-resize; }
-    .editor-crop-handle.corner.nw::after { border-top: 3px solid #34d399; border-left: 3px solid #34d399; border-top-left-radius: 3px; }
+    .editor-crop-handle.corner.nw::after { border-top: 3px solid #3B82F6; border-left: 3px solid #3B82F6; border-top-left-radius: 3px; }
     .editor-crop-handle.corner.ne { top: -11px; right: -11px; cursor: nesw-resize; }
-    .editor-crop-handle.corner.ne::after { border-top: 3px solid #34d399; border-right: 3px solid #34d399; border-top-right-radius: 3px; }
+    .editor-crop-handle.corner.ne::after { border-top: 3px solid #3B82F6; border-right: 3px solid #3B82F6; border-top-right-radius: 3px; }
     .editor-crop-handle.corner.sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
-    .editor-crop-handle.corner.sw::after { border-bottom: 3px solid #34d399; border-left: 3px solid #34d399; border-bottom-left-radius: 3px; }
+    .editor-crop-handle.corner.sw::after { border-bottom: 3px solid #3B82F6; border-left: 3px solid #3B82F6; border-bottom-left-radius: 3px; }
     .editor-crop-handle.corner.se { bottom: -11px; right: -11px; cursor: nwse-resize; }
-    .editor-crop-handle.corner.se::after { border-bottom: 3px solid #34d399; border-right: 3px solid #34d399; border-bottom-right-radius: 3px; }
+    .editor-crop-handle.corner.se::after { border-bottom: 3px solid #3B82F6; border-right: 3px solid #3B82F6; border-bottom-right-radius: 3px; }
 
     .editor-crop-handle.edge.n { top: -11px; left: 50%; transform: translateX(-50%); width: 38px; height: 22px; cursor: ns-resize; }
     .editor-crop-handle.edge.s { bottom: -11px; left: 50%; transform: translateX(-50%); width: 38px; height: 22px; cursor: ns-resize; }
@@ -3221,6 +3221,104 @@
     .editor-crop-handle.edge.e::after {
       width: 4px;
       height: 24px;
+    }
+
+    /* Dedicated Full-Screen CapCut-Style Pangkas (Crop) Mode */
+    .editor-fs-crop-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 2600;
+      background-color: #0A192F;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .editor-fs-crop-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.28);
+      background-color: #0A192F;
+      flex-shrink: 0;
+    }
+
+    .editor-fs-crop-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background-color: #000000;
+      overflow: hidden;
+    }
+
+    .editor-fs-crop-surface {
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+      background-color: #000000;
+    }
+
+    .editor-fs-crop-bottom {
+      padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+      background-color: #0A192F;
+      border-top: 1px solid rgba(59, 130, 246, 0.28);
+      flex-shrink: 0;
+    }
+
+    .editor-fs-crop-presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .editor-fs-crop-preset-btn {
+      min-width: 54px;
+      padding: 6px 8px;
+      border-radius: 0.55rem;
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      background-color: #112240;
+      color: #cbd5e1;
+      font-size: 0.64rem;
+      font-weight: 700;
+      font-family: "JetBrains Mono", monospace;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .editor-fs-crop-preset-btn .aspect-ratio-glyph {
+      border-color: #94a3b8;
+    }
+
+    .editor-fs-crop-preset-btn.active {
+      background-color: #2563EB;
+      border-color: #3B82F6;
+      color: #ffffff;
+    }
+
+    .editor-fs-crop-preset-btn.active .aspect-ratio-glyph {
+      border-color: #ffffff;
+    }
+
+    #fsCropScrubber,
+    #fsCropRotationSlider {
+      accent-color: #2563EB;
     }
 
     /* Interactive Edit Sub-Tabs, Speed Curves, Rotation Tick Ruler & Aspect Cards */
@@ -3654,7 +3752,9 @@
     .editor-broll-layer.is-selected .editor-broll-resize-handle,
     .editor-broll-layer:hover .editor-broll-resize-handle,
     .editor-text-layer.is-selected .editor-text-resize-handle,
-    .editor-text-layer:hover .editor-text-resize-handle {
+    .editor-text-layer:hover .editor-text-resize-handle,
+    .editor-sub-free.is-selected .editor-text-resize-handle,
+    .editor-sub-free:hover .editor-text-resize-handle {
       display: flex;
     }
 
@@ -3664,6 +3764,15 @@
       max-width: 90%;
       user-select: none;
       touch-action: none;
+      border-radius: 6px;
+    }
+
+    .editor-text-layer:hover,
+    .editor-text-layer.is-dragging,
+    .editor-text-layer.is-selected {
+      outline: 2px dashed #2563EB;
+      outline-offset: 4px;
+      background-color: rgba(37, 99, 235, 0.08);
     }
 
     .editor-pinch-scale-badge {
@@ -3689,10 +3798,10 @@
 
     .editor-text-resize-handle {
       position: absolute;
-      right: -9px;
-      bottom: -9px;
-      width: 20px;
-      height: 20px;
+      right: -11px;
+      bottom: -11px;
+      width: 24px;
+      height: 24px;
       border-radius: 999px;
       background-color: #2563EB;
       color: #FFFFFF;
@@ -3701,7 +3810,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      font-size: 0.62rem;
+      font-size: 0.66rem;
       line-height: 1;
       padding: 0;
       cursor: nwse-resize;
@@ -8524,14 +8633,23 @@
                       <span id="editorCornerBadgeText" class="clipa-corner-bracket-badge" style="font-size: 0.62rem;"></span>
                     </div>
 
-                    <!-- Dynamic Real-Time Subtitle Overlay (Freely Draggable 5-95% X/Y + 2-Finger Pinch Zoom) -->
+                    <!-- Dynamic Real-Time Subtitle Overlay (Freely Draggable 5-95% X/Y + Corner Resize + 2-Finger Pinch Zoom 35-250%) -->
                     <div
                       id="editorSubtitleOverlay"
                       class="sub-safe-zone editor-sub-free editor-overlay-draggable"
                       style="left: 50%; top: 56%; bottom: auto; transform: translate(-50%, -50%); z-index: 10; touch-action: none;"
                     >
                       <span id="editorSubtitleDragReadout" class="editor-sub-coord-readout d-none">X: 50% · Y: 56%</span>
-                      <span id="editorSubtitleText" class="d-inline-block px-2 py-1 fw-bold" style="display: none;"></span>
+                      <span id="editorSubtitleText" class="d-inline-block px-2 py-1 fw-bold" style="display: none; touch-action: none;"></span>
+                      <button
+                        type="button"
+                        id="editorSubtitleResizeHandle"
+                        class="editor-text-resize-handle editor-sub-resize-handle"
+                        title="Tarik sudut untuk ubah ukuran subtitle"
+                        aria-label="Ubah ukuran subtitle"
+                      >
+                        <i class="bi bi-arrows-angle-expand"></i>
+                      </button>
                     </div>
 
                     <!-- Floating Two-Finger Pinch Zoom Indicator Badge -->
@@ -8728,7 +8846,7 @@
                 <div id="editorDrawer-edit" class="editor-drawer-pane d-none">
                   <div id="editorEditTopToolbar" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <div class="edit-subtab-bar flex-wrap" role="tablist" aria-label="Submenu Edit">
-                      <button type="button" id="btnEditSubCrop" class="edit-subtab-btn active" onclick="switchEditSubTab('crop')">
+                      <button type="button" id="btnEditSubCrop" class="edit-subtab-btn active" onclick="openFullScreenPangkasModal()">
                         <i class="bi bi-crop me-1"></i>Pangkas (Crop)
                       </button>
                       <button type="button" id="btnEditSubReframe" class="edit-subtab-btn" onclick="switchEditSubTab('reframe')">
@@ -8852,6 +8970,9 @@
                               <span id="propCropRectReadout" class="badge bg-primary bg-opacity-10 text-primary font-mono-tabular ms-1" style="font-size: 0.64rem;">100% × 100%</span>
                             </span>
                             <div class="d-flex align-items-center gap-1">
+                              <button type="button" class="btn btn-sm btn-primary fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="openFullScreenPangkasModal()" title="Buka layar khusus pangkas video">
+                                <i class="bi bi-crop me-1"></i>Layar Pangkas
+                              </button>
                               <button type="button" class="btn btn-sm btn-capcut-ghost text-danger fw-bold py-0 px-2" style="height: 24px; font-size: 0.66rem;" onclick="resetClipCropOnly()" title="Reset area pangkas video">
                                 <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Pangkas
                               </button>
@@ -9424,7 +9545,7 @@
                             <div class="d-flex justify-content-between align-items-center">
                               <label for="propHookScale" class="form-label mb-0">Skala Teks: <strong id="propHookScaleVal" class="text-primary font-mono-tabular">100%</strong></label>
                             </div>
-                            <input type="range" id="propHookScale" class="form-range mb-0" min="40" max="250" step="2" value="100" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" />
+                            <input type="range" id="propHookScale" class="form-range mb-0" min="35" max="250" step="2" value="100" oninput="updateSelectedHookProperties()" onchange="pushEditorHistorySnapshot()" />
                           </div>
                         </div>
                       </div>
@@ -9515,7 +9636,7 @@
                             </div>
                             <div class="col-6 mt-1">
                               <label for="propSubScale" class="form-label mb-0">Skala: <strong id="propSubScaleVal" class="text-primary font-mono-tabular">85%</strong></label>
-                              <input type="range" id="propSubScale" class="form-range mb-0" min="40" max="250" step="2" value="85" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
+                              <input type="range" id="propSubScale" class="form-range mb-0" min="35" max="250" step="2" value="85" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" />
                             </div>
                             <div class="col-6 mt-1 d-flex align-items-center justify-content-end">
                               <label class="form-check form-switch m-0 small" style="cursor: pointer; font-size: 0.63rem;" title="Samakan koordinat X/Y saat subtitle digeser">
@@ -10753,6 +10874,102 @@
     </section>
 
     <!-- Modal: Hubungkan / Kelola Akun Sosial Media -->
+    <!-- Dedicated CapCut-Style Full-Screen Pangkas (Crop) Mode -->
+    <div id="editorFullScreenCropModal" class="editor-fs-crop-modal d-none" role="dialog" aria-modal="true" aria-label="Pangkas Video">
+      <div class="editor-fs-crop-topbar">
+        <button type="button" id="btnFsCropCancel" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: #112240; border: 1px solid rgba(148, 163, 184, 0.35); color: #ffffff;" onclick="cancelFullScreenPangkasModal()" title="Batal &amp; Kembalikan" aria-label="Batalkan Pangkas">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        <div class="text-center">
+          <div class="fw-bold text-white" style="font-size: 0.92rem; line-height: 1.15;">Pangkas</div>
+          <div id="fsCropMetaReadout" class="font-mono-tabular fw-bold" style="font-size: 0.65rem; color: #3B82F6;">100% × 100%</div>
+        </div>
+        <button type="button" id="btnFsCropConfirm" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 38px; height: 38px; background: #2563EB; border: 1px solid #3B82F6; color: #ffffff;" onclick="confirmFullScreenPangkasModal()" title="Terapkan Pangkas" aria-label="Konfirmasi Pangkas">
+          <i class="bi bi-check-lg" style="font-size: 1.05rem;"></i>
+        </button>
+      </div>
+
+      <div id="fsCropStage" class="editor-fs-crop-stage">
+        <div id="fsCropSurface" class="editor-fs-crop-surface">
+          <video id="fsCropVideoPlayer" class="w-100 h-100 d-block" style="object-fit: fill; pointer-events: none;" playsinline muted preload="auto"></video>
+          <img id="fsCropPosterFallback" class="w-100 h-100 d-none" style="object-fit: contain; pointer-events: none;" alt="Pratinjau Pangkas" />
+          <div id="fsCropDimTop" class="editor-crop-dim-mask"></div>
+          <div id="fsCropDimBottom" class="editor-crop-dim-mask"></div>
+          <div id="fsCropDimLeft" class="editor-crop-dim-mask"></div>
+          <div id="fsCropDimRight" class="editor-crop-dim-mask"></div>
+          <div id="fsCropBox" class="editor-crop-box" data-fs-crop-handle="move">
+            <div class="editor-crop-thirds-v"></div>
+            <div class="editor-crop-thirds-h"></div>
+            <div class="editor-crop-handle corner nw" data-fs-crop-handle="nw"></div>
+            <div class="editor-crop-handle corner ne" data-fs-crop-handle="ne"></div>
+            <div class="editor-crop-handle corner sw" data-fs-crop-handle="sw"></div>
+            <div class="editor-crop-handle corner se" data-fs-crop-handle="se"></div>
+            <div class="editor-crop-handle edge n" data-fs-crop-handle="n"></div>
+            <div class="editor-crop-handle edge s" data-fs-crop-handle="s"></div>
+            <div class="editor-crop-handle edge w" data-fs-crop-handle="w"></div>
+            <div class="editor-crop-handle edge e" data-fs-crop-handle="e"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-fs-crop-bottom d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" id="btnFsCropPlayToggle" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 30px; height: 30px; background: #112240; color: #ffffff; border: 1px solid rgba(148, 163, 184, 0.3);" onclick="toggleFullScreenCropPlay()" aria-label="Putar atau Jeda Pratinjau">
+            <i id="fsCropPlayIcon" class="bi bi-play-fill"></i>
+          </button>
+          <input type="range" id="fsCropScrubber" class="form-range flex-grow-1 mb-0" min="0" max="30" step="0.05" value="0" oninput="scrubFullScreenCropPreview(this.value)" aria-label="Scrubber Pratinjau Video" />
+          <span id="fsCropTimeLabel" class="font-mono-tabular text-nowrap" style="font-size: 0.68rem; color: #cbd5e1;">0.0s / 30.0s</span>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0;">
+            <span class="fw-bold text-nowrap" style="font-size: 0.72rem; color: #cbd5e1;">Rotasi</span>
+            <input type="range" id="fsCropRotationSlider" class="form-range mb-0" style="max-width: 220px;" min="-45" max="45" step="1" value="0" oninput="setFullScreenCropRotation(this.value)" aria-label="Rotasi Video" />
+            <span id="fsCropRotationVal" class="font-mono-tabular fw-bold text-nowrap" style="font-size: 0.72rem; color: #3B82F6; min-width: 34px; text-align: right;">0°</span>
+          </div>
+          <button type="button" class="btn btn-sm fw-bold d-inline-flex align-items-center gap-1 flex-shrink-0" style="background: #112240; color: #ffffff; border: 1px solid rgba(148, 163, 184, 0.35); font-size: 0.72rem; padding: 4px 10px;" onclick="resetFullScreenPangkasCrop()">
+            <i class="bi bi-arrow-counterclockwise"></i><span>Reset</span>
+          </button>
+        </div>
+
+        <div id="fsCropPresetStrip" class="editor-fs-crop-presets">
+          <button type="button" class="editor-fs-crop-preset-btn active" data-fs-crop-preset="free" onclick="selectFullScreenCropPreset('free')">
+            <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span><span>Bebas</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="asli" onclick="selectFullScreenCropPreset('asli')">
+            <span class="aspect-ratio-glyph" style="width: 14px; height: 14px; border-style: dashed;"></span><span>Asli</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="9:16" onclick="selectFullScreenCropPreset('9:16')">
+            <span class="aspect-ratio-glyph" style="width: 9px; height: 16px;"></span><span>9:16</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="16:9" onclick="selectFullScreenCropPreset('16:9')">
+            <span class="aspect-ratio-glyph" style="width: 18px; height: 10px;"></span><span>16:9</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="1:1" onclick="selectFullScreenCropPreset('1:1')">
+            <span class="aspect-ratio-glyph" style="width: 14px; height: 14px;"></span><span>1:1</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="4:3" onclick="selectFullScreenCropPreset('4:3')">
+            <span class="aspect-ratio-glyph" style="width: 16px; height: 12px;"></span><span>4:3</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="3:4" onclick="selectFullScreenCropPreset('3:4')">
+            <span class="aspect-ratio-glyph" style="width: 12px; height: 16px;"></span><span>3:4</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="5:8" onclick="selectFullScreenCropPreset('5:8')">
+            <span class="aspect-ratio-glyph" style="width: 10px; height: 16px;"></span><span>5:8</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="2:1" onclick="selectFullScreenCropPreset('2:1')">
+            <span class="aspect-ratio-glyph" style="width: 20px; height: 10px;"></span><span>2:1</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="2.35:1" onclick="selectFullScreenCropPreset('2.35:1')">
+            <span class="aspect-ratio-glyph" style="width: 22px; height: 9px;"></span><span>2.35:1</span>
+          </button>
+          <button type="button" class="editor-fs-crop-preset-btn" data-fs-crop-preset="1.85:1" onclick="selectFullScreenCropPreset('1.85:1')">
+            <span class="aspect-ratio-glyph" style="width: 19px; height: 10px;"></span><span>1.85:1</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal fade" id="connectSocialModal" tabindex="-1" aria-labelledby="connectSocialModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4 shadow-lg">
@@ -13202,6 +13419,53 @@
         boxW: clip._reframeSmoothW || target.boxW,
         boxH: clip._reframeSmoothH || target.boxH
       };
+    }
+
+    function computeSpeakerAutoCropRect(clip, keyframes, targetAspectKey, videoEl) {
+      const dims = getEditorSourceVideoDims(clip, videoEl);
+      const srcRatio = Math.max(0.25, Math.min(4.0, dims.vw / Math.max(1, dims.vh)));
+      const targetRatio = (targetAspectKey && targetAspectKey !== "asli" && WORKSPACE_ASPECT_MAP[targetAspectKey])
+        ? WORKSPACE_ASPECT_MAP[targetAspectKey]
+        : getWorkspaceAspectRatioValue(clip, videoEl);
+
+      const list = Array.isArray(keyframes) && keyframes.length > 0
+        ? keyframes
+        : [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.36 }];
+      const xs = list.map(function (k) { return Number(k.focusX) || 0.5; }).sort(function (a, b) { return a - b; });
+      const ys = list.map(function (k) { return Number(k.focusY) || 0.44; }).sort(function (a, b) { return a - b; });
+      const hs = list.map(function (k) { return Number(k.boxH) || 0.36; }).sort(function (a, b) { return a - b; });
+      const mid = Math.floor(list.length / 2);
+      const medX = xs[mid];
+      const medY = ys[mid];
+      const medH = hs[mid];
+
+      const frameCenterX = Math.max(0.08, Math.min(0.92, medX));
+      const frameCenterY = Math.max(0.18, Math.min(0.78, medY + medH * 0.22));
+
+      const maxW = targetRatio < srcRatio ? (targetRatio / srcRatio) * 100 : 100;
+      const maxH = targetRatio < srcRatio ? 100 : (srcRatio / targetRatio) * 100;
+      const tighten = (maxW >= 88 && maxH >= 88) ? 0.78 : 1.0;
+      const cropW = Math.max(10, Math.min(100, maxW * tighten));
+      const cropH = Math.max(10, Math.min(100, maxH * tighten));
+      const x = Math.max(0, Math.min(100 - cropW, frameCenterX * 100 - cropW / 2));
+      const y = Math.max(0, Math.min(100 - cropH, frameCenterY * 100 - cropH / 2));
+      return normalizeClipCropRect({ x: x, y: y, width: cropW, height: cropH });
+    }
+
+    function getEffectiveClipCropRectAtTime(clip, relSec, dtSec, isLivePlayback) {
+      const base = getActiveClipCropRect(clip);
+      if (!clip) return base;
+      const ar = ensureAutoReframeState(clip);
+      if (!ar.enabled || !ar.cropApplied || !Array.isArray(ar.keyframes) || ar.keyframes.length === 0) {
+        return base;
+      }
+      const res = evaluateAutoReframeAtTime(clip, relSec || 0, dtSec || 0, isLivePlayback);
+      if (!res.active) return base;
+      const cx = Math.max(8, Math.min(92, res.focusX * 100));
+      const cy = Math.max(18, Math.min(78, (res.focusY + (res.boxH || 0.36) * 0.22) * 100));
+      const x = Math.max(0, Math.min(100 - base.width, cx - base.width / 2));
+      const y = Math.max(0, Math.min(100 - base.height, cy - base.height / 2));
+      return normalizeClipCropRect({ x: x, y: y, width: base.width, height: base.height });
     }
 
     async function analyzeVideoSpeakerReframe(videoSrc, startSec, endSec, onProgress) {
@@ -17777,11 +18041,7 @@
     }
 
     function isPangkasModeActive() {
-      if (!activeClip) return false;
-      const edView = document.getElementById("view-editor");
-      if (edView && edView.classList.contains("d-none")) return false;
-      const panelVisible = window.innerWidth >= 768 || isMobileEditorSheetOpen;
-      return Boolean(panelVisible && activeEditorDockTab === "edit" && activeEditSubTab === "crop");
+      return false;
     }
 
     function getEditorSourceVideoDims(clip, videoEl) {
@@ -17825,7 +18085,7 @@
       };
     }
 
-    function applyVideoCropPanSizing(videoEl, isNormalOrBlurMode, aspectKey) {
+    function applyVideoCropPanSizing(videoEl, isNormalOrBlurMode, aspectKey, relSec) {
       if (!videoEl) return;
       const cropFrame = document.getElementById("editorVideoCropFrame");
       const hasLocalVid = Boolean(activeClip && activeClip.videoUrl);
@@ -17854,15 +18114,28 @@
         return;
       }
 
+      const effectiveCrop = typeof getEffectiveClipCropRectAtTime === "function"
+        ? getEffectiveClipCropRectAtTime(activeClip, relSec !== undefined ? relSec : editorCurrentTime, 0, isEditorPlaying)
+        : m.cropRect;
+      const stageAspect = m.stageW / Math.max(1, m.stageH);
+      const croppedAspect = (m.vw * (effectiveCrop.width / 100)) / Math.max(1, m.vh * (effectiveCrop.height / 100));
+      const croppedBox = isNormalOrBlurMode
+        ? (croppedAspect > stageAspect
+          ? { w: m.stageW, h: m.stageW / croppedAspect }
+          : { w: m.stageH * croppedAspect, h: m.stageH })
+        : (croppedAspect > stageAspect
+          ? { w: m.stageH * croppedAspect, h: m.stageH }
+          : { w: m.stageW, h: m.stageW / croppedAspect });
+
       if (cropFrame) {
-        cropFrame.style.width = m.croppedBox.w.toFixed(2) + "px";
-        cropFrame.style.height = m.croppedBox.h.toFixed(2) + "px";
+        cropFrame.style.width = croppedBox.w.toFixed(2) + "px";
+        cropFrame.style.height = croppedBox.h.toFixed(2) + "px";
       }
       videoEl.style.position = "absolute";
-      videoEl.style.left = (-(m.cropRect.x / m.cropRect.width) * m.croppedBox.w).toFixed(2) + "px";
-      videoEl.style.top = (-(m.cropRect.y / m.cropRect.height) * m.croppedBox.h).toFixed(2) + "px";
-      videoEl.style.width = ((100 / m.cropRect.width) * m.croppedBox.w).toFixed(2) + "px";
-      videoEl.style.height = ((100 / m.cropRect.height) * m.croppedBox.h).toFixed(2) + "px";
+      videoEl.style.left = (-(effectiveCrop.x / effectiveCrop.width) * croppedBox.w).toFixed(2) + "px";
+      videoEl.style.top = (-(effectiveCrop.y / effectiveCrop.height) * croppedBox.h).toFixed(2) + "px";
+      videoEl.style.width = ((100 / effectiveCrop.width) * croppedBox.w).toFixed(2) + "px";
+      videoEl.style.height = ((100 / effectiveCrop.height) * croppedBox.h).toFixed(2) + "px";
       videoEl.style.maxWidth = "none";
       videoEl.style.maxHeight = "none";
       videoEl.style.objectFit = "fill";
@@ -18217,7 +18490,7 @@
             cardTextLayersHost.innerHTML = "";
             layerEntries.forEach(function (entry) {
               const h = entry.hook;
-              const hScale = Math.max(0.4, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
+              const hScale = Math.max(0.35, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
               const wrap = document.createElement("div");
               wrap.className = "hook-banner-overlay";
               wrap.setAttribute("data-card-hook-id", String(h.id || "hk"));
@@ -18477,7 +18750,7 @@
           const activeSub = findActiveSubtitleWithLeadIn(clip.subtitles, clip.start_sec, adjSubTime);
           if (subBadge) {
             if (activeSub) {
-              const subScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 100) / 100));
+              const subScale = Math.max(0.35, Math.min(2.5, (Number(activeSub.scalePercent) || 100) / 100));
               if (subWrap) {
                 subWrap.style.left = (activeSub.posX !== undefined ? activeSub.posX : 50) + "%";
                 subWrap.style.top = (activeSub.posY !== undefined ? activeSub.posY : 56) + "%";
@@ -19002,7 +19275,7 @@
         return;
       }
 
-      const itemScalePct = Math.max(0.4, Math.min(2.5, (Number(itemObj.scalePercent) || (isHook ? 100 : 85)) / 100));
+      const itemScalePct = Math.max(0.35, Math.min(2.5, (Number(itemObj.scalePercent) || (isHook ? 100 : 85)) / 100));
       const fontPx = isHook
         ? Math.max(20, Math.round(style.fontSize * 2.2 * itemScalePct))
         : Math.max(22, Math.round(style.fontSize * 2.3 * itemScalePct));
@@ -20272,7 +20545,9 @@
           }
 
           if (segMap) {
-            const clipCrop = getActiveClipCropRect(clip);
+            const clipCrop = typeof getEffectiveClipCropRectAtTime === "function"
+              ? getEffectiveClipCropRectAtTime(clip, relElapsed, dtReal * effSpeed, false)
+              : getActiveClipCropRect(clip);
             const sx = (clipCrop.x / 100) * vw;
             const sy = (clipCrop.y / 100) * vh;
             const sw = Math.max(2, (clipCrop.width / 100) * vw);
@@ -20338,7 +20613,7 @@
               const drawW = sw * fgScale * totalZoom;
               const drawH = sh * fgScale * totalZoom;
               const reframeRes = evaluateAutoReframeAtTime(clip, relElapsed, dtReal * effSpeed, false);
-              if (reframeRes.active) {
+              if (reframeRes.active && !(clip.autoReframe && clip.autoReframe.cropApplied)) {
                 const maxShiftX = Math.max(0, (drawW - cropRect.w) / 2);
                 const maxShiftY = Math.max(0, (drawH - cropRect.h) / 2);
                 const shiftX = Math.max(-maxShiftX, Math.min(maxShiftX, (0.5 - reframeRes.focusX) * drawW * flipSign));
@@ -21099,7 +21374,314 @@
       pushEditorHistorySnapshot();
     }
 
+    let fullScreenCropSnapshot = null;
+
+    function syncFullScreenCropTimeUI(relSec) {
+      const dur = Math.max(0.5, Number(activeSegmentDuration) || 30);
+      const clamped = Math.max(0, Math.min(dur, Number(relSec) || 0));
+      const scrubEl = document.getElementById("fsCropScrubber");
+      const lblEl = document.getElementById("fsCropTimeLabel");
+      if (scrubEl) {
+        scrubEl.max = String(dur);
+        scrubEl.value = String(clamped);
+      }
+      if (lblEl) {
+        lblEl.textContent = clamped.toFixed(1) + "s / " + dur.toFixed(1) + "s";
+      }
+    }
+
+    function updateFullScreenCropPlayIcon(playing) {
+      const ic = document.getElementById("fsCropPlayIcon");
+      if (ic) ic.className = playing ? "bi bi-pause-fill" : "bi bi-play-fill";
+    }
+
+    function renderFullScreenCropBoxDOM() {
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      const stageEl = document.getElementById("fsCropStage");
+      const surfaceEl = document.getElementById("fsCropSurface");
+      const boxEl = document.getElementById("fsCropBox");
+      const dimTop = document.getElementById("fsCropDimTop");
+      const dimBot = document.getElementById("fsCropDimBottom");
+      const dimLeft = document.getElementById("fsCropDimLeft");
+      const dimRight = document.getElementById("fsCropDimRight");
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      const fsPoster = document.getElementById("fsCropPosterFallback");
+      if (!modalEl || modalEl.classList.contains("d-none") || !stageEl || !surfaceEl || !boxEl || !activeClip) return;
+
+      const stageRect = stageEl.getBoundingClientRect();
+      const availW = Math.max(120, (stageRect.width || window.innerWidth) - 28);
+      const availH = Math.max(120, (stageRect.height || Math.round(window.innerHeight * 0.56)) - 28);
+      const refVid = (fsVid && fsVid.videoWidth > 0) ? fsVid : document.getElementById("editorVideoPlayer");
+      const dims = getEditorSourceVideoDims(activeClip, refVid);
+      const srcAspect = dims.vw / Math.max(1, dims.vh);
+      const availAspect = availW / availH;
+      const fitW = srcAspect > availAspect ? availW : availH * srcAspect;
+      const fitH = srcAspect > availAspect ? availW / srcAspect : availH;
+
+      surfaceEl.style.width = Math.round(fitW) + "px";
+      surfaceEl.style.height = Math.round(fitH) + "px";
+
+      const cr = getActiveClipCropRect(activeClip);
+      boxEl.style.left = cr.x + "%";
+      boxEl.style.top = cr.y + "%";
+      boxEl.style.width = cr.width + "%";
+      boxEl.style.height = cr.height + "%";
+
+      const rightGap = Math.max(0, 100 - cr.x - cr.width);
+      const bottomGap = Math.max(0, 100 - cr.y - cr.height);
+      if (dimTop) {
+        dimTop.style.left = "0%";
+        dimTop.style.right = "0%";
+        dimTop.style.top = "0%";
+        dimTop.style.height = cr.y + "%";
+      }
+      if (dimBot) {
+        dimBot.style.left = "0%";
+        dimBot.style.right = "0%";
+        dimBot.style.bottom = "0%";
+        dimBot.style.height = bottomGap + "%";
+      }
+      if (dimLeft) {
+        dimLeft.style.left = "0%";
+        dimLeft.style.top = cr.y + "%";
+        dimLeft.style.height = cr.height + "%";
+        dimLeft.style.width = cr.x + "%";
+      }
+      if (dimRight) {
+        dimRight.style.right = "0%";
+        dimRight.style.top = cr.y + "%";
+        dimRight.style.height = cr.height + "%";
+        dimRight.style.width = rightGap + "%";
+      }
+
+      const rotDeg = Math.max(-45, Math.min(45, Math.round(Number(activeClip.rotationDeg) || 0)));
+      const rotRad = (Math.abs(rotDeg) * Math.PI) / 180;
+      const rotScale = rotDeg !== 0 ? Math.max(1, Math.cos(rotRad) + Math.sin(rotRad) * Math.max(srcAspect, 1 / srcAspect)) : 1;
+      const flipSign = activeClip.flipX ? -1 : 1;
+      const rotCss = "scale(" + (flipSign * rotScale).toFixed(4) + ", " + rotScale.toFixed(4) + ") rotate(" + rotDeg + "deg)";
+      if (fsVid) fsVid.style.transform = rotCss;
+      if (fsPoster) fsPoster.style.transform = rotCss;
+
+      const rotSlider = document.getElementById("fsCropRotationSlider");
+      const rotValEl = document.getElementById("fsCropRotationVal");
+      if (rotSlider && document.activeElement !== rotSlider) rotSlider.value = String(rotDeg);
+      if (rotValEl) rotValEl.textContent = rotDeg + "°";
+
+      const metaEl = document.getElementById("fsCropMetaReadout");
+      if (metaEl) {
+        metaEl.textContent = Math.round(cr.width) + "% × " + Math.round(cr.height) + "%" + (rotDeg !== 0 ? (" · " + rotDeg + "°") : "");
+      }
+
+      const presetKey = activeClip.cropPreset || "free";
+      document.querySelectorAll("#fsCropPresetStrip .editor-fs-crop-preset-btn[data-fs-crop-preset]").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-fs-crop-preset") === presetKey);
+      });
+    }
+
+    function openFullScreenPangkasModal() {
+      if (!activeClip) return;
+      if (isEditorPlaying && typeof stopEditorPlayback === "function") {
+        stopEditorPlayback();
+      }
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      const fsPoster = document.getElementById("fsCropPosterFallback");
+      if (!modalEl) return;
+
+      fullScreenCropSnapshot = {
+        cropRect: Object.assign({}, getActiveClipCropRect(activeClip)),
+        cropPreset: activeClip.cropPreset || "free",
+        rotationDeg: Number(activeClip.rotationDeg) || 0
+      };
+
+      const startSec = Number(activeClip.start_sec) || 0;
+      const durSec = Math.max(0.5, Number(activeSegmentDuration) || 30);
+      const initRel = Math.max(0, Math.min(durSec, Number(editorCurrentTime) || 0));
+      syncFullScreenCropTimeUI(initRel);
+      updateFullScreenCropPlayIcon(false);
+
+      if (fsVid && activeClip.videoUrl) {
+        fsVid.classList.remove("d-none");
+        if (fsPoster) fsPoster.classList.add("d-none");
+        fsVid.muted = Boolean(activeClip.sourceMuted);
+        if (!fsVid.dataset.fsBound) {
+          fsVid.dataset.fsBound = "1";
+          fsVid.addEventListener("loadedmetadata", function () {
+            renderFullScreenCropBoxDOM();
+          });
+          fsVid.addEventListener("timeupdate", function () {
+            if (!activeClip || modalEl.classList.contains("d-none")) return;
+            const cStart = Number(activeClip.start_sec) || 0;
+            const cDur = Math.max(0.5, Number(activeSegmentDuration) || 30);
+            const rel = (Number(fsVid.currentTime) || 0) - cStart;
+            if (rel >= cDur - 0.04) {
+              try {
+                fsVid.pause();
+                fsVid.currentTime = cStart;
+              } catch (e) {}
+              updateFullScreenCropPlayIcon(false);
+              syncFullScreenCropTimeUI(0);
+            } else {
+              syncFullScreenCropTimeUI(Math.max(0, rel));
+            }
+          });
+          fsVid.addEventListener("play", function () { updateFullScreenCropPlayIcon(true); });
+          fsVid.addEventListener("pause", function () { updateFullScreenCropPlayIcon(false); });
+        }
+        const targetAbs = startSec + initRel;
+        if (fsVid.getAttribute("data-src-url") !== activeClip.videoUrl) {
+          fsVid.setAttribute("data-src-url", activeClip.videoUrl);
+          fsVid.src = activeClip.videoUrl;
+          fsVid.load();
+          fsVid.addEventListener("loadeddata", function onFsLoadedOnce() {
+            fsVid.removeEventListener("loadeddata", onFsLoadedOnce);
+            try { fsVid.currentTime = targetAbs; } catch (e) {}
+            renderFullScreenCropBoxDOM();
+          });
+        } else if (fsVid.readyState >= 1) {
+          try { fsVid.currentTime = targetAbs; } catch (e) {}
+        }
+      } else {
+        if (fsVid) {
+          try { fsVid.pause(); } catch (e) {}
+          fsVid.classList.add("d-none");
+        }
+        if (fsPoster) {
+          fsPoster.classList.remove("d-none");
+          fsPoster.src = activeClip.thumbnailUrl || (activeClip.videoId ? ("https://i.ytimg.com/vi/" + activeClip.videoId + "/hqdefault.jpg") : "");
+        }
+      }
+
+      modalEl.classList.remove("d-none");
+      renderFullScreenCropBoxDOM();
+      requestAnimationFrame(renderFullScreenCropBoxDOM);
+    }
+
+    function selectFullScreenCropPreset(presetKey) {
+      if (!activeClip) return;
+      const valid = Object.keys(CROP_PRESET_RATIOS);
+      const normKey = valid.indexOf(presetKey) !== -1 ? presetKey : "free";
+      activeClip.cropPreset = normKey;
+
+      const ratioSpec = CROP_PRESET_RATIOS[normKey];
+      if (ratioSpec === "original") {
+        activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
+      } else if (typeof ratioSpec === "number" && ratioSpec > 0) {
+        const fsVid = document.getElementById("fsCropVideoPlayer");
+        const refVid = (fsVid && fsVid.videoWidth > 0) ? fsVid : document.getElementById("editorVideoPlayer");
+        const dims = getEditorSourceVideoDims(activeClip, refVid);
+        const sourceAspect = dims.vw / Math.max(1, dims.vh);
+        let wPct = 100;
+        let hPct = 100;
+        if (ratioSpec < sourceAspect) {
+          hPct = 100;
+          wPct = Math.max(12, Math.min(100, (ratioSpec / sourceAspect) * 100));
+        } else {
+          wPct = 100;
+          hPct = Math.max(12, Math.min(100, (sourceAspect / ratioSpec) * 100));
+        }
+        activeClip.cropRect = normalizeClipCropRect({
+          x: (100 - wPct) / 2,
+          y: (100 - hPct) / 2,
+          width: wPct,
+          height: hPct
+        });
+      }
+      renderFullScreenCropBoxDOM();
+    }
+
+    function setFullScreenCropRotation(val) {
+      if (!activeClip) return;
+      activeClip.rotationDeg = Math.max(-45, Math.min(45, Math.round(Number(val) || 0)));
+      renderFullScreenCropBoxDOM();
+    }
+
+    function resetFullScreenPangkasCrop() {
+      if (!activeClip) return;
+      activeClip.cropRect = { x: 0, y: 0, width: 100, height: 100 };
+      activeClip.cropPreset = "free";
+      activeClip.rotationDeg = 0;
+      renderFullScreenCropBoxDOM();
+    }
+
+    function toggleFullScreenCropPlay() {
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      if (!fsVid || !activeClip || !activeClip.videoUrl) return;
+      const cStart = Number(activeClip.start_sec) || 0;
+      const cDur = Math.max(0.5, Number(activeSegmentDuration) || 30);
+      if (fsVid.paused) {
+        const rel = (Number(fsVid.currentTime) || 0) - cStart;
+        if (rel < 0 || rel >= cDur - 0.08) {
+          try { fsVid.currentTime = cStart; } catch (e) {}
+        }
+        fsVid.muted = Boolean(activeClip.sourceMuted);
+        fsVid.play().catch(function () {});
+      } else {
+        try { fsVid.pause(); } catch (e) {}
+      }
+    }
+
+    function scrubFullScreenCropPreview(val) {
+      if (!activeClip) return;
+      const dur = Math.max(0.5, Number(activeSegmentDuration) || 30);
+      const rel = Math.max(0, Math.min(dur, Number(val) || 0));
+      syncFullScreenCropTimeUI(rel);
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      if (fsVid && activeClip.videoUrl && fsVid.readyState >= 1) {
+        try { fsVid.currentTime = (Number(activeClip.start_sec) || 0) + rel; } catch (e) {}
+      }
+    }
+
+    function cancelFullScreenPangkasModal() {
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      if (fsVid) {
+        try { fsVid.pause(); } catch (e) {}
+      }
+      if (fullScreenCropSnapshot && activeClip) {
+        activeClip.cropRect = Object.assign({}, fullScreenCropSnapshot.cropRect);
+        activeClip.cropPreset = fullScreenCropSnapshot.cropPreset;
+        activeClip.rotationDeg = fullScreenCropSnapshot.rotationDeg;
+      }
+      fullScreenCropSnapshot = null;
+      if (modalEl) modalEl.classList.add("d-none");
+      if (typeof syncAllEditorControlsFromActiveClip === "function") {
+        syncAllEditorControlsFromActiveClip();
+      } else if (activeClip) {
+        updateEditorPreviewAtTime(editorCurrentTime);
+      }
+    }
+
+    function confirmFullScreenPangkasModal() {
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      const fsVid = document.getElementById("fsCropVideoPlayer");
+      if (fsVid) {
+        try { fsVid.pause(); } catch (e) {}
+      }
+      fullScreenCropSnapshot = null;
+      if (modalEl) modalEl.classList.add("d-none");
+      if (!activeClip) return;
+      if (typeof syncAllEditorControlsFromActiveClip === "function") {
+        syncAllEditorControlsFromActiveClip();
+      }
+      updateEditorPreviewAtTime(editorCurrentTime);
+      pushEditorHistorySnapshot();
+      showToast("Area pangkas video diterapkan ke bingkai kanvas.");
+    }
+
+    window.addEventListener("resize", function () {
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      if (modalEl && !modalEl.classList.contains("d-none")) {
+        renderFullScreenCropBoxDOM();
+      }
+    });
+
     function confirmEditorPangkasCrop() {
+      const modalEl = document.getElementById("editorFullScreenCropModal");
+      if (modalEl && !modalEl.classList.contains("d-none")) {
+        confirmFullScreenPangkasModal();
+        return;
+      }
       if (!activeClip) return;
       if (window.innerWidth < 768) {
         closeEditorBottomDrawer();
@@ -21341,11 +21923,8 @@
           return;
         }
         if (subId === "crop") {
-          openMobileToolSheet("edit", "crop", {
-            editSubTab: "crop",
-            focusClass: "mobile-tool-edit-crop",
-            headingHtml: '<i class="bi bi-crop me-1 text-primary"></i>Pangkas (Crop)'
-          });
+          closeEditorBottomDrawer();
+          openFullScreenPangkasModal();
           return;
         }
         if (subId === "reframe") {
@@ -22141,7 +22720,7 @@
       const videoEl = document.getElementById("editorVideoPlayer");
       const reframeRes = evaluateAutoReframeAtTime(activeClip, t, dtSec || 0, isEditorPlaying);
 
-      if (reframeRes.active && stageBox && videoEl && videoEl.videoWidth > 0) {
+      if (reframeRes.active && !(activeClip.autoReframe && activeClip.autoReframe.cropApplied) && stageBox && videoEl && videoEl.videoWidth > 0) {
         const stageW = Math.max(1, stageBox.clientWidth);
         const stageH = Math.max(1, stageBox.clientHeight);
         const domW = Math.max(1, (videoEl.offsetWidth || stageW) * totalZoom);
@@ -24525,13 +25104,15 @@
 
       const statusEl = document.getElementById("editorReframeStatusText");
       const disableBtn = document.getElementById("btnDisableAutoReframe");
+      const cropRect = getActiveClipCropRect(activeClip);
+      const workspaceLabel = activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "Asli";
       if (statusEl) {
         if (ar.enabled && Array.isArray(ar.keyframes) && ar.keyframes.length > 0) {
-          statusEl.innerHTML = '<span class="text-primary fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Aktif (' + ar.keyframes.length + ' titik fokus pembicara)</span> pada rasio <strong>' + escapeHtml(ar.aspectRatio) + '</strong>.';
+          statusEl.innerHTML = '<span class="text-primary fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Auto-Crop Pembicara Aktif (' + Math.round(cropRect.width) + '% × ' + Math.round(cropRect.height) + '%)</span> — Lembar Kerja <strong>' + escapeHtml(workspaceLabel) + '</strong> tetap utuh.';
         } else if (ar.enabled) {
-          statusEl.textContent = "Siap diterapkan. Klik Aktifkan Fokus Pembicara untuk memindai pembicara.";
+          statusEl.textContent = "Siap diterapkan. Klik Aktifkan Fokus Pembicara untuk memotong otomatis ke wajah pembicara.";
         } else {
-          statusEl.textContent = "Belum aktif. Pilih rasio aspek target (9:16, 16:9, 1:1, 4:3, 3:4, 5:8, 2:1, 2.35:1, atau 1.85:1) untuk melacak pembicara.";
+          statusEl.textContent = "Belum aktif. Pilih rasio crop target atau aktifkan untuk memotong otomatis ke wajah pembicara tanpa mengubah Lembar Kerja (" + workspaceLabel + ").";
         }
       }
       if (disableBtn) {
@@ -24545,30 +25126,21 @@
       const ar = ensureAutoReframeState(activeClip);
       ar.aspectRatio = valid.indexOf(aspectKey) !== -1 ? aspectKey : "asli";
 
-      if (ar.aspectRatio === "asli") {
-        ar.enabled = false;
-        activeClip.fitMode = "normal";
-        activeClip.cropAspectRatio = "asli";
-        activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
-        updateAspectRatioCardsUI(activeClip.cropAspectRatio);
-        syncStageAspectDimensions();
-        updateBgModeButtonsUI(activeClip.bgMode);
-        updateAutoReframeUI();
-        updateEditorPreviewAtTime(editorCurrentTime);
-        pushEditorHistorySnapshot();
-        return;
-      }
-
-      activeClip.fitMode = "crop";
-      activeClip.cropAspectRatio = ar.aspectRatio;
-      activeClip.bgMode = "crop";
-      updateAspectRatioCardsUI(activeClip.cropAspectRatio);
-      syncStageAspectDimensions();
-      updateBgModeButtonsUI(activeClip.bgMode);
-      updateAutoReframeUI();
-
+      // CRITICAL: Never alter outer Lembar Kerja (cropAspectRatio / fitMode / bgMode).
+      // Only compute automatic speaker-face cropRect on the video clip.
       if (Array.isArray(ar.keyframes) && ar.keyframes.length > 0) {
+        if (!ar.prevCropRect) ar.prevCropRect = Object.assign({}, getActiveClipCropRect(activeClip));
+        if (ar.prevCropPreset === undefined) ar.prevCropPreset = activeClip.cropPreset || "free";
         ar.enabled = true;
+        ar.cropApplied = true;
+        const videoEl = document.getElementById("editorVideoPlayer");
+        activeClip.cropRect = computeSpeakerAutoCropRect(activeClip, ar.keyframes, ar.aspectRatio, videoEl);
+        activeClip.cropPreset = ar.aspectRatio !== "asli"
+          ? ar.aspectRatio
+          : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
+        if (typeof syncAllEditorControlsFromActiveClip === "function") {
+          syncAllEditorControlsFromActiveClip();
+        }
         updateAutoReframeUI();
         updateEditorPreviewAtTime(editorCurrentTime);
         pushEditorHistorySnapshot();
@@ -24593,43 +25165,44 @@
       const origHtml = btn ? btn.innerHTML : "";
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menerapkan 1 fitur...';
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai wajah pembicara...';
       }
       try {
         let keyframes = [];
         if (activeClip.videoUrl) {
           keyframes = await analyzeVideoSpeakerReframe(activeClip.videoUrl, activeClip.start_sec, activeClip.end_sec, function (frac) {
             if (btn) {
-              btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menerapkan 1 fitur... (' + Math.round(frac * 100) + '%)';
+              btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Memindai wajah... (' + Math.round(frac * 100) + '%)';
             }
           });
         } else {
           keyframes = [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.38 }];
         }
+        if (!ar.prevCropRect) ar.prevCropRect = Object.assign({}, getActiveClipCropRect(activeClip));
+        if (ar.prevCropPreset === undefined) ar.prevCropPreset = activeClip.cropPreset || "free";
+
         ar.enabled = true;
+        ar.cropApplied = true;
         ar.keyframes = keyframes;
         activeClip._reframeSmoothX = keyframes[0] ? keyframes[0].focusX : 0.5;
         activeClip._reframeSmoothY = keyframes[0] ? keyframes[0].focusY : 0.44;
-        activeClip._editorFramingInitialized = true;
+        activeClip._reframeSmoothW = keyframes[0] ? keyframes[0].boxW : 0.28;
+        activeClip._reframeSmoothH = keyframes[0] ? keyframes[0].boxH : 0.36;
 
         const targetAr = ar.aspectRatio || "asli";
-        if (targetAr === "asli") {
-          activeClip.fitMode = "normal";
-          activeClip.cropAspectRatio = "asli";
-          activeClip.bgMode = isCanvasBlurActive(activeClip) ? "blur" : "normal";
-        } else {
-          activeClip.fitMode = "crop";
-          activeClip.cropAspectRatio = targetAr;
-          activeClip.bgMode = "crop";
-        }
+        const videoEl = document.getElementById("editorVideoPlayer");
+        activeClip.cropRect = computeSpeakerAutoCropRect(activeClip, keyframes, targetAr, videoEl);
+        activeClip.cropPreset = targetAr !== "asli"
+          ? targetAr
+          : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
 
-        syncStageAspectDimensions();
-        updateAspectRatioCardsUI(activeClip.cropAspectRatio);
-        updateBgModeButtonsUI(activeClip.bgMode);
+        if (typeof syncAllEditorControlsFromActiveClip === "function") {
+          syncAllEditorControlsFromActiveClip();
+        }
         updateAutoReframeUI();
         updateEditorPreviewAtTime(editorCurrentTime);
         pushEditorHistorySnapshot();
-        showToast("Ubah Bingkai Otomatis aktif (" + keyframes.length + " titik lacak pembicara).");
+        showToast("Auto-crop pembicara diterapkan (" + Math.round(activeClip.cropRect.width) + "% × " + Math.round(activeClip.cropRect.height) + "%), Lembar Kerja tetap utuh.");
       } catch (err) {
         showToast("Gagal memindai bingkai video: " + (err && err.message ? err.message : "Error"));
       } finally {
@@ -24644,10 +25217,20 @@
       if (!activeClip) return;
       const ar = ensureAutoReframeState(activeClip);
       ar.enabled = false;
+      ar.cropApplied = false;
+      activeClip.cropRect = ar.prevCropRect
+        ? normalizeClipCropRect(ar.prevCropRect)
+        : { x: 0, y: 0, width: 100, height: 100 };
+      activeClip.cropPreset = ar.prevCropPreset || "free";
+      delete ar.prevCropRect;
+      delete ar.prevCropPreset;
+      if (typeof syncAllEditorControlsFromActiveClip === "function") {
+        syncAllEditorControlsFromActiveClip();
+      }
       updateAutoReframeUI();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
-      showToast("Pelacakan Ubah Bingkai Otomatis dinonaktifkan.");
+      showToast("Auto-crop Ubah Bingkai Otomatis dinonaktifkan.");
     }
 
     function updateEditorEffectToggles(recordHistory) {
@@ -25692,7 +26275,7 @@
       const style = resolveRichTextStyle(item, "hook", "mozi_pop");
       if (subRow) subRow.classList.toggle("d-none", !style.hasSubLabel);
       if (subEl && document.activeElement !== subEl) subEl.value = style.subLabel || "";
-      const hScalePct = Math.max(40, Math.min(250, Number(item.scalePercent) || 100));
+      const hScalePct = Math.max(35, Math.min(250, Number(item.scalePercent) || 100));
       if (scEl) scEl.value = hScalePct;
       if (scVal) scVal.textContent = hScalePct + "%";
       const yNum = Math.round(item.posY !== undefined ? Number(item.posY) : 18);
@@ -25893,7 +26476,7 @@
       if (startInput && document.activeElement !== startInput) startInput.value = Math.round((Number(item.start) || 0) * 10) / 10;
       if (endInput && document.activeElement !== endInput) endInput.value = Math.round((Number(item.end) || 1) * 10) / 10;
       syncSubtitlePositionControlsUI(item.posX, item.posY);
-      const subSc = Math.max(40, Math.min(250, Number(item.scalePercent) || 85));
+      const subSc = Math.max(35, Math.min(250, Number(item.scalePercent) || 85));
       if (scInput) scInput.value = subSc;
       if (scVal) scVal.textContent = subSc + "%";
 
@@ -25999,7 +26582,7 @@
       const scEl = document.getElementById("propHookScale");
       const scVal = document.getElementById("propHookScaleVal");
       const rawSc = scEl ? Number(scEl.value) : Number(item.scalePercent);
-      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
+      const nextSc = Math.max(35, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 100));
       item.scalePercent = nextSc;
       if (scVal) scVal.textContent = nextSc + "%";
 
@@ -26144,7 +26727,7 @@
       if (readoutEl) readoutEl.textContent = "X: " + clampedX + "% · Y: " + clampedY + "%";
       if (txtEl) item.text = txtEl.value;
       const rawSc = scEl ? Number(scEl.value) : Number(item.scalePercent);
-      const nextSc = Math.max(40, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 85));
+      const nextSc = Math.max(35, Math.min(250, Number.isFinite(rawSc) && rawSc > 0 ? rawSc : 85));
       item.scalePercent = nextSc;
       if (scVal) scVal.textContent = nextSc + "%";
 
@@ -28445,7 +29028,7 @@
         if (badge) badge.classList.add("d-none");
       }
 
-      // 2) Freely Drag Hook & Subtitle Overlays Anywhere (0-100% X/Y + 2-Finger Pinch-to-Zoom 40-250%)
+      // 2) Freely Drag Hook & Subtitle Overlays Anywhere (0-100% X/Y + Corner Resize + 2-Finger Pinch-to-Zoom 35-250%)
       function bindFreeStageOverlayDrag(elId, targetKind, getActiveItem) {
         const el = document.getElementById(elId);
         if (!el || !stage) return;
@@ -28455,6 +29038,8 @@
 
         el.addEventListener("pointerdown", function (ev) {
           if (!activeClip || pinchState.active) return;
+          if (ev.pointerType === "touch" && ev.isPrimary === false) return;
+          const isResizeHandle = Boolean(ev.target && ev.target.closest && ev.target.closest(".editor-text-resize-handle"));
           ev.stopPropagation();
           ev.preventDefault();
           const item = getActiveItem();
@@ -28462,10 +29047,67 @@
 
           if (activeSingleDragCancel) activeSingleDragCancel();
           selectEditorTarget(targetKind, item.id);
-          el.classList.add("is-dragging");
           const rect = stage.getBoundingClientRect();
           const startClientX = ev.clientX;
           const startClientY = ev.clientY;
+
+          if (isResizeHandle) {
+            const defScale = targetKind === "subtitle" ? 85 : 100;
+            const origScale = Math.max(35, Math.min(250, Number(item.scalePercent) || defScale));
+            let resized = false;
+            let cancelled = false;
+
+            function onOverlayResizeMove(moveEv) {
+              if (cancelled || pinchState.active) return;
+              const dx = moveEv.clientX - startClientX;
+              const dy = moveEv.clientY - startClientY;
+              const deltaPct = ((dx * 1.4 + dy * 0.7) / Math.max(120, rect.width)) * 120;
+              if (Math.abs(deltaPct) >= 1) resized = true;
+              const nextScale = Math.max(35, Math.min(250, Math.round(origScale + deltaPct)));
+              item.scalePercent = nextScale;
+              if (targetKind === "subtitle" && editorBatchApplySubPos && Array.isArray(activeClip.subtitles)) {
+                activeClip.subtitles.forEach(function (s) {
+                  s.scalePercent = nextScale;
+                });
+              }
+              el.style.transform = "translate(-50%, -50%) scale(" + (nextScale / 100).toFixed(3) + ")";
+              const scEl = document.getElementById(targetKind === "hook" ? "propHookScale" : "propSubScale");
+              const scVal = document.getElementById(targetKind === "hook" ? "propHookScaleVal" : "propSubScaleVal");
+              if (scEl) scEl.value = nextScale;
+              if (scVal) scVal.textContent = nextScale + "%";
+              showPinchScaleBadge(nextScale);
+            }
+
+            function cleanupOverlayResize(saveHistory) {
+              hidePinchScaleBadge();
+              window.removeEventListener("pointermove", onOverlayResizeMove);
+              window.removeEventListener("pointerup", onOverlayResizeUp);
+              window.removeEventListener("pointercancel", onOverlayResizeUp);
+              if (activeSingleDragCancel === cancelResizeSelf) activeSingleDragCancel = null;
+              if (saveHistory && resized) {
+                updateEditorPreviewAtTime(editorCurrentTime);
+                pushEditorHistorySnapshot();
+              }
+            }
+
+            function cancelResizeSelf() {
+              cancelled = true;
+              cleanupOverlayResize(resized);
+            }
+
+            function onOverlayResizeUp() {
+              if (cancelled) return;
+              cleanupOverlayResize(true);
+            }
+
+            activeSingleDragCancel = cancelResizeSelf;
+            window.addEventListener("pointermove", onOverlayResizeMove);
+            window.addEventListener("pointerup", onOverlayResizeUp);
+            window.addEventListener("pointercancel", onOverlayResizeUp);
+            return;
+          }
+
+          el.classList.add("is-dragging");
           const origX = item.posX !== undefined ? Number(item.posX) : 50;
           const origY = item.posY !== undefined ? Number(item.posY) : (targetKind === "hook" ? 76 : 56);
           let moved = false;
@@ -28496,7 +29138,7 @@
                 s.posY = nextY;
               });
             }
-            const scaleVal = Math.max(0.4, Math.min(2.5, (Number(item.scalePercent) || 100) / 100));
+            const scaleVal = Math.max(0.35, Math.min(2.5, (Number(item.scalePercent) || 100) / 100));
             el.style.left = nextX + "%";
             el.style.top = nextY + "%";
             el.style.bottom = "auto";
@@ -28565,7 +29207,7 @@
             const t1 = ev.touches[0];
             const t2 = ev.touches[1];
             const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-            const curSc = Math.max(40, Math.min(250, Math.round(Number(item.scalePercent) || 85)));
+            const curSc = Math.max(35, Math.min(250, Math.round(Number(item.scalePercent) || 85)));
             pinchState = { active: true, item: item, startDist: Math.max(10, dist), startScale: curSc, changed: false };
             showPinchScaleBadge(curSc);
           }
@@ -28578,7 +29220,7 @@
           const t1 = ev.touches[0];
           const t2 = ev.touches[1];
           const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-          const nextScale = Math.max(40, Math.min(250, Math.round(pinchState.startScale * (dist / pinchState.startDist))));
+          const nextScale = Math.max(35, Math.min(250, Math.round(pinchState.startScale * (dist / pinchState.startDist))));
           if (nextScale !== pinchState.item.scalePercent) {
             pinchState.changed = true;
             pinchState.item.scalePercent = nextScale;
@@ -28612,7 +29254,7 @@
         el.addEventListener("touchcancel", endSubtitlePinch, { passive: true });
       }
 
-      // 2) Multi-Layer Event Delegation for Track 3 Teks Overlays (0-100% Drag + Corner Resize + 2-Finger Pinch Zoom 40-250%)
+      // 2) Multi-Layer Event Delegation for Track 3 Teks Overlays (0-100% Drag + Corner Resize + 2-Finger Pinch Zoom 35-250%)
       const textLayersContainer = document.getElementById("editorTextLayersContainer");
       if (textLayersContainer && stage) {
         let activeTextDragCancel = null;
@@ -28620,6 +29262,7 @@
 
         textLayersContainer.addEventListener("pointerdown", function (ev) {
           if (!activeClip || !Array.isArray(activeClip.hookOverlays) || textPinchState.active) return;
+          if (ev.pointerType === "touch" && ev.isPrimary === false) return;
           const layerEl = ev.target && ev.target.closest ? ev.target.closest(".editor-text-layer[data-hook-id]") : null;
           if (!layerEl) return;
           const hId = layerEl.getAttribute("data-hook-id");
@@ -28641,7 +29284,7 @@
           const startClientY = ev.clientY;
 
           if (isResizeHandle) {
-            const origScale = Math.max(40, Math.min(250, Number(hItem.scalePercent) || 100));
+            const origScale = Math.max(35, Math.min(250, Number(hItem.scalePercent) || 100));
             let resized = false;
             let cancelled = false;
 
@@ -28651,7 +29294,7 @@
               const dy = moveEv.clientY - startClientY;
               const deltaPct = ((dx * 1.4 + dy * 0.7) / Math.max(120, rect.width)) * 120;
               if (Math.abs(deltaPct) >= 1) resized = true;
-              const nextScale = Math.max(40, Math.min(250, Math.round(origScale + deltaPct)));
+              const nextScale = Math.max(35, Math.min(250, Math.round(origScale + deltaPct)));
               hItem.scalePercent = nextScale;
               const liveEl = getLiveLayerEl();
               if (liveEl) liveEl.style.transform = "translate(-50%, -50%) scale(" + (nextScale / 100).toFixed(3) + ")";
@@ -28775,7 +29418,7 @@
             const t1 = ev.touches[0];
             const t2 = ev.touches[1];
             const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-            const curSc = Math.max(40, Math.min(250, Math.round(Number(hItem.scalePercent) || 100)));
+            const curSc = Math.max(35, Math.min(250, Math.round(Number(hItem.scalePercent) || 100)));
             textPinchState = { active: true, hookId: hId, item: hItem, startDist: Math.max(10, dist), startScale: curSc, changed: false };
             showPinchScaleBadge(curSc);
           }
@@ -28788,7 +29431,7 @@
           const t1 = ev.touches[0];
           const t2 = ev.touches[1];
           const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-          const nextScale = Math.max(40, Math.min(250, Math.round(textPinchState.startScale * (dist / textPinchState.startDist))));
+          const nextScale = Math.max(35, Math.min(250, Math.round(textPinchState.startScale * (dist / textPinchState.startDist))));
           if (nextScale !== textPinchState.item.scalePercent) {
             textPinchState.changed = true;
             textPinchState.item.scalePercent = nextScale;
@@ -29051,6 +29694,132 @@
           window.addEventListener("pointercancel", onCropUp);
         });
       }
+
+      // 5) Dedicated Full-Screen Pangkas 3x3 Dashed Crop Box Drag & Corner/Edge Resize
+      const fsCropBoxEl = document.getElementById("fsCropBox");
+      const fsCropSurfaceEl = document.getElementById("fsCropSurface");
+      if (fsCropBoxEl && fsCropSurfaceEl) {
+        fsCropBoxEl.addEventListener("pointerdown", function (ev) {
+          if (!activeClip) return;
+          const handleEl = ev.target && ev.target.closest ? ev.target.closest("[data-fs-crop-handle]") : fsCropBoxEl;
+          const handle = (handleEl && handleEl.getAttribute("data-fs-crop-handle")) || "move";
+          ev.stopPropagation();
+          ev.preventDefault();
+          try {
+            if (handleEl && typeof handleEl.setPointerCapture === "function") {
+              handleEl.setPointerCapture(ev.pointerId);
+            }
+          } catch (e) {}
+
+          const fsVid = document.getElementById("fsCropVideoPlayer");
+          const refVid = (fsVid && fsVid.videoWidth > 0) ? fsVid : document.getElementById("editorVideoPlayer");
+          const dims = getEditorSourceVideoDims(activeClip, refVid);
+          const fitW = Math.max(40, fsCropSurfaceEl.clientWidth || 300);
+          const fitH = Math.max(40, fsCropSurfaceEl.clientHeight || 300);
+          const startRect = getActiveClipCropRect(activeClip);
+          const startX = ev.clientX;
+          const startY = ev.clientY;
+          const presetKey = activeClip.cropPreset || "free";
+          const ratioSpec = CROP_PRESET_RATIOS[presetKey];
+          const lockedAspect = handle === "move"
+            ? null
+            : (ratioSpec === "original" ? (dims.vw / Math.max(1, dims.vh)) : (typeof ratioSpec === "number" ? ratioSpec : null));
+
+          function onFsCropMove(moveEv) {
+            const dxPx = moveEv.clientX - startX;
+            const dyPx = moveEv.clientY - startY;
+
+            const minW = Math.max(24, fitW * 0.12);
+            const minH = Math.max(24, fitH * 0.12);
+            let px = (startRect.x / 100) * fitW;
+            let py = (startRect.y / 100) * fitH;
+            let pw = (startRect.width / 100) * fitW;
+            let ph = (startRect.height / 100) * fitH;
+            const right0 = px + pw;
+            const bottom0 = py + ph;
+
+            if (handle === "move") {
+              px = Math.max(0, Math.min(fitW - pw, px + dxPx));
+              py = Math.max(0, Math.min(fitH - ph, py + dyPx));
+            } else {
+              let nextLeft = px;
+              let nextTop = py;
+              let nextRight = right0;
+              let nextBottom = bottom0;
+
+              if (handle.indexOf("w") !== -1) {
+                nextLeft = Math.max(0, Math.min(right0 - minW, px + dxPx));
+              }
+              if (handle.indexOf("e") !== -1) {
+                nextRight = Math.min(fitW, Math.max(px + minW, right0 + dxPx));
+              }
+              if (handle.indexOf("n") !== -1) {
+                nextTop = Math.max(0, Math.min(bottom0 - minH, py + dyPx));
+              }
+              if (handle.indexOf("s") !== -1) {
+                nextBottom = Math.min(fitH, Math.max(py + minH, bottom0 + dyPx));
+              }
+
+              pw = nextRight - nextLeft;
+              ph = nextBottom - nextTop;
+              px = nextLeft;
+              py = nextTop;
+
+              if (lockedAspect && lockedAspect > 0) {
+                if (handle === "n" || handle === "s") {
+                  const targetW = Math.max(minW, ph * lockedAspect);
+                  const cx = nextLeft + pw / 2;
+                  const clampedW = Math.min(fitW, targetW);
+                  const clampedH = clampedW / lockedAspect;
+                  px = Math.max(0, Math.min(fitW - clampedW, cx - clampedW / 2));
+                  pw = clampedW;
+                  ph = Math.min(fitH, clampedH);
+                  py = handle === "n" ? Math.max(0, bottom0 - ph) : Math.min(fitH - ph, nextTop);
+                } else {
+                  let targetH = Math.max(minH, pw / lockedAspect);
+                  if (handle.indexOf("n") !== -1) {
+                    const maxAvailH = bottom0;
+                    if (targetH > maxAvailH) {
+                      targetH = maxAvailH;
+                      pw = targetH * lockedAspect;
+                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
+                    }
+                    ph = targetH;
+                    py = bottom0 - ph;
+                  } else {
+                    const maxAvailH = fitH - nextTop;
+                    if (targetH > maxAvailH) {
+                      targetH = maxAvailH;
+                      pw = targetH * lockedAspect;
+                      px = handle.indexOf("w") !== -1 ? right0 - pw : nextLeft;
+                    }
+                    ph = targetH;
+                    py = nextTop;
+                  }
+                }
+              }
+            }
+
+            activeClip.cropRect = normalizeClipCropRect({
+              x: (px / fitW) * 100,
+              y: (py / fitH) * 100,
+              width: (pw / fitW) * 100,
+              height: (ph / fitH) * 100
+            });
+            renderFullScreenCropBoxDOM();
+          }
+
+          function onFsCropUp() {
+            window.removeEventListener("pointermove", onFsCropMove);
+            window.removeEventListener("pointerup", onFsCropUp);
+            window.removeEventListener("pointercancel", onFsCropUp);
+          }
+
+          window.addEventListener("pointermove", onFsCropMove);
+          window.addEventListener("pointerup", onFsCropUp);
+          window.addEventListener("pointercancel", onFsCropUp);
+        });
+      }
     })();
 
     function updateEditorPreviewAtTime(t, dtClipSec, skipMobileScrollSync) {
@@ -29126,7 +29895,7 @@
       updateEditorCanvasBackgroundDOM();
 
       if (videoEl && activeClip && activeClip.videoUrl) {
-        applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli");
+        applyVideoCropPanSizing(videoEl, useContain, activeClip.cropAspectRatio || "asli", t);
         if (blurEl) blurEl.classList.toggle("d-none", !isBlurBg || !hasVideoAtPlayhead);
         videoEl.style.opacity = hasVideoAtPlayhead ? "1" : "0.18";
         videoEl.style.filter = filterCss;
@@ -29202,7 +29971,7 @@
             textLayersHost.innerHTML = "";
             stageHookEntries.forEach(function (entry) {
               const h = entry.hook;
-              const hScale = Math.max(0.4, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
+              const hScale = Math.max(0.35, Math.min(2.5, (Number(h.scalePercent) || 100) / 100));
               const layerDiv = document.createElement("div");
               layerDiv.className = "hook-banner-overlay stage-draggable-overlay editor-text-layer" + (entry.isSel ? " is-selected" : "");
               layerDiv.setAttribute("data-hook-id", String(h.id));
@@ -29435,7 +30204,7 @@
       const activeSub = activeClip ? findActiveSubtitleWithLeadIn(activeClip.subtitles, activeClip.start_sec, adjAbsTime) : null;
       const subSpan = document.getElementById("editorSubtitleText");
       if (activeSub && subOverlay && subSpan) {
-        const sScale = Math.max(0.4, Math.min(2.5, (Number(activeSub.scalePercent) || 85) / 100));
+        const sScale = Math.max(0.35, Math.min(2.5, (Number(activeSub.scalePercent) || 85) / 100));
         const subX = Math.max(5, Math.min(95, Math.round(activeSub.posX !== undefined ? Number(activeSub.posX) : 50)));
         const subY = Math.max(5, Math.min(95, Math.round(activeSub.posY !== undefined ? Number(activeSub.posY) : 56)));
         subOverlay.style.left = subX + "%";
@@ -39688,19 +40457,40 @@
         }
       }
 
-      // 3. Auto Reframe
+      // 3. Auto Reframe (Automatic Speaker-Face Crop without altering outer Lembar Kerja)
       if (typeof actions.enableAutoReframe === "boolean") {
         const ar = ensureAutoReframeState(activeClip);
         ar.enabled = actions.enableAutoReframe;
         if (actions.enableAutoReframe) {
-          ar.aspectRatio = activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "9:16";
+          if (!ar.prevCropRect) ar.prevCropRect = Object.assign({}, getActiveClipCropRect(activeClip));
+          if (ar.prevCropPreset === undefined) ar.prevCropPreset = activeClip.cropPreset || "free";
+          ar.cropApplied = true;
+          if (!ar.aspectRatio) ar.aspectRatio = "asli";
           if (!Array.isArray(ar.keyframes) || ar.keyframes.length === 0) {
             ar.keyframes = [{ time: 0, focusX: 0.5, focusY: 0.44, boxW: 0.28, boxH: 0.38 }];
           }
           activeClip._reframeSmoothX = ar.keyframes[0].focusX;
           activeClip._reframeSmoothY = ar.keyframes[0].focusY;
-          appliedBadges.push("✓ Auto Reframe");
+          activeClip._reframeSmoothW = ar.keyframes[0].boxW;
+          activeClip._reframeSmoothH = ar.keyframes[0].boxH;
+          activeClip.cropRect = computeSpeakerAutoCropRect(
+            activeClip,
+            ar.keyframes,
+            ar.aspectRatio,
+            document.getElementById("editorVideoPlayer")
+          );
+          activeClip.cropPreset = ar.aspectRatio !== "asli"
+            ? ar.aspectRatio
+            : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
+          appliedBadges.push("✓ Auto-Crop Pembicara");
         } else {
+          ar.cropApplied = false;
+          if (ar.prevCropRect) {
+            activeClip.cropRect = normalizeClipCropRect(ar.prevCropRect);
+            activeClip.cropPreset = ar.prevCropPreset || "free";
+            delete ar.prevCropRect;
+            delete ar.prevCropPreset;
+          }
           appliedBadges.push("✓ Auto Reframe Nonaktif");
         }
         updateAutoReframeUI();

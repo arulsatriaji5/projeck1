@@ -140,8 +140,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
       const cropH = Math.max(10, Math.min(100, Number(rawCrop.height ?? 100)));
       const cropX = Math.max(0, Math.min(100 - cropW, Number(rawCrop.x ?? 0)));
       const cropY = Math.max(0, Math.min(100 - cropH, Number(rawCrop.y ?? 0)));
-      const hookScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.hookScale ?? 100) || 100) / 100));
-      const subScaleMult = Math.max(0.4, Math.min(2.5, (Number(clip.subtitleScale ?? 85) || 85) / 100));
+      const cropRotRad = ((Number(clip.cropRotation) || 0) * Math.PI) / 180;
+      const hookScaleMult = Math.max(0.35, Math.min(2.5, (Number(clip.hookScale ?? 100) || 100) / 100));
+      const subScaleMult = Math.max(0.35, Math.min(2.5, (Number(clip.subtitleScale ?? 85) || 85) / 100));
+      const hookPosXPct = Math.max(5, Math.min(95, Number(clip.hookPosX ?? 50)));
+      const hookPosYPct = Math.max(5, Math.min(95, Number(clip.hookPosY ?? (clip.hookPosition === 'bottom' ? 76 : 16))));
+      const subPosXPct = Math.max(5, Math.min(95, Number(clip.subtitlePosX ?? 50)));
+      const subPosYPct = Math.max(5, Math.min(95, Number(clip.subtitlePosY ?? 62)));
 
       for (let f = 0; f <= totalFrames; f++) {
         if (cancelFlagRef.current) break;
@@ -181,9 +186,15 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             const scale = baseScale * cropZoom;
             const dw = sw * scale;
             const dh = sh * scale;
-            const dx = (w - dw) / 2 + cropPanX * w;
-            const dy = (h - dh) / 2 + cropPanY * h;
-            ctx.drawImage(hiddenVideo, sx, sy, sw, sh, dx, dy, dw, dh);
+            const cx = w / 2 + cropPanX * w;
+            const cy = h / 2 + cropPanY * h;
+            ctx.save();
+            ctx.translate(cx, cy);
+            if (cropRotRad !== 0) {
+              ctx.rotate(cropRotRad);
+            }
+            ctx.drawImage(hiddenVideo, sx, sy, sw, sh, -dw / 2, -dh / 2, dw, dh);
+            ctx.restore();
           } catch {
             // fallback backdrop already drawn
           }
@@ -230,9 +241,10 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             Math.max(Math.round(w * 0.36 * hookScaleMult), widestLine + padX * 2)
           );
           const boxH = lines.length * lineHeight + padY * 2;
-          const centerY = clip.hookPosition === 'bottom' ? h * 0.76 : h * 0.16;
-          const boxX = (w - boxW) / 2;
-          const boxY = centerY - boxH / 2;
+          const centerX = w * (hookPosXPct / 100);
+          const centerY = h * (hookPosYPct / 100);
+          const boxX = Math.max(8, Math.min(w - boxW - 8, centerX - boxW / 2));
+          const boxY = Math.max(8, Math.min(h - boxH - 8, centerY - boxH / 2));
           const radius = Math.round(18 * scaleFactor);
 
           const isWhiteCard = clip.hookPosition === 'top' || clip.hookTemplate === 'quote_white';
@@ -253,7 +265,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
           ctx.fillStyle = isWhiteCard ? '#0F172A' : '#FFFFFF';
           const firstLineY = boxY + padY + lineHeight / 2;
           lines.forEach((line, idx) => {
-            ctx.fillText(line, w / 2, firstLineY + idx * lineHeight, boxW - padX * 1.4);
+            ctx.fillText(line, boxX + boxW / 2, firstLineY + idx * lineHeight, boxW - padX * 1.4);
           });
           ctx.restore();
         }
@@ -269,9 +281,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ clip, isOpen, onClose 
             ctx.textBaseline = 'middle';
             ctx.lineWidth = Math.max(2, Math.round(w * 0.008 * subScaleMult));
             ctx.strokeStyle = '#000000';
-            ctx.strokeText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.9);
+            const subCenterX = w * (subPosXPct / 100);
+            const subCenterY = h * (subPosYPct / 100);
+            ctx.strokeText(cap.text.toUpperCase(), subCenterX, subCenterY, w * 0.9);
             ctx.fillStyle = '#FACC15';
-            ctx.fillText(cap.text.toUpperCase(), w / 2, h * 0.62, w * 0.9);
+            ctx.fillText(cap.text.toUpperCase(), subCenterX, subCenterY, w * 0.9);
             ctx.restore();
           }
         }

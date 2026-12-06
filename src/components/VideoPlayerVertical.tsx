@@ -167,14 +167,30 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [liveHookScale, setLiveHookScale] = useState<number | null>(null);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number }>({ w: 1280, h: 720 });
   const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 320, h: 568 });
+  const [cropModalSize, setCropModalSize] = useState<{ w: number; h: number }>({ w: 320, h: 480 });
   const [cropDraft, setCropDraft] = useState<CropRectBox | null>(null);
+  const [isCropModalPlaying, setIsCropModalPlaying] = useState(false);
+  const [selectedStageOverlay, setSelectedStageOverlay] = useState<'subtitle' | 'hook' | null>(null);
+  const [liveSubPos, setLiveSubPos] = useState<{ x: number; y: number } | null>(null);
+  const [liveHookPos, setLiveHookPos] = useState<{ x: number; y: number } | null>(null);
 
   const stageFrameRef = useRef<HTMLDivElement | null>(null);
+  const cropStageRef = useRef<HTMLDivElement | null>(null);
+  const cropVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoElementRef = useRef<HTMLVideoElement | null>(null);
   const bgVideoElementRef = useRef<HTMLVideoElement | null>(null);
   const splitBottomVideoRef = useRef<HTMLVideoElement | null>(null);
   const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
   const remotionPlayerRef = useRef<PlayerRef | null>(null);
+  const cropSnapshotRef = useRef<{
+    cropRect?: ClipItem['cropRect'];
+    cropPreset?: ClipItem['cropPreset'];
+    cropRotation?: number;
+    clipCropZoom?: number;
+    clipCropPanX?: number;
+    clipCropPanY?: number;
+    framingLayout?: ClipItem['framingLayout'];
+  } | null>(null);
   const cropDragRef = useRef<{
     handle: 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'w' | 'e';
     startX: number;
@@ -189,6 +205,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     startDist: number;
     startScale: number;
   } | null>(null);
+  const overlayDragRef = useRef<{
+    target: 'subtitle' | 'hook';
+    mode: 'move' | 'resize';
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    origScale: number;
+    stageW: number;
+    stageH: number;
+    moved: boolean;
+  } | null>(null);
   const pinchBadgeTimerRef = useRef<number | null>(null);
   const justPinchedUntilRef = useRef<number>(0);
 
@@ -201,7 +229,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   useEffect(() => {
     setLiveSubScale(null);
     setLiveHookScale(null);
+    setLiveSubPos(null);
+    setLiveHookPos(null);
+    setSelectedStageOverlay(null);
     setCropDraft(null);
+    setIsCropModalPlaying(false);
   }, [clip.id]);
 
   // Capture instant 0ms thumbnail whenever trimStart / trimEnd changes
@@ -230,6 +262,26 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     ro.observe(el);
     return () => ro.disconnect();
   }, [aspectRatio, naturalSize.w, naturalSize.h, isPangkasOpen]);
+
+  useEffect(() => {
+    if (!isPangkasOpen) return;
+    const el = cropStageRef.current;
+    if (!el) return;
+    const updateCropModalSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 20 && rect.height > 20) {
+        setCropModalSize({ w: rect.width, h: rect.height });
+      }
+    };
+    updateCropModalSize();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateCropModalSize);
+      return () => window.removeEventListener('resize', updateCropModalSize);
+    }
+    const ro = new ResizeObserver(updateCropModalSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isPangkasOpen, naturalSize.w, naturalSize.h]);
 
   const { framingLayout } = resolveClipFraming({
     ...clip,
@@ -274,25 +326,37 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       : null;
 
   const effectiveSubScale = Math.max(
-    40,
+    35,
     Math.min(250, Math.round(liveSubScale ?? Number(clip.subtitleScale ?? 85)))
   );
   const effectiveHookScale = Math.max(
-    40,
+    35,
     Math.min(250, Math.round(liveHookScale ?? Number(clip.hookScale ?? 100)))
   );
+  const activeSubPosX = Math.max(5, Math.min(95, Math.round(liveSubPos?.x ?? clip.subtitlePosX ?? 50)));
+  const activeSubPosY = Math.max(5, Math.min(95, Math.round(liveSubPos?.y ?? clip.subtitlePosY ?? subSpec.subtitleY)));
+  const activeHookPosX = Math.max(5, Math.min(95, Math.round(liveHookPos?.x ?? clip.hookPosX ?? 50)));
+  const activeHookPosY = Math.max(
+    5,
+    Math.min(95, Math.round(liveHookPos?.y ?? clip.hookPosY ?? (clip.hookPosition === 'top' ? 16 : 76)))
+  );
+  const cropRotation = Math.max(-45, Math.min(45, Math.round(Number(clip.cropRotation) || 0)));
+
   const clipTransformStyle: React.CSSProperties = {
-    transform: `scale(${(clipCropZoom / 100).toFixed(3)}) translate(${clipCropPanX}%, ${clipCropPanY}%)`,
+    transform: `scale(${(clipCropZoom / 100).toFixed(3)}) translate(${clipCropPanX}%, ${clipCropPanY}%) rotate(${cropRotation}deg)`,
     transformOrigin: 'center center',
   };
 
-  // Source video fitted strictly (contain) inside stage while Pangkas overlay is active
-  const sourceFitBox =
-    sourceAspectRatio > stageAspect
-      ? { w: stageW, h: stageW / sourceAspectRatio }
-      : { w: stageH * sourceAspectRatio, h: stageH };
+  // Source video fitted strictly (contain) inside full-screen Pangkas canvas
+  const modalW = Math.max(60, cropModalSize.w || 320);
+  const modalH = Math.max(60, cropModalSize.h || 480);
+  const modalAspect = modalW / modalH;
+  const modalSourceFitBox =
+    sourceAspectRatio > modalAspect
+      ? { w: modalW, h: modalW / sourceAspectRatio }
+      : { w: modalH * sourceAspectRatio, h: modalH };
 
-  // Cropped video viewport inside stage when Pangkas editor is closed
+  // Cropped video viewport inside main stage
   const croppedAspectRatio =
     (vw * (activeCropRect.width / 100)) / Math.max(1, vh * (activeCropRect.height / 100));
   const isContainFraming = framingLayout === 'blur-backdrop-center';
@@ -338,11 +402,216 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     onUpdateClipTransform?.({ cropRect: nextRect, cropPreset: preset });
   };
 
+  const getAspectRatioNumericValue = (ratioKey: AspectRatioType): number => {
+    switch (ratioKey) {
+      case '16:9':
+        return 16 / 9;
+      case '1:1':
+        return 1;
+      case '4:5':
+        return 4 / 5;
+      case '3:4':
+        return 3 / 4;
+      case '4:3':
+        return 4 / 3;
+      case '5:8':
+        return 5 / 8;
+      case '2:1':
+        return 2;
+      case '2.35:1':
+        return 2.35;
+      case '1.85:1':
+        return 1.85;
+      case '9:16':
+        return 9 / 16;
+      case 'original':
+      default:
+        return sourceAspectRatio;
+    }
+  };
+
+  const detectAndApplySpeakerAutoCrop = async (
+    targetAspectKey: AspectRatioType,
+    enableReframe = true
+  ) => {
+    let focusX = 0.5;
+    let focusY = 0.36;
+    let boxH = 0.34;
+
+    const vid = videoElementRef.current;
+    if (vid && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+      try {
+        const sw = 160;
+        const sh = 90;
+        const scanCanvas = document.createElement('canvas');
+        scanCanvas.width = sw;
+        scanCanvas.height = sh;
+        const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(vid, 0, 0, sw, sh);
+          let detected = false;
+          const FaceDetectorCtor = (window as unknown as { FaceDetector?: new (opts?: { fastMode?: boolean; maxDetectedFaces?: number }) => { detect: (src: HTMLCanvasElement) => Promise<Array<{ boundingBox: DOMRectReadOnly }>> } }).FaceDetector;
+          if (typeof FaceDetectorCtor === 'function') {
+            try {
+              const fd = new FaceDetectorCtor({ fastMode: true, maxDetectedFaces: 4 });
+              const faces = await fd.detect(scanCanvas);
+              if (Array.isArray(faces) && faces.length > 0) {
+                const best = faces.slice().sort(
+                  (a, b) =>
+                    b.boundingBox.width * b.boundingBox.height -
+                    a.boundingBox.width * a.boundingBox.height
+                )[0];
+                const bb = best.boundingBox;
+                focusX = Math.max(0.1, Math.min(0.9, (bb.x + bb.width / 2) / sw));
+                focusY = Math.max(0.14, Math.min(0.82, (bb.y + bb.height / 2) / sh));
+                boxH = Math.max(0.18, Math.min(0.6, bb.height / sh));
+                detected = true;
+              }
+            } catch {
+              // fallback to skin-tone centroid detection
+            }
+          }
+          if (!detected) {
+            const imgData = ctx.getImageData(0, 0, sw, sh).data;
+            let sumX = 0;
+            let sumY = 0;
+            let wt = 0;
+            const minY = Math.floor(sh * 0.08);
+            const maxY = Math.floor(sh * 0.78);
+            for (let yy = minY; yy < maxY; yy++) {
+              for (let xx = Math.floor(sw * 0.06); xx < Math.floor(sw * 0.94); xx++) {
+                const idx = (yy * sw + xx) * 4;
+                const r = imgData[idx];
+                const g = imgData[idx + 1];
+                const b = imgData[idx + 2];
+                if (r > 90 && g > 38 && b > 18 && r > g && r > b && r - Math.min(g, b) > 14) {
+                  sumX += xx;
+                  sumY += yy;
+                  wt += 1;
+                }
+              }
+            }
+            if (wt > 18) {
+              focusX = Math.max(0.12, Math.min(0.88, sumX / wt / sw));
+              focusY = Math.max(0.18, Math.min(0.72, sumY / wt / sh));
+            }
+          }
+        }
+      } catch {
+        // cross-origin frame fallback uses balanced upper-center speaker coordinates
+      }
+    }
+
+    const effectiveTargetRatio =
+      targetAspectKey === 'original'
+        ? aspectRatio === 'original'
+          ? sourceAspectRatio
+          : getAspectRatioNumericValue(aspectRatio)
+        : getAspectRatioNumericValue(targetAspectKey);
+
+    let maxW = 100;
+    let maxH = 100;
+    if (effectiveTargetRatio < sourceAspectRatio) {
+      maxH = 100;
+      maxW = Math.max(15, Math.min(100, (effectiveTargetRatio / sourceAspectRatio) * 100));
+    } else {
+      maxW = 100;
+      maxH = Math.max(15, Math.min(100, (sourceAspectRatio / effectiveTargetRatio) * 100));
+    }
+
+    // Tighten around face + upper torso when target aspect matches source closely
+    const tightenScale = maxW >= 88 && maxH >= 88 ? 0.78 : 1;
+    const wPct = Math.max(15, Math.min(100, maxW * tightenScale));
+    const hPct = Math.max(15, Math.min(100, maxH * tightenScale));
+    const targetCenterY = Math.max(0.18, Math.min(0.78, focusY + boxH * 0.22));
+    const xPct = Math.max(0, Math.min(100 - wPct, focusX * 100 - wPct / 2));
+    const yPct = Math.max(0, Math.min(100 - hPct, targetCenterY * 100 - hPct / 2));
+
+    const nextRect = normalizeCropRect({
+      x: xPct,
+      y: yPct,
+      width: wPct,
+      height: hPct,
+    });
+    const matchedPreset = CROP_PRESET_OPTIONS.some((p) => p.id === targetAspectKey)
+      ? (targetAspectKey as CropPresetType)
+      : CROP_PRESET_OPTIONS.some((p) => p.id === aspectRatio)
+      ? (aspectRatio as CropPresetType)
+      : 'free';
+
+    setCropDraft(null);
+    onUpdateClipTransform?.({
+      autoReframeEnabled: enableReframe,
+      autoReframeTargetAspect: targetAspectKey,
+      autoReframeSpeed: clip.autoReframeSpeed || 'normal',
+      cropRect: nextRect,
+      cropPreset: matchedPreset,
+      clipCropPanX: 0,
+      clipCropPanY: 0,
+    });
+  };
+
+  const openFullScreenPangkas = () => {
+    if (videoElementRef.current && !videoElementRef.current.paused) {
+      videoElementRef.current.pause();
+    }
+    bgVideoElementRef.current?.pause();
+    splitBottomVideoRef.current?.pause();
+    if (isYoutubeMode && isPlaying) {
+      sendYtCommand('pauseVideo');
+    }
+    setIsPlaying(false);
+    setIsCropModalPlaying(false);
+    setIsRasioPanelOpen(false);
+    setIsAutoReframeOpen(false);
+    cropSnapshotRef.current = {
+      cropRect: clip.cropRect ? { ...clip.cropRect } : { ...DEFAULT_CROP_RECT },
+      cropPreset: clip.cropPreset || 'free',
+      cropRotation: Number(clip.cropRotation) || 0,
+      clipCropZoom: clip.clipCropZoom ?? 100,
+      clipCropPanX: clip.clipCropPanX ?? 0,
+      clipCropPanY: clip.clipCropPanY ?? 0,
+      framingLayout: clip.framingLayout,
+    };
+    setCropDraft(null);
+    setIsPangkasOpen(true);
+  };
+
+  const handleCancelPangkas = () => {
+    if (cropVideoRef.current && !cropVideoRef.current.paused) {
+      cropVideoRef.current.pause();
+    }
+    setIsCropModalPlaying(false);
+    setCropDraft(null);
+    if (cropSnapshotRef.current) {
+      onUpdateClipTransform?.(cropSnapshotRef.current);
+      cropSnapshotRef.current = null;
+    }
+    setIsPangkasOpen(false);
+  };
+
+  const handleResetPangkas = () => {
+    setCropDraft(null);
+    onUpdateClipTransform?.({
+      cropRect: DEFAULT_CROP_RECT,
+      cropPreset: 'free',
+      cropRotation: 0,
+      clipCropZoom: 100,
+      clipCropPanX: 0,
+      clipCropPanY: 0,
+    });
+  };
+
   const handleConfirmPangkas = () => {
+    if (cropVideoRef.current && !cropVideoRef.current.paused) {
+      cropVideoRef.current.pause();
+    }
+    setIsCropModalPlaying(false);
     if (cropDraft) {
       onUpdateClipTransform?.({ cropRect: cropDraft });
       setCropDraft(null);
     }
+    cropSnapshotRef.current = null;
     setIsPangkasOpen(false);
   };
 
@@ -362,8 +631,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       startX: e.clientX,
       startY: e.clientY,
       startRect: activeCropRect,
-      fitW: Math.max(40, sourceFitBox.w),
-      fitH: Math.max(40, sourceFitBox.h),
+      fitW: Math.max(40, modalSourceFitBox.w),
+      fitH: Math.max(40, modalSourceFitBox.h),
       lockedAspect: handle === 'move' ? null : activePresetRatio,
     };
   };
@@ -505,6 +774,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     if (e.touches.length !== 2) return;
     e.stopPropagation();
     e.preventDefault();
+    overlayDragRef.current = null;
+    setSelectedStageOverlay(target);
     const startDist = Math.max(12, getTouchDistance(e.touches));
     const startScale = target === 'subtitle' ? effectiveSubScale : effectiveHookScale;
     pinchStateRef.current = { target, startDist, startScale };
@@ -523,7 +794,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     e.preventDefault();
     const dist = Math.max(12, getTouchDistance(e.touches));
     const nextPct = Math.max(
-      40,
+      35,
       Math.min(250, Math.round(pinchStateRef.current.startScale * (dist / pinchStateRef.current.startDist)))
     );
     justPinchedUntilRef.current = Date.now() + 450;
@@ -544,6 +815,83 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       pinchStateRef.current = null;
     }
   };
+
+  const startOverlayPointer = (
+    target: 'subtitle' | 'hook',
+    mode: 'move' | 'resize',
+    e: React.PointerEvent<HTMLElement>
+  ) => {
+    if (pinchStateRef.current) return;
+    e.stopPropagation();
+    e.preventDefault();
+    setSelectedStageOverlay(target);
+    const rect = stageFrameRef.current?.getBoundingClientRect();
+    overlayDragRef.current = {
+      target,
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: target === 'subtitle' ? activeSubPosX : activeHookPosX,
+      origY: target === 'subtitle' ? activeSubPosY : activeHookPosY,
+      origScale: target === 'subtitle' ? effectiveSubScale : effectiveHookScale,
+      stageW: Math.max(80, rect?.width || stageW),
+      stageH: Math.max(80, rect?.height || stageH),
+      moved: false,
+    };
+  };
+
+  useEffect(() => {
+    const onMove = (ev: PointerEvent) => {
+      const drag = overlayDragRef.current;
+      if (!drag || pinchStateRef.current) return;
+      const dx = ev.clientX - drag.startX;
+      const dy = ev.clientY - drag.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) drag.moved = true;
+
+      if (drag.mode === 'resize') {
+        const deltaPct = ((dx * 1.4 + dy * 0.7) / Math.max(120, drag.stageW)) * 120;
+        const nextPct = Math.max(35, Math.min(250, Math.round(drag.origScale + deltaPct)));
+        if (drag.target === 'subtitle') {
+          setLiveSubScale(nextPct);
+          onUpdateClipTransform?.({ subtitleScale: nextPct });
+        } else {
+          setLiveHookScale(nextPct);
+          onUpdateClipTransform?.({ hookScale: nextPct });
+        }
+        showPinchPercentageBadge(nextPct);
+      } else {
+        let nextX = Math.max(5, Math.min(95, Math.round(drag.origX + (dx / drag.stageW) * 100)));
+        let nextY = Math.max(5, Math.min(95, Math.round(drag.origY + (dy / drag.stageH) * 100)));
+        if (Math.abs(nextX - 50) <= 2) nextX = 50;
+        if (Math.abs(nextY - 50) <= 2) nextY = 50;
+        if (drag.target === 'subtitle') {
+          setLiveSubPos({ x: nextX, y: nextY });
+          onUpdateClipTransform?.({ subtitlePosX: nextX, subtitlePosY: nextY });
+        } else {
+          setLiveHookPos({ x: nextX, y: nextY });
+          onUpdateClipTransform?.({ hookPosX: nextX, hookPosY: nextY });
+        }
+      }
+    };
+
+    const onUp = () => {
+      const drag = overlayDragRef.current;
+      if (!drag) return;
+      overlayDragRef.current = null;
+      if (!drag.moved && drag.mode === 'move' && Date.now() > justPinchedUntilRef.current) {
+        // Plain tap selects overlay; second tap can toggle playback without blocking selection
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [onUpdateClipTransform, stageW, stageH]);
 
   const directCandidate = clip.mp4Url || clip.videoSrc || videoSrc || '';
   const hasDirectVideo = isDirectPlayableMediaUrl(directCandidate);
@@ -1088,11 +1436,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              setIsPangkasOpen((prev) => !prev);
-              setIsRasioPanelOpen(false);
-              setIsAutoReframeOpen(false);
-            }}
+            onClick={openFullScreenPangkas}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
               isPangkasOpen
                 ? 'bg-[#2563EB] border-[#2563EB] text-white'
@@ -1100,7 +1444,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             }`}
             title="Pangkas (Crop) Bingkai Video"
           >
-            <Crop className="w-3.5 h-3.5 text-emerald-400" />
+            <Crop className="w-3.5 h-3.5 text-[#3B82F6]" />
             <span>Pangkas (Crop)</span>
           </button>
 
@@ -1174,11 +1518,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setIsPangkasOpen(true);
-                setIsAutoReframeOpen(false);
-                setIsRasioPanelOpen(false);
-              }}
+              onClick={openFullScreenPangkas}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] text-white font-bold cursor-pointer whitespace-nowrap"
             >
               <Crop className="w-3.5 h-3.5" />
@@ -1211,13 +1551,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
       )}
 
-      {/* Ubah Bingkai Otomatis (Auto Reframe) Panel (Mobile & Desktop) */}
+      {/* Ubah Bingkai Otomatis (Auto-Crop Wajah Pembicara tanpa Mengubah Lembar Kerja) */}
       {isAutoReframeOpen && (
-        <div className="w-full mb-2 px-3 py-2.5 rounded-xl bg-slate-900/95 border border-[#2563EB]/40 flex flex-col gap-2.5 text-xs z-30 shadow-xl">
+        <div className="w-full mb-2 px-3 py-2.5 rounded-xl bg-[#0A192F] border border-[#2563EB]/45 flex flex-col gap-2.5 text-xs z-30 shadow-xl">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold text-sky-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#2563EB]" />
-              Ubah Bingkai Otomatis (Rasio Aspek Target)
+              <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
+              Ubah Bingkai Otomatis (Auto-Crop Wajah Pembicara)
             </span>
             <button
               type="button"
@@ -1230,36 +1570,32 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           </div>
 
           <div className="grid grid-cols-5 gap-1.5">
-            {ASPECT_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => {
-                  setAspectRatio(opt.value);
-                  onUpdateClipTransform?.({
-                    aspectRatio: opt.value,
-                    framingLayout: opt.value === 'original' ? 'blur-backdrop-center' : 'full-bleed',
-                    clipCropPanX: 0,
-                    clipCropPanY: 0,
-                    autoReframeEnabled: opt.value !== 'original',
-                    autoReframeSpeed: clip.autoReframeSpeed || 'normal',
-                  });
-                }}
-                className={`px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap font-mono flex flex-col items-center justify-center gap-1 ${
-                  aspectRatio === opt.value
-                    ? 'bg-[#2563EB] text-white shadow-sm'
-                    : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70'
-                }`}
-              >
-                <span
-                  className={`inline-block rounded-[2px] border-[1.5px] ${
-                    opt.dashed ? 'border-dashed' : 'border-solid'
-                  } ${aspectRatio === opt.value ? 'border-white' : 'border-slate-400'}`}
-                  style={{ width: `${opt.glyphW}px`, height: `${opt.glyphH}px` }}
-                />
-                <span>{opt.label}</span>
-              </button>
-            ))}
+            {ASPECT_OPTIONS.map((opt) => {
+              const activeTarget = clip.autoReframeTargetAspect || 'original';
+              const isSelected = activeTarget === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    void detectAndApplySpeakerAutoCrop(opt.value, true);
+                  }}
+                  className={`px-1.5 py-1.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap font-mono flex flex-col items-center justify-center gap-1 ${
+                    isSelected
+                      ? 'bg-[#2563EB] text-white border border-[#3B82F6] shadow-sm'
+                      : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  <span
+                    className={`inline-block rounded-[2px] border-[1.5px] ${
+                      opt.dashed ? 'border-dashed' : 'border-solid'
+                    } ${isSelected ? 'border-white' : 'border-slate-400'}`}
+                    style={{ width: `${opt.glyphW}px`, height: `${opt.glyphH}px` }}
+                  />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
@@ -1273,7 +1609,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer ${
                     (clip.autoReframeSpeed || 'normal') === spd
                       ? 'bg-[#2563EB] text-white'
-                      : 'bg-slate-800 text-slate-300 hover:text-white'
+                      : 'bg-slate-900 text-slate-300 hover:text-white border border-slate-800'
                   }`}
                 >
                   {spd === 'slow' ? 'Lambat' : spd === 'fast' ? 'Cepat' : 'Normal'}
@@ -1283,16 +1619,23 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             <button
               type="button"
               onClick={() => {
-                onUpdateClipTransform?.({
-                  autoReframeEnabled: !clip.autoReframeEnabled,
-                  clipCropPanX: 0,
-                  clipCropPanY: 0,
-                });
+                if (clip.autoReframeEnabled) {
+                  setCropDraft(null);
+                  onUpdateClipTransform?.({
+                    autoReframeEnabled: false,
+                    cropRect: DEFAULT_CROP_RECT,
+                    cropPreset: 'free',
+                    clipCropPanX: 0,
+                    clipCropPanY: 0,
+                  });
+                } else {
+                  void detectAndApplySpeakerAutoCrop(clip.autoReframeTargetAspect || 'original', true);
+                }
               }}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap ${
                 clip.autoReframeEnabled
-                  ? 'bg-emerald-500 text-gray-950'
-                  : 'bg-[#2563EB] text-white'
+                  ? 'bg-[#2563EB] text-white ring-1 ring-[#3B82F6]'
+                  : 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700'
               }`}
             >
               {clip.autoReframeEnabled ? 'Fokus Pembicara Aktif' : 'Aktifkan Fokus Pembicara'}
@@ -1330,7 +1673,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             <span className="whitespace-nowrap font-bold">Ukuran Teks ({effectiveSubScale}%)</span>
             <input
               type="range"
-              min={40}
+              min={35}
               max={250}
               step={2}
               value={effectiveSubScale}
@@ -1401,133 +1744,324 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
       )}
 
-      {/* Pangkas (Crop) Panel (Mobile & Desktop) */}
+      {/* Dedicated CapCut-Style Full-Screen Pangkas (Crop) Mode with X (Cancel/Revert) & Check (Apply) */}
       {isPangkasOpen && (
-        <div className="w-full mb-2 px-3 py-2.5 rounded-xl bg-slate-900/95 border border-[#2563EB]/40 flex flex-col gap-2.5 text-xs z-30 shadow-xl">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold text-emerald-400 flex items-center gap-1.5 whitespace-nowrap">
-              <Crop className="w-3.5 h-3.5" />
-              Rasio Potong Video ({Math.round(activeCropRect.width)}% × {Math.round(activeCropRect.height)}%)
-            </span>
+        <div className="fixed inset-0 z-[90] bg-[#0A192F] flex flex-col justify-between select-none text-white">
+          {/* Top Confirmation Bar: X (Cancel/Revert) | Pangkas | Check (Apply) */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-blue-500/25 bg-[#0A192F] shrink-0">
+            <button
+              type="button"
+              onClick={handleCancelPangkas}
+              aria-label="Batalkan Pangkas"
+              className="w-10 h-10 rounded-full bg-[#112240] hover:bg-[#1a2f52] border border-slate-700 flex items-center justify-center text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setCropDraft(null);
-                  onUpdateClipTransform?.({
-                    cropRect: DEFAULT_CROP_RECT,
-                    cropPreset: 'free',
-                    clipCropZoom: 100,
-                    clipCropPanX: 0,
-                    clipCropPanY: 0,
-                  });
+            <div className="flex flex-col items-center">
+              <span className="text-sm font-extrabold tracking-tight text-white">Pangkas</span>
+              <span className="text-[10px] font-mono font-bold text-[#3B82F6]">
+                {Math.round(activeCropRect.width)}% × {Math.round(activeCropRect.height)}%
+                {cropRotation !== 0 ? ` · ${cropRotation > 0 ? '+' : ''}${cropRotation}°` : ''}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmPangkas}
+              aria-label="Konfirmasi Pangkas"
+              className="w-10 h-10 rounded-full bg-[#2563EB] hover:bg-[#3B82F6] border border-[#3B82F6] flex items-center justify-center text-white font-black shadow-lg cursor-pointer"
+            >
+              <Check className="w-5 h-5 stroke-[2.75]" />
+            </button>
+          </div>
+
+          {/* Center Full Uncropped Source Video + Draggable 3x3 Dashed Crop Box */}
+          <div
+            ref={cropStageRef}
+            className="flex-1 min-h-0 relative flex items-center justify-center p-4 bg-black overflow-hidden"
+          >
+            <div
+              className="relative shrink-0 overflow-hidden bg-black"
+              style={{
+                width: `${modalSourceFitBox.w}px`,
+                height: `${modalSourceFitBox.h}px`,
+              }}
+            >
+              {isYoutubeMode ? (
+                <img
+                  src={effectivePoster}
+                  alt={clip.title}
+                  className="w-full h-full object-contain block pointer-events-none"
+                  style={{
+                    transform: cropRotation !== 0 ? `rotate(${cropRotation}deg)` : undefined,
+                  }}
+                />
+              ) : (
+                <video
+                  ref={cropVideoRef}
+                  src={effectiveDirectSrc}
+                  poster={effectivePoster}
+                  playsInline
+                  muted
+                  preload="auto"
+                  onLoadedMetadata={(e) => {
+                    const v = e.currentTarget;
+                    if (v.videoWidth > 0 && v.videoHeight > 0) {
+                      setNaturalSize({ w: v.videoWidth, h: v.videoHeight });
+                    }
+                    try {
+                      v.currentTime = (Number(clip.startTime) || 0) + Math.max(0, currentTime);
+                    } catch {
+                      // ignore seek timing
+                    }
+                  }}
+                  onTimeUpdate={(e) => {
+                    const v = e.currentTarget;
+                    if (!isCropModalPlaying) return;
+                    const clipStart = Math.max(0, Number(clip.startTime) || 0);
+                    const rel = Math.max(0, v.currentTime - clipStart);
+                    if (rel >= totalClipSeconds) {
+                      v.pause();
+                      setIsCropModalPlaying(false);
+                      setCurrentTime(totalClipSeconds);
+                    } else {
+                      setCurrentTime(rel);
+                    }
+                  }}
+                  onPlay={() => setIsCropModalPlaying(true)}
+                  onPause={() => setIsCropModalPlaying(false)}
+                  onEnded={() => setIsCropModalPlaying(false)}
+                  className="w-full h-full object-fill block pointer-events-none"
+                  style={{
+                    transform: cropRotation !== 0 ? `rotate(${cropRotation}deg)` : undefined,
+                  }}
+                />
+              )}
+
+              {/* 4-Region Dim Mask Outside Crop Box */}
+              <div
+                className="absolute inset-x-0 top-0 bg-black/60 pointer-events-none z-[22]"
+                style={{ height: `${activeCropRect.y}%` }}
+              />
+              <div
+                className="absolute inset-x-0 bottom-0 bg-black/60 pointer-events-none z-[22]"
+                style={{ height: `${Math.max(0, 100 - activeCropRect.y - activeCropRect.height)}%` }}
+              />
+              <div
+                className="absolute left-0 bg-black/60 pointer-events-none z-[22]"
+                style={{
+                  top: `${activeCropRect.y}%`,
+                  height: `${activeCropRect.height}%`,
+                  width: `${activeCropRect.x}%`,
                 }}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer whitespace-nowrap"
+              />
+              <div
+                className="absolute right-0 bg-black/60 pointer-events-none z-[22]"
+                style={{
+                  top: `${activeCropRect.y}%`,
+                  height: `${activeCropRect.height}%`,
+                  width: `${Math.max(0, 100 - activeCropRect.x - activeCropRect.width)}%`,
+                }}
+              />
+
+              {/* Interactive Draggable 3x3 Dashed Crop Frame */}
+              <div
+                role="presentation"
+                onPointerDown={(e) => handleCropPointerDown('move', e)}
+                style={{
+                  left: `${activeCropRect.x}%`,
+                  top: `${activeCropRect.y}%`,
+                  width: `${activeCropRect.width}%`,
+                  height: `${activeCropRect.height}%`,
+                  touchAction: 'none',
+                }}
+                className="absolute z-[25] border-2 border-dashed border-white cursor-move select-none"
               >
-                Reset Pangkas
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmPangkas}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
-                aria-label="Konfirmasi & Tutup Pangkas"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>Selesai</span>
-              </button>
+                <div className="absolute inset-0 pointer-events-none">
+                  <div className="absolute top-0 bottom-0 left-1/3 border-l border-dashed border-white/60" />
+                  <div className="absolute top-0 bottom-0 left-2/3 border-l border-dashed border-white/60" />
+                  <div className="absolute left-0 right-0 top-1/3 border-t border-dashed border-white/60" />
+                  <div className="absolute left-0 right-0 top-2/3 border-t border-dashed border-white/60" />
+                </div>
+
+                {/* 4 Corner Handles */}
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('nw', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -top-3 -left-3 w-7 h-7 flex items-center justify-center cursor-nwse-resize"
+                >
+                  <div className="w-3.5 h-3.5 border-t-[3px] border-l-[3px] border-[#3B82F6] rounded-tl-sm" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('ne', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -top-3 -right-3 w-7 h-7 flex items-center justify-center cursor-nesw-resize"
+                >
+                  <div className="w-3.5 h-3.5 border-t-[3px] border-r-[3px] border-[#3B82F6] rounded-tr-sm" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('sw', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -bottom-3 -left-3 w-7 h-7 flex items-center justify-center cursor-nesw-resize"
+                >
+                  <div className="w-3.5 h-3.5 border-b-[3px] border-l-[3px] border-[#3B82F6] rounded-bl-sm" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('se', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -bottom-3 -right-3 w-7 h-7 flex items-center justify-center cursor-nwse-resize"
+                >
+                  <div className="w-3.5 h-3.5 border-b-[3px] border-r-[3px] border-[#3B82F6] rounded-br-sm" />
+                </div>
+
+                {/* 4 Edge Handles */}
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('n', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-10 h-5 flex items-center justify-center cursor-ns-resize"
+                >
+                  <div className="w-6 h-1 rounded-full bg-white shadow" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('s', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-10 h-5 flex items-center justify-center cursor-ns-resize"
+                >
+                  <div className="w-6 h-1 rounded-full bg-white shadow" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('w', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute top-1/2 -translate-y-1/2 -left-2.5 w-5 h-10 flex items-center justify-center cursor-ew-resize"
+                >
+                  <div className="w-1 h-6 rounded-full bg-white shadow" />
+                </div>
+                <div
+                  onPointerDown={(e) => handleCropPointerDown('e', e)}
+                  style={{ touchAction: 'none' }}
+                  className="absolute top-1/2 -translate-y-1/2 -right-2.5 w-5 h-10 flex items-center justify-center cursor-ew-resize"
+                >
+                  <div className="w-1 h-6 rounded-full bg-white shadow" />
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Complete Crop Ratio Presets Grid with Visual Aspect Glyphs */}
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-            {CROP_PRESET_OPTIONS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyCropPreset(preset.id)}
-                className={`px-1.5 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer whitespace-nowrap font-mono transition-colors flex flex-col items-center justify-center gap-1 ${
-                  activeCropPreset === preset.id
-                    ? 'bg-emerald-500 text-gray-950 shadow-sm'
-                    : 'bg-slate-800 text-slate-300 hover:text-white border border-slate-700/70'
-                }`}
-              >
-                <span
-                  className={`inline-block rounded-[2px] border-[1.5px] ${
-                    preset.dashed ? 'border-dashed' : 'border-solid'
-                  } ${activeCropPreset === preset.id ? 'border-gray-950' : 'border-slate-400'}`}
-                  style={{ width: `${preset.glyphW}px`, height: `${preset.glyphH}px` }}
-                />
-                <span>{preset.label}</span>
-              </button>
-            ))}
-          </div>
+          {/* Bottom Crop Controls: Scrubber, Rotation Slider + Reset, and Crop Ratio Presets */}
+          <div className="px-4 py-3 bg-[#0A192F] border-t border-blue-500/25 flex flex-col gap-2.5 shrink-0">
+            {/* Short Preview Scrubber */}
+            <div className="flex items-center gap-2.5">
+              {!isYoutubeMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cv = cropVideoRef.current;
+                    if (!cv) return;
+                    if (cv.paused) {
+                      const clipStart = Math.max(0, Number(clip.startTime) || 0);
+                      const rel = currentTime >= totalClipSeconds - 0.08 ? 0 : currentTime;
+                      try {
+                        cv.currentTime = clipStart + rel;
+                      } catch {
+                        // ignore
+                      }
+                      cv.play().catch(() => {});
+                    } else {
+                      cv.pause();
+                    }
+                  }}
+                  className="w-8 h-8 rounded-full bg-[#112240] hover:bg-[#1a2f52] border border-slate-700 flex items-center justify-center text-white shrink-0 cursor-pointer"
+                  aria-label={isCropModalPlaying ? 'Jeda pratinjau' : 'Putar pratinjau'}
+                >
+                  {isCropModalPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+                </button>
+              )}
+              <input
+                type="range"
+                min={0}
+                max={totalClipSeconds}
+                step={0.05}
+                value={Math.max(0, Math.min(totalClipSeconds, currentTime))}
+                onChange={(e) => {
+                  const nextRel = Number(e.target.value);
+                  setCurrentTime(nextRel);
+                  const targetAbs = (Number(clip.startTime) || 0) + nextRel;
+                  if (cropVideoRef.current) {
+                    try {
+                      cropVideoRef.current.currentTime = targetAbs;
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  if (videoElementRef.current) {
+                    try {
+                      videoElementRef.current.currentTime = targetAbs;
+                    } catch {
+                      // ignore
+                    }
+                  }
+                  if (onExplicitSeek) onExplicitSeek(nextRel);
+                }}
+                className="flex-1 accent-[#2563EB] cursor-pointer"
+                aria-label="Scrubber Pratinjau Video"
+              />
+              <span className="text-[11px] font-mono tabular-nums text-slate-300 shrink-0">
+                {currentTime.toFixed(1)}s / {totalClipSeconds.toFixed(1)}s
+              </span>
+            </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-            <div className="flex items-center gap-1.5">
+            {/* Rotation Slider + Reset Button */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <span className="text-[11px] font-bold text-slate-300 whitespace-nowrap">Rotasi</span>
+                <input
+                  type="range"
+                  min={-45}
+                  max={45}
+                  step={1}
+                  value={cropRotation}
+                  onChange={(e) => onUpdateClipTransform?.({ cropRotation: Number(e.target.value) })}
+                  className="flex-1 max-w-[220px] accent-[#2563EB] cursor-pointer"
+                  aria-label="Slider Rotasi Video"
+                />
+                <span className="text-[11px] font-mono font-bold text-[#3B82F6] w-9 text-right shrink-0">
+                  {cropRotation}°
+                </span>
+              </div>
+
               <button
                 type="button"
-                onClick={() =>
-                  onUpdateClipTransform?.({
-                    framingLayout: 'blur-backdrop-center',
-                    canvasBgMode: clip.canvasBgMode || 'black',
-                  })
-                }
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer whitespace-nowrap ${
-                  framingLayout === 'blur-backdrop-center'
-                    ? 'bg-[#2563EB] text-white'
-                    : 'bg-slate-800 text-slate-300 hover:text-white'
-                }`}
+                onClick={handleResetPangkas}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112240] hover:bg-[#1a2f52] border border-slate-700 text-xs font-bold text-white cursor-pointer shrink-0"
               >
-                Sesuaikan Utuh
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateClipTransform?.({ framingLayout: 'full-bleed' })}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer whitespace-nowrap ${
-                  framingLayout === 'full-bleed'
-                    ? 'bg-[#2563EB] text-white'
-                    : 'bg-slate-800 text-slate-300 hover:text-white'
-                }`}
-              >
-                Isi Bingkai
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                <span className="whitespace-nowrap">Zoom {clipCropZoom}%</span>
-                <input
-                  type="range"
-                  min={50}
-                  max={250}
-                  value={clipCropZoom}
-                  onChange={(e) => onUpdateClipTransform?.({ clipCropZoom: Number(e.target.value) })}
-                  className="w-20 accent-emerald-400 cursor-pointer"
-                />
-              </label>
-              <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                <span className="whitespace-nowrap">X {clipCropPanX}%</span>
-                <input
-                  type="range"
-                  min={-50}
-                  max={50}
-                  value={clipCropPanX}
-                  onChange={(e) => onUpdateClipTransform?.({ clipCropPanX: Number(e.target.value) })}
-                  className="w-16 accent-emerald-400 cursor-pointer"
-                />
-              </label>
-              <label className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                <span className="whitespace-nowrap">Y {clipCropPanY}%</span>
-                <input
-                  type="range"
-                  min={-50}
-                  max={50}
-                  value={clipCropPanY}
-                  onChange={(e) => onUpdateClipTransform?.({ clipCropPanY: Number(e.target.value) })}
-                  className="w-16 accent-emerald-400 cursor-pointer"
-                />
-              </label>
+            {/* Crop Ratio Presets Strip */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              {CROP_PRESET_OPTIONS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyCropPreset(preset.id)}
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold cursor-pointer whitespace-nowrap font-mono transition-colors flex flex-col items-center justify-center gap-1 shrink-0 min-w-[54px] ${
+                    activeCropPreset === preset.id
+                      ? 'bg-[#2563EB] text-white border border-[#3B82F6] shadow-sm'
+                      : 'bg-[#112240] text-slate-300 hover:text-white border border-slate-700/80'
+                  }`}
+                >
+                  <span
+                    className={`inline-block rounded-[2px] border-[1.5px] ${
+                      preset.dashed ? 'border-dashed' : 'border-solid'
+                    } ${activeCropPreset === preset.id ? 'border-white' : 'border-slate-400'}`}
+                    style={{ width: `${preset.glyphW}px`, height: `${preset.glyphH}px` }}
+                  />
+                  <span>{preset.label}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -1594,146 +2128,6 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                 />
               </div>
             </div>
-          ) : isPangkasOpen ? (
-            /* Pangkas Active: Full Uncropped Source Video with 3x3 Dashed Crop Box Snapped to Video Rect */
-            <div className="absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
-              <div
-                className="relative shrink-0 overflow-hidden"
-                style={{
-                  width: `${sourceFitBox.w}px`,
-                  height: `${sourceFitBox.h}px`,
-                }}
-              >
-                <video
-                  ref={videoElementRef}
-                  src={effectiveDirectSrc}
-                  poster={effectivePoster}
-                  playsInline
-                  preload="auto"
-                  muted={isMuted}
-                  onLoadedMetadata={(e) => {
-                    const v = e.currentTarget;
-                    if (v.videoWidth > 0 && v.videoHeight > 0) {
-                      setNaturalSize({ w: v.videoWidth, h: v.videoHeight });
-                    }
-                  }}
-                  onLoadedData={(e) => handleVideoLoadedData(e.currentTarget)}
-                  onSeeked={(e) => handleVideoLoadedData(e.currentTarget)}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
-                  onEnded={() => setIsPlaying(false)}
-                  className="w-full h-full object-fill block"
-                />
-
-                {/* 4-Region Dim Mask Strictly Inside Source Video Rect */}
-                <div
-                  className="absolute inset-x-0 top-0 bg-black/60 pointer-events-none z-[22]"
-                  style={{ height: `${activeCropRect.y}%` }}
-                />
-                <div
-                  className="absolute inset-x-0 bottom-0 bg-black/60 pointer-events-none z-[22]"
-                  style={{ height: `${Math.max(0, 100 - activeCropRect.y - activeCropRect.height)}%` }}
-                />
-                <div
-                  className="absolute left-0 bg-black/60 pointer-events-none z-[22]"
-                  style={{
-                    top: `${activeCropRect.y}%`,
-                    height: `${activeCropRect.height}%`,
-                    width: `${activeCropRect.x}%`,
-                  }}
-                />
-                <div
-                  className="absolute right-0 bg-black/60 pointer-events-none z-[22]"
-                  style={{
-                    top: `${activeCropRect.y}%`,
-                    height: `${activeCropRect.height}%`,
-                    width: `${Math.max(0, 100 - activeCropRect.x - activeCropRect.width)}%`,
-                  }}
-                />
-
-                {/* Interactive Draggable 3x3 Dashed Crop Frame */}
-                <div
-                  role="presentation"
-                  onPointerDown={(e) => handleCropPointerDown('move', e)}
-                  style={{
-                    left: `${activeCropRect.x}%`,
-                    top: `${activeCropRect.y}%`,
-                    width: `${activeCropRect.width}%`,
-                    height: `${activeCropRect.height}%`,
-                    touchAction: 'none',
-                  }}
-                  className="absolute z-[25] border-2 border-dashed border-white cursor-move select-none"
-                >
-                  {/* 3x3 Dashed Rule-of-Thirds Grid */}
-                  <div className="absolute inset-0 pointer-events-none">
-                    <div className="absolute top-0 bottom-0 left-1/3 border-l border-dashed border-white/60" />
-                    <div className="absolute top-0 bottom-0 left-2/3 border-l border-dashed border-white/60" />
-                    <div className="absolute left-0 right-0 top-1/3 border-t border-dashed border-white/60" />
-                    <div className="absolute left-0 right-0 top-2/3 border-t border-dashed border-white/60" />
-                  </div>
-
-                  {/* 4 Corner Drag Handles */}
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('nw', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -top-3 -left-3 w-7 h-7 flex items-center justify-center cursor-nwse-resize"
-                  >
-                    <div className="w-3.5 h-3.5 border-t-[3px] border-l-[3px] border-emerald-400 rounded-tl-sm" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('ne', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -top-3 -right-3 w-7 h-7 flex items-center justify-center cursor-nesw-resize"
-                  >
-                    <div className="w-3.5 h-3.5 border-t-[3px] border-r-[3px] border-emerald-400 rounded-tr-sm" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('sw', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -bottom-3 -left-3 w-7 h-7 flex items-center justify-center cursor-nesw-resize"
-                  >
-                    <div className="w-3.5 h-3.5 border-b-[3px] border-l-[3px] border-emerald-400 rounded-bl-sm" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('se', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -bottom-3 -right-3 w-7 h-7 flex items-center justify-center cursor-nwse-resize"
-                  >
-                    <div className="w-3.5 h-3.5 border-b-[3px] border-r-[3px] border-emerald-400 rounded-br-sm" />
-                  </div>
-
-                  {/* 4 Edge Drag Handles */}
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('n', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-10 h-5 flex items-center justify-center cursor-ns-resize"
-                  >
-                    <div className="w-6 h-1 rounded-full bg-white shadow" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('s', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-10 h-5 flex items-center justify-center cursor-ns-resize"
-                  >
-                    <div className="w-6 h-1 rounded-full bg-white shadow" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('w', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute top-1/2 -translate-y-1/2 -left-2.5 w-5 h-10 flex items-center justify-center cursor-ew-resize"
-                  >
-                    <div className="w-1 h-6 rounded-full bg-white shadow" />
-                  </div>
-                  <div
-                    onPointerDown={(e) => handleCropPointerDown('e', e)}
-                    style={{ touchAction: 'none' }}
-                    className="absolute top-1/2 -translate-y-1/2 -right-2.5 w-5 h-10 flex items-center justify-center cursor-ew-resize"
-                  >
-                    <div className="w-1 h-6 rounded-full bg-white shadow" />
-                  </div>
-                </div>
-              </div>
-            </div>
           ) : framingLayout === 'split-screen' ? (
             <div className="absolute inset-0 flex flex-col" style={clipTransformStyle}>
               <div className="relative h-1/2 w-full overflow-hidden border-b border-white/15">
@@ -1793,15 +2187,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 brightness-50 pointer-events-none"
                 />
               )}
-              <div
-                className="relative z-[1] w-full h-full flex items-center justify-center overflow-hidden"
-                style={clipTransformStyle}
-              >
+              <div className="relative z-[1] w-full h-full flex items-center justify-center overflow-hidden">
                 <div
                   className="relative overflow-hidden shrink-0"
                   style={{
                     width: `${croppedBox.w}px`,
                     height: `${croppedBox.h}px`,
+                    ...clipTransformStyle,
                   }}
                 >
                   <video
@@ -1908,27 +2300,40 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           {currentCaption && (
             <div
               style={{
-                top: `${subSpec.subtitleY}%`,
-                transform: `translateY(-50%) scale(${(effectiveSubScale / 100).toFixed(3)})`,
+                left: `${activeSubPosX}%`,
+                top: `${activeSubPosY}%`,
+                transform: `translate(-50%, -50%) scale(${(effectiveSubScale / 100).toFixed(3)})`,
                 transformOrigin: 'center center',
                 touchAction: 'none',
               }}
+              onPointerDown={(e) => startOverlayPointer('subtitle', 'move', e)}
               onTouchStart={(e) => handleOverlayPinchStart('subtitle', e)}
               onTouchMove={(e) => handleOverlayPinchMove('subtitle', e)}
               onTouchEnd={handleOverlayPinchEnd}
               onTouchCancel={handleOverlayPinchEnd}
-              onClick={() => {
-                if (Date.now() > justPinchedUntilRef.current) {
-                  void handleTogglePlayGesture();
-                }
-              }}
-              className="absolute inset-x-2 z-20 flex flex-col items-center justify-center pointer-events-auto touch-none select-none"
+              className={`group/subbox absolute max-w-[88%] w-max z-20 flex flex-col items-center justify-center pointer-events-auto touch-none select-none cursor-move p-1 rounded-xl ${
+                selectedStageOverlay === 'subtitle'
+                  ? 'border-2 border-dashed border-blue-500 bg-blue-500/10'
+                  : 'border-2 border-dashed border-transparent hover:border-blue-400/70'
+              }`}
             >
               {renderStyledCaption(
                 currentCaption.text,
                 currentCaption.start,
                 currentCaption.end
               )}
+              <button
+                type="button"
+                aria-label="Ubah ukuran subtitle"
+                title="Tarik sudut untuk ubah ukuran subtitle"
+                onPointerDown={(e) => startOverlayPointer('subtitle', 'resize', e)}
+                style={{ touchAction: 'none' }}
+                className={`absolute -bottom-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#2563EB] text-white border-2 border-white shadow-md items-center justify-center cursor-nwse-resize z-30 ${
+                  selectedStageOverlay === 'subtitle' ? 'flex' : 'hidden group-hover/subbox:flex'
+                }`}
+              >
+                <Maximize2 className="w-3 h-3" />
+              </button>
             </div>
           )}
 
@@ -1960,22 +2365,22 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             (!clip.hookDuration || currentTime <= clip.hookDuration) && (
               <div
                 style={{
+                  left: `${activeHookPosX}%`,
+                  top: `${activeHookPosY}%`,
                   transform: `translate(-50%, -50%) scale(${(effectiveHookScale / 100).toFixed(3)})`,
                   transformOrigin: 'center center',
                   touchAction: 'none',
                 }}
+                onPointerDown={(e) => startOverlayPointer('hook', 'move', e)}
                 onTouchStart={(e) => handleOverlayPinchStart('hook', e)}
                 onTouchMove={(e) => handleOverlayPinchMove('hook', e)}
                 onTouchEnd={handleOverlayPinchEnd}
                 onTouchCancel={handleOverlayPinchEnd}
-                onClick={() => {
-                  if (Date.now() > justPinchedUntilRef.current) {
-                    void handleTogglePlayGesture();
-                  }
-                }}
-                className={`absolute ${
-                  clip.hookPosition === 'top' ? 'top-[16%]' : 'top-[76%]'
-                } left-1/2 max-w-[88%] w-max z-20 pointer-events-auto touch-none select-none text-center`}
+                className={`group/hookbox absolute max-w-[88%] w-max z-20 pointer-events-auto touch-none select-none text-center cursor-move p-0.5 rounded-xl ${
+                  selectedStageOverlay === 'hook'
+                    ? 'border-2 border-dashed border-blue-500 bg-blue-500/10'
+                    : 'border-2 border-dashed border-transparent hover:border-blue-400/70'
+                }`}
               >
                 <div
                   className={
@@ -1986,6 +2391,18 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                 >
                   {clip.hook}
                 </div>
+                <button
+                  type="button"
+                  aria-label="Ubah ukuran teks overlay"
+                  title="Tarik sudut untuk ubah ukuran teks"
+                  onPointerDown={(e) => startOverlayPointer('hook', 'resize', e)}
+                  style={{ touchAction: 'none' }}
+                  className={`absolute -bottom-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#2563EB] text-white border-2 border-white shadow-md items-center justify-center cursor-nwse-resize z-30 ${
+                    selectedStageOverlay === 'hook' ? 'flex' : 'hidden group-hover/hookbox:flex'
+                  }`}
+                >
+                  <Maximize2 className="w-3 h-3" />
+                </button>
               </div>
             )
           )}
@@ -2009,7 +2426,10 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           {!isPangkasOpen && (
             <button
               type="button"
-              onClick={handleTogglePlayGesture}
+              onClick={() => {
+                setSelectedStageOverlay(null);
+                void handleTogglePlayGesture();
+              }}
               aria-label={isPlaying ? 'Jeda video' : 'Putar video'}
               className={`absolute inset-0 z-10 pointer-events-auto flex items-center justify-center transition-opacity cursor-pointer ${
                 isYoutubeMode && !isPlaying
@@ -2111,7 +2531,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             <span className="font-mono text-[10px]">{effectiveSubScale}%</span>
             <input
               type="range"
-              min={40}
+              min={35}
               max={250}
               step={2}
               value={effectiveSubScale}
