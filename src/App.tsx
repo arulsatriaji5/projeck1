@@ -95,6 +95,7 @@ export function App() {
   const [instantVideoThumb, setInstantVideoThumb] = useState<string | null>(null);
   const [exportResolution, setExportResolution] = useState<'720p' | '1080p' | '4K'>('1080p');
   const [seekSignal, setSeekSignal] = useState<{ time: number; seq: number } | null>(null);
+  const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
 
   const playerVideoRef = useRef<HTMLVideoElement | null>(null);
   const togglePlayRef = useRef<(() => void) | null>(null);
@@ -199,6 +200,7 @@ export function App() {
       setAspectRatio(clip.aspectRatio || '9:16');
       setCurrentTime(0);
       setIsPlaying(false);
+      setSelectedCaptionId(null);
       setViewMode('clip-editor');
     },
     []
@@ -605,6 +607,9 @@ export function App() {
                   seekSignal={seekSignal}
                   onExplicitSeek={handleExplicitSeek}
                   togglePlayRef={togglePlayRef}
+                  selectedCaptionId={selectedCaptionId}
+                  onSelectCaption={setSelectedCaptionId}
+                  sourceFile={uploadedFile}
                 />
               </div>
 
@@ -619,6 +624,8 @@ export function App() {
                   onUpdateMotionGraphics={(motionGraphics) =>
                     handleUpdateClipTransform({ motionGraphics })
                   }
+                  selectedCaptionId={selectedCaptionId}
+                  onSelectCaption={setSelectedCaptionId}
                   onExplicitSeek={handleExplicitSeek}
                   onTogglePlay={() => togglePlayRef.current?.()}
                   instantFrameThumb={instantVideoThumb}

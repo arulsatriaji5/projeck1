@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { ClipMotionComposition } from '../remotion/ClipMotionComposition';
-import { ClipItem, AspectRatioType, CaptionStyleType, AutoReframeKeyframe } from '../types';
+import { ClipItem, AspectRatioType, CaptionStyleType, AutoReframeKeyframe, CaptionItem } from '../types';
 import { SAMPLE_VIDEO_STREAM, CLIP_THUMBNAILS } from '../data/sampleData';
 import { extractYouTubeVideoId, isDirectPlayableMediaUrl } from '../utils/youtubeTranscript';
 import { evaluateAutoReframeCropRectAtTime } from '../utils/autoReframe';
+import { extractLocalAudioWavBase64 } from '../utils/audioExtractor';
+import {
+  getSubtitleTemplateById,
+  resolveEffectiveSubtitleStudioConfig,
+} from '../utils/subtitleStudioCatalog';
+import {
+  SubtitlePanelView,
+  SubtitlePhase,
+  SubtitleStudioPanel,
+} from './SubtitleStudioPanel';
 import {
   buildClipCssFilter,
   buildFilterCssForPreset,
@@ -165,6 +175,9 @@ interface VideoPlayerVerticalProps {
   seekSignal?: { time: number; seq: number } | null;
   onExplicitSeek?: (seconds: number) => void;
   togglePlayRef?: React.MutableRefObject<(() => void) | null>;
+  selectedCaptionId?: string | null;
+  onSelectCaption?: (captionId: string | null) => void;
+  sourceFile?: File | null;
 }
 
 export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
@@ -191,6 +204,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   seekSignal,
   onExplicitSeek,
   togglePlayRef,
+  selectedCaptionId: controlledSelectedCaptionId,
+  onSelectCaption: onSelectCaptionProp,
+  sourceFile,
 }) => {
   const [isMuted, setIsMuted] = useState(false);
   const [isAutoMutedByPolicy, setIsAutoMutedByPolicy] = useState(false);
@@ -215,6 +231,19 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const [liveHookPos, setLiveHookPos] = useState<{ x: number; y: number } | null>(null);
   const [reframeProcessState, setReframeProcessState] = useState<'idle' | 'processing' | 'done'>('idle');
   const [reframeProgressPct, setReframeProgressPct] = useState<number>(0);
+  const [internalSelectedCaptionId, setInternalSelectedCaptionId] = useState<string | null>(null);
+  const activeSelectedCaptionId =
+    controlledSelectedCaptionId !== undefined ? controlledSelectedCaptionId : internalSelectedCaptionId;
+  const handleSelectCaption = (id: string | null) => {
+    setInternalSelectedCaptionId(id);
+    onSelectCaptionProp?.(id);
+  };
+  const [isDesktopSubtitleOpen, setIsDesktopSubtitleOpen] = useState(false);
+  const [subtitlePhase, setSubtitlePhase] = useState<SubtitlePhase>('create');
+  const [subtitlePanelView, setSubtitlePanelView] = useState<SubtitlePanelView>('home');
+  const [autoSubState, setAutoSubState] = useState<'idle' | 'processing' | 'done'>('idle');
+  const [autoSubPct, setAutoSubPct] = useState<number>(0);
+  const [autoSubError, setAutoSubError] = useState<string | null>(null);
 
   const stageFrameRef = useRef<HTMLDivElement | null>(null);
   const cropStageRef = useRef<HTMLDivElement | null>(null);
@@ -227,6 +256,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const reframeJobTokenRef = useRef(0);
   const reframeDoneTimerRef = useRef<number | null>(null);
   const reframeRollbackRef = useRef<Partial<ClipItem> | null>(null);
+  const autoSubAbortRef = useRef<AbortController | null>(null);
+  const autoSubTimerRef = useRef<number | null>(null);
+  const autoSubDoneTimerRef = useRef<number | null>(null);
   const cropSnapshotRef = useRef<{
     cropRect?: ClipItem['cropRect'];
     cropPreset?: ClipItem['cropPreset'];
@@ -277,6 +309,24 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       window.clearTimeout(reframeDoneTimerRef.current);
       reframeDoneTimerRef.current = null;
     }
+    if (autoSubAbortRef.current) {
+      autoSubAbortRef.current.abort();
+      autoSubAbortRef.current = null;
+    }
+    if (autoSubTimerRef.current) {
+      window.clearInterval(autoSubTimerRef.current);
+      autoSubTimerRef.current = null;
+    }
+    if (autoSubDoneTimerRef.current) {
+      window.clearTimeout(autoSubDoneTimerRef.current);
+      autoSubDoneTimerRef.current = null;
+    }
+    setAutoSubState('idle');
+    setAutoSubPct(0);
+    setAutoSubError(null);
+    setIsDesktopSubtitleOpen(false);
+    setSubtitlePhase('create');
+    setSubtitlePanelView('home');
     setReframeProcessState('idle');
     setLiveSubScale(null);
     setLiveHookScale(null);
@@ -286,6 +336,14 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     setCropDraft(null);
     setIsCropModalPlaying(false);
   }, [clip.id]);
+
+  useEffect(() => {
+    if (controlledSelectedCaptionId) {
+      setSubtitlePhase('edit');
+      setIsDesktopSubtitleOpen(true);
+      setMobileDockTab('subtitle');
+    }
+  }, [controlledSelectedCaptionId]);
 
   // Capture instant 0ms thumbnail whenever trimStart / trimEnd changes
   useEffect(() => {
@@ -1436,33 +1494,78 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
   const currentCaption = activeCaptionIndex >= 0 ? clip.captions[activeCaptionIndex] : undefined;
 
   const renderStyledCaption = (text: string, subStart: number, subEnd: number) => {
-    const formatted = formatSubtitleTextByCase(text, subSpec.textTransform, subSpec.wordsPerCue);
+    const studioCfg = resolveEffectiveSubtitleStudioConfig(clip, currentCaption, captionStyle);
+    const hasRecipe = Boolean(clip.styleRecipe);
+    const useTransform = hasRecipe
+      ? subSpec.textTransform
+      : studioCfg.uppercase
+      ? 'uppercase'
+      : 'none';
+    const formatted = formatSubtitleTextByCase(
+      text,
+      useTransform,
+      hasRecipe ? subSpec.wordsPerCue : undefined
+    );
     const words = formatted.split(/\s+/).filter(Boolean);
     if (words.length === 0) return null;
 
     const progress = Math.max(0, Math.min(1, (currentTime - subStart) / Math.max(0.1, subEnd - subStart)));
     const activeWordIndex = Math.min(words.length - 1, Math.max(0, Math.floor(progress * words.length)));
+
+    const effectiveTextColor = hasRecipe ? subSpec.primaryTextColor : studioCfg.textColor;
+    const effectiveHighlightColor = hasRecipe ? subSpec.highlightWordColor : studioCfg.highlightColor;
+    const effectiveStrokeColor = hasRecipe ? subSpec.strokeColor : studioCfg.strokeColor;
+    const effectiveStrokeWidth = hasRecipe ? subSpec.strokeWidth : studioCfg.strokeWidth;
+    const effectiveFontFamily = hasRecipe ? subSpec.fontFamily : studioCfg.fontFamily;
+    const effectiveFontWeight = hasRecipe ? subSpec.fontWeight : studioCfg.fontWeight || 800;
+    const effectiveBgColor = hasRecipe
+      ? subSpec.backgroundShape === 'none'
+        ? 'transparent'
+        : subSpec.backgroundColor
+      : studioCfg.bgColor;
+    const effectiveBgRadius = hasRecipe
+      ? subSpec.backgroundShape === 'pill'
+        ? 9999
+        : subSpec.backgroundShape === 'box'
+        ? 10
+        : 0
+      : studioCfg.bgRadius;
+    const effectiveBgPad = hasRecipe
+      ? subSpec.backgroundShape === 'none'
+        ? '2px 6px'
+        : '6px 14px'
+      : effectiveBgColor !== 'transparent'
+      ? `${Math.max(3, Math.round(studioCfg.bgPadding * 0.6))}px ${Math.max(8, Math.round(studioCfg.bgPadding * 1.4))}px`
+      : '2px 6px';
+
     const hasDistinctHighlight =
-      subSpec.highlightWordColor.toUpperCase() !== subSpec.primaryTextColor.toUpperCase();
+      effectiveHighlightColor.toUpperCase() !== effectiveTextColor.toUpperCase();
 
     const containerStyle: React.CSSProperties = {
-      fontFamily: subSpec.fontFamily,
-      fontWeight: subSpec.fontWeight,
+      fontFamily: effectiveFontFamily,
+      fontWeight: effectiveFontWeight,
       fontSize: 'clamp(15px, 4vw, 21px)',
-      backgroundColor:
-        subSpec.backgroundShape === 'none' ? 'transparent' : subSpec.backgroundColor,
-      borderRadius:
-        subSpec.backgroundShape === 'pill'
-          ? '9999px'
-          : subSpec.backgroundShape === 'box'
-          ? '10px'
+      opacity: Math.max(0.15, Math.min(1, (studioCfg.opacity ?? 100) / 100)),
+      backgroundColor: effectiveBgColor === 'transparent' ? 'transparent' : effectiveBgColor,
+      borderRadius: effectiveBgColor === 'transparent' ? undefined : `${effectiveBgRadius}px`,
+      padding: effectiveBgPad,
+      textShadow:
+        hasRecipe && subSpec.hasDropShadow
+          ? '0 3px 10px rgba(0, 0, 0, 0.95)'
+          : studioCfg.shadowBlur > 0
+          ? `0 2px ${studioCfg.shadowBlur}px ${studioCfg.shadowColor || 'rgba(0,0,0,0.9)'}`
           : undefined,
-      padding: subSpec.backgroundShape === 'none' ? '2px 6px' : '6px 14px',
-      textShadow: subSpec.hasDropShadow ? '0 3px 10px rgba(0, 0, 0, 0.95)' : undefined,
       WebkitTextStroke:
-        subSpec.strokeWidth > 0 ? `${Math.max(1, subSpec.strokeWidth)}px ${subSpec.strokeColor}` : undefined,
+        effectiveStrokeWidth > 0
+          ? `${Math.max(1, effectiveStrokeWidth)}px ${effectiveStrokeColor}`
+          : undefined,
       paintOrder: 'stroke fill',
     };
+
+    const visibleWords =
+      !hasRecipe && studioCfg.animation === 'word_reveal'
+        ? words.slice(0, activeWordIndex + 1)
+        : words;
 
     return (
       <div
@@ -1470,16 +1573,21 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         className="inline-flex flex-wrap justify-center items-center gap-x-[0.28em] gap-y-0.5 max-w-[84%] mx-auto text-center break-words leading-tight"
       >
         {currentCaption?.emoji && <span className="mr-1">{currentCaption.emoji}</span>}
-        {words.map((word, wIdx) => {
+        {visibleWords.map((word, wIdx) => {
           const isHighlight = hasDistinctHighlight && wIdx === activeWordIndex;
+          const isPop =
+            wIdx === activeWordIndex &&
+            (studioCfg.animation === 'pop' ||
+              studioCfg.animation === 'kinetic_scale' ||
+              subSpec.animationStyle === 'pop');
           return (
             <span
               key={wIdx}
               style={{
-                color: isHighlight ? subSpec.highlightWordColor : subSpec.primaryTextColor,
+                color: isHighlight ? effectiveHighlightColor : effectiveTextColor,
               }}
               className={`inline-block max-w-full break-words transition-transform duration-100 ${
-                wIdx === activeWordIndex && subSpec.animationStyle === 'pop' ? 'scale-105' : ''
+                isPop ? 'scale-105' : ''
               }`}
             >
               {word}
@@ -1773,8 +1881,24 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={onOpenCaptionEditor}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            onClick={() => {
+              const nextOpen = !isDesktopSubtitleOpen;
+              setIsRasioPanelOpen(false);
+              setIsPangkasOpen(false);
+              setIsAutoReframeOpen(false);
+              setIsFilterPanelOpen(false);
+              setIsDesktopSubtitleOpen(nextOpen);
+              setMobileDockTab(nextOpen ? 'subtitle' : null);
+              if (nextOpen) {
+                setSubtitlePhase('create');
+                setSubtitlePanelView('home');
+              }
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              isDesktopSubtitleOpen
+                ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-white'
+            }`}
           >
             <Edit3 className="w-3.5 h-3.5 text-emerald-400" />
             <span>Subtitle</span>
@@ -2245,48 +2369,173 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         </div>
       )}
 
-      {mobileDockTab === 'subtitle' && (
-        <div className="w-full mb-2 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-2 text-xs md:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1">
-              {(['hormozi', 'neon', 'karaoke', 'minimal'] as CaptionStyleType[]).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setCaptionStyle(st)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-bold capitalize cursor-pointer ${
-                    captionStyle === st ? 'bg-[#2563EB] text-white' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={onOpenCaptionEditor}
-              className="px-2.5 py-1 rounded-lg bg-emerald-500 text-gray-950 font-extrabold text-[10px] cursor-pointer"
-            >
-              Ubah Teks
-            </button>
-          </div>
-          <label className="flex items-center justify-between gap-2 text-[11px] text-slate-300">
-            <span className="whitespace-nowrap font-bold">Ukuran Teks ({effectiveSubScale}%)</span>
-            <input
-              type="range"
-              min={35}
-              max={250}
-              step={2}
-              value={effectiveSubScale}
-              onChange={(e) => {
-                const nextPct = Number(e.target.value);
-                setLiveSubScale(nextPct);
-                onUpdateClipTransform?.({ subtitleScale: nextPct });
-              }}
-              className="flex-1 max-w-[170px] accent-emerald-400 cursor-pointer"
-            />
-          </label>
-        </div>
+      {(isDesktopSubtitleOpen || mobileDockTab === 'subtitle') && (
+        <SubtitleStudioPanel
+          clip={clip}
+          captionStyle={captionStyle}
+          setCaptionStyle={setCaptionStyle}
+          currentTime={currentTime}
+          selectedCaptionId={activeSelectedCaptionId}
+          onSelectCaption={handleSelectCaption}
+          onExplicitSeek={onExplicitSeek}
+          onUpdateClipTransform={onUpdateClipTransform}
+          subtitlePhase={subtitlePhase}
+          setSubtitlePhase={setSubtitlePhase}
+          panelView={subtitlePanelView}
+          setPanelView={setSubtitlePanelView}
+          isGeneratingAutoSub={autoSubState === 'processing'}
+          autoSubError={autoSubError}
+          onClosePanel={() => {
+            setIsDesktopSubtitleOpen(false);
+            if (mobileDockTab === 'subtitle') setMobileDockTab(null);
+          }}
+          onStartAutoGenerate={({ sourceMode, sourceLanguage, initialTemplateId }) => {
+            if (autoSubAbortRef.current) {
+              autoSubAbortRef.current.abort();
+            }
+            if (autoSubTimerRef.current) {
+              window.clearInterval(autoSubTimerRef.current);
+            }
+            if (autoSubDoneTimerRef.current) {
+              window.clearTimeout(autoSubDoneTimerRef.current);
+            }
+
+            const controller = new AbortController();
+            autoSubAbortRef.current = controller;
+            setAutoSubError(null);
+            setAutoSubPct(8);
+            setAutoSubState('processing');
+
+            autoSubTimerRef.current = window.setInterval(() => {
+              setAutoSubPct((prev) => (prev < 88 ? prev + 4 : prev));
+            }, 350);
+
+            void (async () => {
+              try {
+                let audioBase64 = '';
+                let audioMimeType = '';
+                let audioOffsetSeconds = 0;
+
+                if (hasDirectVideo || sourceFile) {
+                  const extracted = await extractLocalAudioWavBase64(
+                    {
+                      file: sourceFile || null,
+                      url: hasDirectVideo ? effectiveDirectSrc : null,
+                      fallbackDuration: totalClipSeconds,
+                    },
+                    Math.max(0, Number(clip.startTime) || 0),
+                    {
+                      maxDurationSeconds: totalClipSeconds,
+                      fallbackDuration: totalClipSeconds,
+                    }
+                  );
+                  if (controller.signal.aborted) return;
+                  if (extracted && extracted.hasAudioTrack && extracted.audioBase64) {
+                    audioBase64 = extracted.audioBase64;
+                    audioMimeType = extracted.audioMimeType;
+                    audioOffsetSeconds = extracted.audioOffsetSeconds;
+                  }
+                }
+
+                setAutoSubPct((prev) => Math.max(prev, 55));
+
+                const resp = await fetch('/api/generate-subtitles', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  signal: controller.signal,
+                  body: JSON.stringify({
+                    videoUrl: hasDirectVideo ? effectiveDirectSrc : '',
+                    youtubeVideoId: ytId || clip.youtubeVideoId || '',
+                    audioBase64: audioBase64 || undefined,
+                    audioMimeType: audioMimeType || undefined,
+                    audioOffsetSeconds,
+                    clipStartTime: Number(clip.startTime) || 0,
+                    clipEndTime: Number(clip.endTime) || totalClipSeconds,
+                    clipDuration: totalClipSeconds,
+                    sourceMode,
+                    sourceLanguage,
+                  }),
+                });
+
+                const json = await resp.json().catch(() => ({}));
+                if (controller.signal.aborted) return;
+
+                if (!resp.ok || !Array.isArray(json?.segments) && !Array.isArray(json?.captions)) {
+                  const msg =
+                    json?.error ||
+                    'Gagal menghasilkan subtitle dari audio/video. Pastikan video bersuara.';
+                  throw new Error(msg);
+                }
+
+                const rawList: Array<{
+                  id?: string;
+                  start?: number;
+                  end?: number;
+                  text?: string;
+                  highlight?: string;
+                }> = json.captions || json.segments || [];
+
+                const normalizedCaps: CaptionItem[] = rawList
+                  .map((seg, idx) => {
+                    const start = Math.max(0, Math.round(Number(seg.start ?? 0) * 10) / 10);
+                    const end = Math.min(
+                      totalClipSeconds,
+                      Math.max(start + 0.4, Math.round(Number(seg.end ?? start + 1.5) * 10) / 10)
+                    );
+                    const text = String(seg.text || '').trim();
+                    if (!text) return null;
+                    return {
+                      id: seg.id || `sub-ai-${Date.now()}-${idx}`,
+                      start,
+                      end,
+                      text,
+                      highlight: seg.highlight || text.split(/\s+/)[0] || '',
+                    } as CaptionItem;
+                  })
+                  .filter((x): x is CaptionItem => Boolean(x));
+
+                if (normalizedCaps.length === 0) {
+                  throw new Error('Tidak ada ucapan yang terdeteksi pada klip ini.');
+                }
+
+                const chosenTpl = getSubtitleTemplateById(initialTemplateId);
+                setCaptionStyle(chosenTpl.legacyStyle);
+                onUpdateClipTransform?.({
+                  captions: normalizedCaps,
+                  subtitleStudioConfig: chosenTpl.config,
+                  applySubtitleStyleToAll: true,
+                });
+                handleSelectCaption(normalizedCaps[0].id);
+                setSubtitlePhase('edit');
+                setSubtitlePanelView('home');
+
+                if (autoSubTimerRef.current) {
+                  window.clearInterval(autoSubTimerRef.current);
+                  autoSubTimerRef.current = null;
+                }
+                setAutoSubPct(100);
+                setAutoSubState('done');
+                autoSubDoneTimerRef.current = window.setTimeout(() => {
+                  setAutoSubState('idle');
+                  autoSubDoneTimerRef.current = null;
+                }, 1600);
+              } catch (err) {
+                if (autoSubTimerRef.current) {
+                  window.clearInterval(autoSubTimerRef.current);
+                  autoSubTimerRef.current = null;
+                }
+                if (controller.signal.aborted) {
+                  setAutoSubState('idle');
+                  return;
+                }
+                setAutoSubError(
+                  err instanceof Error ? err.message : 'Gagal menghasilkan subtitle otomatis.'
+                );
+                setAutoSubState('idle');
+              }
+            })();
+          }}
+        />
       )}
 
       {mobileDockTab === 'latar' && (
@@ -3097,6 +3346,48 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
             )}
           </div>
         )}
+
+        {/* Compact Auto Subtitle Generation Floating Progress Pill */}
+        {autoSubState !== 'idle' && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`absolute bottom-3 left-1/2 -translate-x-1/2 z-40 inline-flex items-center gap-2 max-w-[calc(100%-1rem)] px-3.5 py-1.5 rounded-full text-[11px] font-bold shadow-xl backdrop-blur-md whitespace-nowrap tabular-nums ${
+              autoSubState === 'done'
+                ? 'bg-[#2563EB] border border-blue-300 text-white'
+                : 'bg-[#0A192F]/95 border border-[#2563EB] text-white'
+            }`}
+          >
+            {autoSubState === 'processing' ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 text-[#3B82F6] animate-spin shrink-0" />
+                <span>Menghasilkan subtitle... {autoSubPct}%</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    autoSubAbortRef.current?.abort();
+                    if (autoSubTimerRef.current) {
+                      window.clearInterval(autoSubTimerRef.current);
+                      autoSubTimerRef.current = null;
+                    }
+                    setAutoSubState('idle');
+                  }}
+                  className="w-5 h-5 rounded-full bg-white/15 hover:bg-rose-600 border border-white/25 flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Batalkan pembuatan subtitle"
+                  title="Batalkan"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </>
+            ) : (
+              <>
+                <Check className="w-3.5 h-3.5 text-white shrink-0 stroke-[2.5]" />
+                <span>Subtitle selesai (100%)</span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Desktop Bottom Transport & Caption Style Bar */}
@@ -3248,7 +3539,13 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           onClick={() => {
             setIsPangkasOpen(false);
             setIsAutoReframeOpen(false);
-            setMobileDockTab((prev) => (prev === 'subtitle' ? null : 'subtitle'));
+            const nextTab = mobileDockTab === 'subtitle' ? null : 'subtitle';
+            setMobileDockTab(nextTab);
+            setIsDesktopSubtitleOpen(nextTab === 'subtitle');
+            if (nextTab === 'subtitle') {
+              setSubtitlePhase('create');
+              setSubtitlePanelView('home');
+            }
           }}
           className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold shrink-0 cursor-pointer ${
             mobileDockTab === 'subtitle' ? 'bg-[#2563EB] text-white' : 'text-slate-300 hover:bg-slate-900'

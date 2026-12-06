@@ -139,6 +139,8 @@ interface TimelineEditorProps {
   sourceDurationSeconds?: number;
   onScrubSourceTime?: (sourceSeconds: number) => void;
   onTrimClip?: (patch: Partial<ClipItem>, resetPlayheadSeconds?: number) => void;
+  selectedCaptionId?: string | null;
+  onSelectCaption?: (captionId: string | null) => void;
 }
 
 export const TimelineEditor: React.FC<TimelineEditorProps> = ({
@@ -155,12 +157,25 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   sourceDurationSeconds,
   onScrubSourceTime,
   onTrimClip,
+  selectedCaptionId: controlledSelectedCaptionId,
+  onSelectCaption,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [showCaptionsTrack, setShowCaptionsTrack] = useState(true);
   const [isVideoSelected, setIsVideoSelected] = useState(true);
-  const [selectedCaptionId, setSelectedCaptionId] = useState<string | null>(null);
+  const [internalSelectedCaptionId, setInternalSelectedCaptionId] = useState<string | null>(null);
+  const selectedCaptionId =
+    controlledSelectedCaptionId !== undefined
+      ? controlledSelectedCaptionId
+      : internalSelectedCaptionId;
+  const setSelectedCaptionId = useCallback(
+    (nextId: string | null) => {
+      setInternalSelectedCaptionId(nextId);
+      onSelectCaption?.(nextId);
+    },
+    [onSelectCaption]
+  );
   const [selectedMotionId, setSelectedMotionId] = useState<string | null>(null);
 
   const timelineTrackContainerRef = useRef<HTMLDivElement | null>(null);

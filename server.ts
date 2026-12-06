@@ -2941,6 +2941,8 @@ app.post("/api/generate-subtitles", async (req, res) => {
       startSec = 0,
       endSec = 30,
       fileName = "Clip Video",
+      sourceMode = "all",
+      sourceLanguage = "auto",
     } = req.body || {};
 
     const ai = getGenAI();
@@ -2970,10 +2972,25 @@ app.post("/api/generate-subtitles", async (req, res) => {
     const sSec = Math.max(0, Number(startSec) || 0);
     const eSec = Math.max(sSec + 1, Number(endSec) || (sSec + 30));
 
+    const sourceModeInstruction =
+      sourceMode === "video"
+        ? "Fokuskan transkripsi pada dialog pembicara utama dari trek video."
+        : sourceMode === "audio"
+        ? "Fokuskan transkripsi pada narasi audio / pengisi suara (voiceover)."
+        : "Dengarkan seluruh sumber suara (video maupun audio/pengisi suara).";
+
+    const languageInstruction =
+      sourceLanguage === "id"
+        ? "Transkripsikan ucapan pembicara dalam Bahasa Indonesia secara 100% verbatim tanpa meringkas atau menerjemahkan keluar konteks."
+        : sourceLanguage === "en"
+        ? "Transcribe the speaker's spoken words 100% verbatim in English without summarizing."
+        : "Transkripsikan ucapan pembicara secara 100% verbatim sesuai bahasa asli yang diucapkan (Indonesia, Inggris, atau campur/code-switching) tanpa meringkas atau mengarang.";
+
     const prompt = `Anda adalah pembuat subtitle verbatim presisi tinggi untuk video pendek (TikTok/Reels/Shorts).
 Dengarkan audio dari "${fileName || "Video"}" khususnya pada rentang waktu ${sSec.toFixed(1)} detik hingga ${eSec.toFixed(1)} detik.
+${sourceModeInstruction}
 Tugas Anda:
-1. Transkripsikan ucapan pembicara secara 100% verbatim sesuai bahasa asli yang diucapkan (Indonesia, Inggris, atau campur/code-switching) tanpa meringkas atau mengarang.
+1. ${languageInstruction}
 2. Pecah menjadi blok subtitle pendek yang enak dibaca (2 hingga 5 kata utuh per blok).
 3. Berikan start_sec dan end_sec akurat dalam detik absolut pada audio asli (rentang ${sSec.toFixed(1)} sampai ${eSec.toFixed(1)}, tanpa tumpang tindih).
 4. Hindari pengulangan kata/gagap yang tidak perlu dan jangan memotong kata di tengah.`;

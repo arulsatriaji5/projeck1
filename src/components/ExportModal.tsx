@@ -4,6 +4,7 @@ import { SAMPLE_VIDEO_STREAM } from '../data/sampleData';
 import { drawMotionGraphicsOnCanvas } from '../remotion/motionCanvasRenderer';
 import { evaluateAutoReframeCropRectAtTime } from '../utils/autoReframe';
 import { buildClipCssFilter } from '../utils/videoFilters';
+import { resolveEffectiveSubtitleStudioConfig } from '../utils/subtitleStudioCatalog';
 import { X, Download, FileText, CheckCircle2, Sparkles, Copy, Check } from 'lucide-react';
 
 interface ExportModalProps {
@@ -291,18 +292,46 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         if (burnSubtitles && Array.isArray(clip.captions)) {
           const cap = clip.captions.find((c) => tSec >= c.start && tSec <= c.end);
           if (cap && cap.text) {
+            const cfg = resolveEffectiveSubtitleStudioConfig(clip, cap);
             ctx.save();
-            const subFontPx = Math.max(14, Math.round(w * 0.055 * subScaleMult));
-            ctx.font = `900 ${subFontPx}px 'Plus Jakarta Sans', sans-serif`;
+            ctx.globalAlpha = Math.max(0.15, Math.min(1, (cfg.opacity ?? 100) / 100));
+            const displayText = cfg.uppercase ? cap.text.toUpperCase() : cap.text;
+            const subFontPx = Math.max(14, Math.round(w * 0.052 * subScaleMult));
+            const cleanFont = cfg.fontFamily || "'Plus Jakarta Sans', sans-serif";
+            ctx.font = `${cfg.fontWeight || 900} ${subFontPx}px ${cleanFont}`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.lineWidth = Math.max(2, Math.round(w * 0.008 * subScaleMult));
-            ctx.strokeStyle = '#000000';
             const subCenterX = w * (subPosXPct / 100);
             const subCenterY = h * (subPosYPct / 100);
-            ctx.strokeText(cap.text.toUpperCase(), subCenterX, subCenterY, w * 0.9);
-            ctx.fillStyle = '#FACC15';
-            ctx.fillText(cap.text.toUpperCase(), subCenterX, subCenterY, w * 0.9);
+            const maxLineW = w * 0.88;
+
+            if (cfg.bgColor && cfg.bgColor !== 'transparent') {
+              const padX = Math.max(8, Math.round((cfg.bgPadding || 6) * (w / 420)));
+              const padY = Math.max(5, Math.round((cfg.bgPadding || 6) * 0.65 * (w / 420)));
+              const measuredW = Math.min(maxLineW, ctx.measureText(displayText).width);
+              const boxW = measuredW + padX * 2;
+              const boxH = subFontPx * 1.25 + padY * 2;
+              const rad = Math.min(boxH / 2, Math.max(0, Math.round((cfg.bgRadius || 8) * (w / 420))));
+              ctx.fillStyle = cfg.bgColor;
+              ctx.beginPath();
+              ctx.roundRect(subCenterX - boxW / 2, subCenterY - boxH / 2, boxW, boxH, rad);
+              ctx.fill();
+            }
+
+            if (cfg.shadowBlur > 0) {
+              ctx.shadowColor = cfg.shadowColor || 'rgba(0,0,0,0.85)';
+              ctx.shadowBlur = Math.round(cfg.shadowBlur * (w / 420));
+            }
+            if (cfg.strokeWidth > 0) {
+              ctx.lineWidth = Math.max(1.5, Math.round(cfg.strokeWidth * 1.5 * (w / 480) * subScaleMult));
+              ctx.strokeStyle = cfg.strokeColor || '#000000';
+              ctx.strokeText(displayText, subCenterX, subCenterY, maxLineW);
+            }
+            ctx.fillStyle =
+              cfg.highlightColor && cfg.highlightColor !== cfg.textColor
+                ? cfg.highlightColor
+                : cfg.textColor || '#FFFFFF';
+            ctx.fillText(displayText, subCenterX, subCenterY, maxLineW);
             ctx.restore();
           }
         }

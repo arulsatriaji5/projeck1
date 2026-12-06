@@ -15,6 +15,25 @@ export type FramingLayoutType = 'full-bleed' | 'blur-backdrop-center' | 'split-s
 
 export type CaptionStyleType = 'hormozi' | 'neon' | 'karaoke' | 'minimal' | 'cyberpunk';
 
+export interface SubtitleStudioStyleConfig {
+  templateId: string;
+  fontFamily: string;
+  fontWeight?: number;
+  textColor: string;
+  highlightColor: string;
+  strokeColor: string;
+  strokeWidth: number;
+  bgColor: string;
+  bgRadius: number;
+  bgPadding: number;
+  shadowColor: string;
+  shadowBlur: number;
+  textEffect: string;
+  animation: string;
+  uppercase: boolean;
+  opacity: number;
+}
+
 export interface CaptionItem {
   id: string;
   start: number;
@@ -23,6 +42,7 @@ export interface CaptionItem {
   highlight?: string;
   highlightWord?: string;
   emoji?: string;
+  styleOverride?: Partial<SubtitleStudioStyleConfig>;
 }
 
 export interface TranscriptWord {
@@ -175,6 +195,8 @@ export interface ClipItem {
   brightness?: number;
   contrast?: number;
   saturation?: number;
+  subtitleStudioConfig?: SubtitleStudioStyleConfig;
+  applySubtitleStyleToAll?: boolean;
 }
 
 export interface VideoData {

@@ -3177,6 +3177,311 @@
       border-color: rgba(255, 255, 255, 0.65);
     }
 
+    .editor-subgen-floating-pill {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 44;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.52rem;
+      max-width: calc(100% - 1.25rem);
+      padding: 0.5rem 0.85rem;
+      border-radius: 9999px;
+      background: rgba(10, 25, 47, 0.96);
+      border: 1.5px solid #2563EB;
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 800;
+      box-shadow: 0 14px 32px rgba(10, 25, 47, 0.55);
+      backdrop-filter: blur(10px);
+      pointer-events: auto;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .editor-subgen-floating-pill.is-success {
+      background: #2563EB;
+      border-color: #93C5FD;
+      color: #FFFFFF;
+    }
+
+    .sub-stage-action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.42rem;
+    }
+
+    @media (max-width: 575.98px) {
+      .sub-stage-action-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .sub-stage-card-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      padding: 0.55rem 0.4rem;
+      border-radius: 0.82rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.82);
+      background-color: var(--neu-bg);
+      color: #0A192F;
+      font-size: 0.67rem;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 3px 3px 7px rgba(163, 177, 198, 0.48), -3px -3px 7px rgba(255, 255, 255, 0.9);
+      transition: transform 0.13s ease, box-shadow 0.13s ease, opacity 0.13s ease;
+    }
+
+    .sub-stage-card-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #2563EB;
+    }
+
+    .sub-stage-card-btn.is-primary {
+      background: linear-gradient(145deg, #2B6BF3, #2563EB);
+      color: #FFFFFF;
+      border-color: rgba(147, 197, 253, 0.45);
+      box-shadow: var(--neu-shadow-cta);
+    }
+
+    .sub-stage-card-btn.is-primary:hover:not(:disabled) {
+      color: #FFFFFF;
+      background: linear-gradient(145deg, #2563EB, #1D4ED8);
+    }
+
+    .sub-stage-card-btn:disabled {
+      opacity: 0.46;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .sub-stage-card-btn i {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .sub-edit-toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .sub-edit-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+      padding: 0.3rem 0.58rem;
+      border-radius: 0.68rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      background-color: var(--neu-bg);
+      color: #0A192F;
+      font-size: 0.67rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 2px 2px 5px rgba(163, 177, 198, 0.42), -2px -2px 5px rgba(255, 255, 255, 0.85);
+      transition: all 0.13s ease;
+    }
+
+    .sub-edit-pill-btn:hover {
+      border-color: rgba(37, 99, 235, 0.45);
+      color: #2563EB;
+    }
+
+    .sub-edit-pill-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: rgba(147, 197, 253, 0.5);
+    }
+
+    .sub-edit-pill-btn.is-danger {
+      color: #DC2626;
+    }
+
+    .sub-edit-pill-btn.is-danger:hover {
+      background: #FEF2F2;
+      border-color: rgba(220, 38, 38, 0.4);
+    }
+
+    .sub-auto-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.62rem;
+    }
+
+    .sub-auto-capsule-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.32rem;
+    }
+
+    .sub-auto-capsule-btn {
+      padding: 0.38rem 0.42rem;
+      border-radius: 0.72rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.82);
+      background-color: var(--neu-bg);
+      color: #0A192F;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      box-shadow: 2px 2px 5px rgba(163, 177, 198, 0.42), -2px -2px 5px rgba(255, 255, 255, 0.85);
+      transition: all 0.13s ease;
+    }
+
+    .sub-auto-capsule-btn.active {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #2563EB;
+      box-shadow: var(--neu-shadow-cta);
+    }
+
+    .sub-auto-mini-tpl-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.32rem;
+    }
+
+    @media (max-width: 575.98px) {
+      .sub-auto-mini-tpl-row {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 0.2rem;
+      }
+      .sub-auto-mini-tpl-card {
+        min-width: 78px;
+        flex: 0 0 auto;
+      }
+    }
+
+    .sub-auto-mini-tpl-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.25rem;
+      border-radius: 0.65rem;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: all 0.13s ease;
+    }
+
+    .sub-auto-mini-tpl-card.active {
+      border-color: #2563EB;
+      background: #EFF6FF;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.28);
+    }
+
+    .sub-auto-mini-tpl-preview {
+      width: 100%;
+      height: 36px;
+      border-radius: 0.45rem;
+      background: linear-gradient(160deg, #071324 0%, #112240 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0.2rem;
+      overflow: hidden;
+    }
+
+    .sub-auto-mini-tpl-label {
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: #0A192F;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .sub-auto-mini-tpl-card.active .sub-auto-mini-tpl-label {
+      color: #2563EB;
+    }
+
+    .text-studio-quick-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid rgba(37, 99, 235, 0.22);
+      border-radius: 0.72rem;
+      padding: 0.25rem 0.32rem;
+    }
+
+    .text-studio-quick-edit-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: #0A192F;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.18rem 0.35rem;
+      outline: none;
+    }
+
+    .text-studio-quick-confirm-btn {
+      width: 28px;
+      height: 26px;
+      border-radius: 0.52rem;
+      border: none;
+      background: #2563EB;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .text-studio-quick-confirm-btn:hover {
+      background: #1D4ED8;
+    }
+
+    .sub-batch-row-card {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.32rem 0.42rem;
+      border-radius: 0.65rem;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .sub-batch-row-card.active {
+      border-color: #2563EB;
+      background: #EFF6FF;
+    }
+
+    .sub-batch-inline-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 0.45rem;
+      background: #FFFFFF;
+      color: #0A192F;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.42rem;
+      outline: none;
+    }
+
+    .sub-batch-inline-input:focus {
+      border-color: #2563EB;
+    }
+
     .reframe-slider-accent {
       accent-color: #2563EB;
     }
@@ -4550,6 +4855,20 @@
       box-shadow: var(--neu-shadow-cta);
     }
 
+    .capcut-dock-btn.capcut-dock-btn-primary {
+      background: linear-gradient(145deg, #2B6BF3, #2563EB);
+      border-color: rgba(147, 197, 253, 0.45);
+      color: #FFFFFF;
+      box-shadow: var(--neu-shadow-cta);
+    }
+
+    .capcut-dock-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      pointer-events: none;
+      box-shadow: none;
+    }
+
     .capcut-bottom-drawer {
       background-color: transparent;
       flex: 1 1 auto;
@@ -5322,7 +5641,21 @@
         display: none !important;
       }
 
-      #editorBottomDrawer.mobile-tool-sub-studio #editorCaptionsTopSurface {
+      #editorBottomDrawer.mobile-tool-sub-studio #editorCaptionsTopSurface,
+      #editorBottomDrawer.mobile-tool-sub-studio #editorAutoSubtitleSheet,
+      #editorBottomDrawer.mobile-tool-sub-studio #editorSubtitleBatchPanel {
+        display: none !important;
+      }
+
+      #editorBottomDrawer.mobile-tool-sub-auto #editorSubStageToolbar,
+      #editorBottomDrawer.mobile-tool-sub-auto #editorSubtitleBatchPanel,
+      #editorBottomDrawer.mobile-tool-sub-auto #subtitleRichStudioMount {
+        display: none !important;
+      }
+
+      #editorBottomDrawer.mobile-tool-sub-batch #editorSubStageToolbar,
+      #editorBottomDrawer.mobile-tool-sub-batch #editorAutoSubtitleSheet,
+      #editorBottomDrawer.mobile-tool-sub-batch #subtitleRichStudioMount {
         display: none !important;
       }
 
@@ -8945,6 +9278,16 @@
                   <i class="bi bi-x-lg" style="font-size: 0.62rem;"></i>
                 </button>
               </div>
+
+              <!-- Centered Floating Progress Capsule for Subtitle Otomatis (0% -> 100% + Cancel X) -->
+              <div id="editorSubGenFloatingPill" class="editor-subgen-floating-pill d-none" role="status" aria-live="polite">
+                <span id="editorSubGenPillSpinner" class="spinner-border spinner-border-sm" style="width: 0.9rem; height: 0.9rem; border-width: 2px; color: #60A5FA;" aria-hidden="true"></span>
+                <i id="editorSubGenPillCheck" class="bi bi-check-lg d-none" style="font-size: 0.92rem;"></i>
+                <span id="editorSubGenPillText">Menghasilkan subtitle... 0%</span>
+                <button type="button" id="editorSubGenPillCancelBtn" class="editor-reframe-pill-cancel" onclick="cancelAutoSubtitleGeneration()" title="Batalkan pembuatan subtitle otomatis" aria-label="Batalkan">
+                  <i class="bi bi-x-lg" style="font-size: 0.62rem;"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Compact 2-Row Transport + Export Action Bar Below Stage (Single-Row on Mobile <768px) -->
@@ -9852,37 +10195,109 @@
                   <div id="hookRichStudioMount" class="capcut-drawer-surface"></div>
                 </div>
 
-                <!-- Pane 4: Keterangan (Unified 5-Tab Styling Studio First + Collapsible Subtitle Text List) -->
+                <!-- Pane 4: Subtitle 3-Stage CapCut Flow (Tahap 1 Buat -> Tahap 2 Subtitle Otomatis -> Tahap 3 Toolbar Edit & Studio Gaya) -->
                 <div id="editorDrawer-captions" class="editor-drawer-pane d-none">
                   <div id="editorCaptionsTopSurface" class="capcut-drawer-surface mb-2">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
-                      <div class="d-flex flex-wrap align-items-center gap-1">
-                        <button type="button" class="btn btn-sm btn-capcut-cyan py-0 px-2" style="height: 24px; font-size: 0.67rem;" onclick="addNewSubtitleBlock()">
-                          <i class="bi bi-plus-circle-fill me-1"></i>+ Subtitle
+                    <!-- Dynamic Stage 1 Creation Bar OR Stage 3 Edit Toolbar -->
+                    <div id="editorSubStageToolbar">
+                      <!-- Stage 1 Creation View (Default when Subtitle tapped) -->
+                      <div id="editorSubStage1Create" class="sub-stage-action-grid">
+                        <button type="button" id="btnSubStage1Auto" class="sub-stage-card-btn is-primary" onclick="openSubtitleAutoSheet()">
+                          <i class="bi bi-stars"></i>
+                          <span>Subtitle Otomatis</span>
                         </button>
-                        <button type="button" id="btnGenerateSubtitlesAi" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="height: 24px; font-size: 0.67rem;" onclick="generateAutoSubtitlesWithAI()">
-                          <i class="bi bi-stars text-primary me-1"></i>&#10024; Buat Subtitle Otomatis (AI)
+                        <button type="button" id="btnSubStage1Manual" class="sub-stage-card-btn" onclick="handleManualInsertSubtitleAction()">
+                          <i class="bi bi-plus-circle-fill text-primary"></i>
+                          <span>Masukkan Subtitle</span>
+                        </button>
+                        <button type="button" id="btnSubStage1Template" class="sub-stage-card-btn" onclick="openSubtitleStudioPanel('template')">
+                          <i class="bi bi-grid-1x2-fill text-primary"></i>
+                          <span>Template Subtitle</span>
+                        </button>
+                        <button type="button" id="btnSubStage1Batch" class="sub-stage-card-btn" onclick="openSubtitleBatchSheet()" disabled>
+                          <i class="bi bi-list-ul text-primary"></i>
+                          <span>Edit Batch <span id="editorSubStage1BatchCount" class="badge bg-primary bg-opacity-15 text-primary font-mono-tabular" style="font-size:0.56rem;">0</span></span>
                         </button>
                       </div>
-                      <button
-                        type="button"
-                        id="btnToggleSubtitleListAccordion"
-                        class="btn btn-sm btn-capcut-ghost py-0 px-2 d-flex align-items-center gap-1 fw-bold"
-                        style="height: 24px; font-size: 0.67rem;"
-                        onclick="toggleSubtitleListAccordion()"
-                        aria-expanded="false"
-                        title="Buka atau tutup daftar &amp; edit teks subtitle"
-                      >
-                        <i class="bi bi-list-ul text-primary"></i>
-                        <span>Daftar &amp; Edit Teks</span>
-                        <span id="editorSubtitleCountBadge" class="badge neu-badge font-mono-tabular" style="font-size: 0.58rem;">0</span>
-                        <i id="editorSubtitleAccordionIcon" class="bi bi-chevron-down" style="font-size: 0.62rem;"></i>
+
+                      <!-- Stage 3 Edit Toolbar (Auto-shown after subtitle created or block tapped) -->
+                      <div id="editorSubStage3Edit" class="d-none">
+                        <div class="sub-edit-toolbar-row">
+                          <div class="d-flex flex-wrap align-items-center gap-1">
+                            <button type="button" class="sub-edit-pill-btn" onclick="splitActiveTimelineItem()" title="Bagi blok subtitle di playhead">
+                              <i class="bi bi-scissors text-primary"></i><span>Bagi</span>
+                            </button>
+                            <button type="button" id="btnSubStage3Style" class="sub-edit-pill-btn active" onclick="openSubtitleStudioPanel('template')" title="Buka editor gaya &amp; template lengkap">
+                              <i class="bi bi-palette-fill"></i><span>Gaya</span>
+                            </button>
+                            <button type="button" id="btnSubStage3Batch" class="sub-edit-pill-btn" onclick="openSubtitleBatchSheet()" title="Edit semua baris subtitle sekaligus">
+                              <i class="bi bi-list-ul text-primary"></i><span>Edit Batch</span>
+                              <span id="editorSubtitleCountBadge" class="badge neu-badge font-mono-tabular" style="font-size: 0.56rem;">0</span>
+                            </button>
+                            <button type="button" class="sub-edit-pill-btn" onclick="duplicateSelectedTimelineItem()" title="Duplikat blok subtitle">
+                              <i class="bi bi-copy text-primary"></i><span>Duplikat</span>
+                            </button>
+                            <button type="button" class="sub-edit-pill-btn is-danger" onclick="deleteSelectedSubtitleWithStageCheck()" title="Hapus blok subtitle">
+                              <i class="bi bi-trash3"></i><span>Hapus</span>
+                            </button>
+                          </div>
+                          <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="sub-edit-pill-btn" onclick="handleManualInsertSubtitleAction()" title="Tambah blok subtitle manual">
+                              <i class="bi bi-plus-lg text-primary"></i><span>+ Subtitle</span>
+                            </button>
+                            <button type="button" class="sub-edit-pill-btn" onclick="openSubtitleAutoSheet()" title="Buat ulang subtitle otomatis AI">
+                              <i class="bi bi-stars text-primary"></i><span>Otomatis</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Stage 2: Panel Subtitle Otomatis -->
+                    <div id="editorAutoSubtitleSheet" class="d-none sub-auto-panel">
+                      <div class="d-flex align-items-center justify-content-between gap-2 pb-1 border-bottom" style="border-color: rgba(148, 163, 184, 0.28) !important;">
+                        <span class="fw-extrabold text-navy small d-flex align-items-center gap-1">
+                          <i class="bi bi-stars text-primary"></i>
+                          <span>Subtitle Otomatis</span>
+                        </span>
+                        <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2" style="height: 24px; font-size: 0.65rem;" onclick="closeSubtitleAutoSheet()">
+                          <i class="bi bi-chevron-left me-1"></i>Kembali
+                        </button>
+                      </div>
+
+                      <div>
+                        <div class="small fw-bold text-navy mb-1" style="font-size: 0.66rem;">Hasilkan dari:</div>
+                        <div id="subAutoSourceGroup" class="sub-auto-capsule-group">
+                          <button type="button" class="sub-auto-capsule-btn active" data-sub-source="all" onclick="setAutoSubtitleSourceMode('all')">Semua</button>
+                          <button type="button" class="sub-auto-capsule-btn" data-sub-source="video" onclick="setAutoSubtitleSourceMode('video')">Video</button>
+                          <button type="button" class="sub-auto-capsule-btn" data-sub-source="audio" onclick="setAutoSubtitleSourceMode('audio')">Audio / Pengisi suara</button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label for="subAutoLanguageSelect" class="small fw-bold text-navy mb-1 d-block" style="font-size: 0.66rem;">Bahasa sumber:</label>
+                        <select id="subAutoLanguageSelect" class="form-select form-select-sm fw-semibold text-navy" style="font-size: 0.72rem;" onchange="setAutoSubtitleLanguage(this.value)">
+                          <option value="auto" selected>Deteksi otomatis</option>
+                          <option value="id">Bahasa Indonesia</option>
+                          <option value="en">English</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <div class="small fw-bold text-navy mb-1" style="font-size: 0.66rem;">Pratinjau Template Awal <span class="text-secondary fw-normal">(Opsional)</span></div>
+                        <div id="subAutoInitialTplRow" class="sub-auto-mini-tpl-row"></div>
+                      </div>
+
+                      <button type="button" id="btnGenerateSubtitlesAi" class="btn btn-sm w-100 fw-extrabold py-2 rounded-3 d-flex align-items-center justify-content-center gap-2" style="background: #2563EB; color: #FFFFFF; font-size: 0.76rem; box-shadow: var(--neu-shadow-cta);" onclick="startAutoSubtitleGenerationFromPanel()">
+                        <i class="bi bi-stars"></i>
+                        <span>Hasilkan</span>
                       </button>
                     </div>
 
+                    <!-- Inline Progress Backup Row (optional compact status) -->
                     <div id="editorAiSubProgressBox" class="d-none mt-2 pt-2 border-top" style="border-color: rgba(148, 163, 184, 0.25) !important;">
                       <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                        <span id="editorAiSubProgressLabel" class="small fw-semibold text-navy" style="font-size: 0.69rem;">Menyiapkan audio...</span>
+                        <span id="editorAiSubProgressLabel" class="small fw-semibold text-navy" style="font-size: 0.69rem;">Menghasilkan subtitle...</span>
                         <span id="editorAiSubProgressPct" class="badge bg-primary text-white font-mono-tabular" style="font-size: 0.64rem;">0%</span>
                       </div>
                       <div id="editorAiSubProgressTrack" class="w-100 rounded-pill overflow-hidden" style="height: 6px; background: rgba(148, 163, 184, 0.28);">
@@ -9890,24 +10305,47 @@
                       </div>
                     </div>
 
-                    <div id="editorSubtitleAccordionBody" class="d-none mt-2 pt-2 border-top" style="border-color: rgba(148, 163, 184, 0.28) !important;">
-                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
-                        <span class="small fw-bold text-navy" style="font-size: 0.66rem;">Posisi Cepat Subtitle</span>
-                        <div class="btn-group btn-group-sm" role="group" aria-label="Posisi Cepat Subtitle">
-                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.63rem;" onclick="applyQuickPositionPreset('subtitle','top')">Atas</button>
-                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.63rem;" onclick="applyQuickPositionPreset('subtitle','center')">Tengah</button>
-                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.63rem;" onclick="applyQuickPositionPreset('subtitle','left')">Kiri</button>
-                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.63rem;" onclick="applyQuickPositionPreset('subtitle','right')">Kanan</button>
-                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.63rem;" onclick="applyQuickPositionPreset('subtitle','bottom')">Bawah</button>
+                    <!-- Stage 3: Edit Batch Subtitle Panel (Inline Multi-Row Edit + Position & Timing Controls) -->
+                    <div id="editorSubtitleBatchPanel" class="d-none mt-2 pt-2 border-top" style="border-color: rgba(148, 163, 184, 0.28) !important;">
+                      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <span class="fw-extrabold text-navy small d-flex align-items-center gap-1">
+                          <i class="bi bi-list-ul text-primary"></i>
+                          <span>Edit Batch Subtitle</span>
+                        </span>
+                        <div class="d-flex align-items-center gap-1">
+                          <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2 fw-bold" style="height: 24px; font-size: 0.64rem;" onclick="appendNextSubtitleRow()">
+                            <i class="bi bi-plus-lg text-primary me-1"></i>+ Baris
+                          </button>
+                          <button type="button" class="btn btn-sm btn-capcut-cyan py-0 px-2 fw-bold" style="height: 24px; font-size: 0.64rem;" onclick="closeSubtitleBatchSheet()">
+                            <i class="bi bi-check-lg me-1"></i>Selesai
+                          </button>
                         </div>
                       </div>
 
-                      <div class="row g-2 align-items-end mb-2">
-                        <div class="col-12 col-xl-6">
-                          <label for="propOverlayText" class="form-label mb-1">Teks Subtitle Terpilih</label>
+                      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                        <span class="small fw-bold text-navy" style="font-size: 0.65rem;">Daftar Baris Subtitle (Ketik langsung di baris)</span>
+                      </div>
+                      <div id="editorSubtitleListContainer" class="editor-subtitle-list-box mb-2" style="max-height: 185px;">
+                        <div class="text-center text-secondary small py-2" style="font-size: 0.7rem;">Belum ada subtitle.</div>
+                      </div>
+
+                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
+                        <span class="small fw-bold text-navy" style="font-size: 0.64rem;">Posisi Cepat Subtitle</span>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Posisi Cepat Subtitle">
+                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.62rem;" onclick="applyQuickPositionPreset('subtitle','top')">Atas</button>
+                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.62rem;" onclick="applyQuickPositionPreset('subtitle','center')">Tengah</button>
+                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.62rem;" onclick="applyQuickPositionPreset('subtitle','left')">Kiri</button>
+                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.62rem;" onclick="applyQuickPositionPreset('subtitle','right')">Kanan</button>
+                          <button type="button" class="btn btn-capcut-ghost py-0 px-2" style="font-size: 0.62rem;" onclick="applyQuickPositionPreset('subtitle','bottom')">Bawah</button>
+                        </div>
+                      </div>
+
+                      <div id="editorSubtitleAccordionBody" class="row g-2 align-items-end">
+                        <div class="col-12 col-xl-5">
+                          <label for="propOverlayText" class="form-label mb-1">Teks Segmen Terpilih</label>
                           <textarea id="propOverlayText" rows="2" class="form-control form-control-sm fw-bold" oninput="updateSelectedOverlayProperties()" onchange="pushEditorHistorySnapshot()" placeholder="Ketik atau sunting kata subtitle..."></textarea>
                         </div>
-                        <div class="col-12 col-xl-6">
+                        <div class="col-12 col-xl-7">
                           <div class="row g-1 align-items-end">
                             <div class="col-3">
                               <label for="propOverlayStart" class="form-label mb-1">Mulai (dtk)</label>
@@ -9944,20 +10382,10 @@
                           </div>
                         </div>
                       </div>
-
-                      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                        <span class="small fw-bold text-navy" style="font-size: 0.66rem;">Daftar Baris Subtitle</span>
-                        <button type="button" class="btn btn-sm btn-capcut-ghost py-0 px-2 fw-bold" style="height: 22px; font-size: 0.64rem;" onclick="appendNextSubtitleRow()">
-                          <i class="bi bi-plus-lg text-primary me-1"></i>+ Tambah Baris Berikutnya
-                        </button>
-                      </div>
-                      <div id="editorSubtitleListContainer" class="editor-subtitle-list-box">
-                        <div class="text-center text-secondary small py-2" style="font-size: 0.7rem;">Belum ada subtitle. Ketik di atas atau klik + Subtitle.</div>
-                      </div>
                     </div>
                   </div>
 
-                  <div id="subtitleRichStudioMount" class="capcut-drawer-surface"></div>
+                  <div id="subtitleRichStudioMount" class="capcut-drawer-surface d-none"></div>
                 </div>
 
                 <!-- Pane 5: Overlay (Multi-Layer Gambar/Video Lokal, Motion Graphics Remotion & Stok Pixabay/Wikimedia) -->
@@ -11840,6 +12268,23 @@
         emphasisMode: "color_highlight",
         animation: "pop",
         accentType: "neon_glow"
+      },
+      default: {
+        label: "Default",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontSize: 20,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#000000",
+        strokeWidth: 2.0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.85)",
+        textShadowBlur: 6,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "fade",
+        accentType: "none"
       }
     };
 
@@ -12238,8 +12683,32 @@
       }
     ];
 
-    // Strictly 11 Kinetic Subtitle Templates (Never mixed with Title Card / Overlay templates)
+    // Kinetic & Classic/Podcast Subtitle Templates (Never mixed with Title Card / Overlay templates)
     const TEXT_TEMPLATES_CATALOG = [
+      {
+        id: "default",
+        label: "Default",
+        cat: "classic",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontSize: 20,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#000000",
+        strokeWidth: 2.0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.85)",
+        textShadowBlur: 6,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "fade",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
+      },
       {
         id: "mozi_pop",
         label: "Mozi Pop",
@@ -12485,7 +12954,7 @@
       {
         id: "single_word_clean",
         label: "Single Word Clean",
-        cat: "trending",
+        cat: "classic",
         fontFamily: "'Montserrat', sans-serif",
         fontSize: 23,
         opacity: 100,
@@ -12503,6 +12972,30 @@
         emphasisMode: "kinetic_scale",
         uppercase: true,
         accentType: "single_word_clean"
+      },
+      {
+        id: "podcast_navy",
+        label: "Podcast Navy",
+        cat: "podcast",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontSize: 20,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#38BDF8",
+        strokeColor: "#0A192F",
+        strokeWidth: 2.0,
+        glowColor: "#0A192F",
+        glowBlur: 0,
+        shadowColor: "rgba(10, 25, 47, 0.9)",
+        textShadowBlur: 8,
+        bgColor: "rgba(10, 25, 47, 0.88)",
+        bgRadius: 12,
+        bgPadding: 8,
+        textEffect: "none",
+        animation: "word_highlight",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none"
       }
     ];
 
@@ -12539,6 +13032,7 @@
       highlight: ["#FACC15", "#38BDF8", "#4ADE80", "#F43F5E", "#EF4444"],
       stroke: ["#000000", "#FFFFFF", "#0A192F", "#2563EB", "#EF4444", "#FACC15"],
       glow: ["#38BDF8", "#FACC15", "#EF4444", "#A855F7", "#4ADE80", "#FFFFFF"],
+      shadow: ["#000000", "#0A192F", "#1E293B", "#2563EB", "#DC2626", "#FACC15"],
       background: ["transparent", "#FFFFFF", "#000000", "#0A192F", "#2563EB", "#DC2626", "#FACC15"]
     };
 
@@ -22086,6 +22580,8 @@
       "mobile-tool-overlay-upload",
       "mobile-tool-overlay-pixabay",
       "mobile-tool-sub-studio",
+      "mobile-tool-sub-auto",
+      "mobile-tool-sub-batch",
       "mobile-tool-sub-edit",
       "mobile-tool-sub-ai"
     ];
@@ -22129,8 +22625,14 @@
         if (!selectedSubtitleId && Array.isArray(activeClip.subtitles) && activeClip.subtitles.length > 0) {
           selectedSubtitleId = activeClip.subtitles[0].id;
         }
+        subtitleToolbarPhase = "create";
+        subtitleDrawerView = "home";
+        activeMobileToolPanel = null;
+        closeEditorBottomDrawer();
+        syncSubtitleThreeStageUI();
         renderTimelineSubtitles();
         updateEditorPreviewAtTime(editorCurrentTime);
+        return;
       } else if (rootKey === "teks" && activeClip) {
         editorSelectedTarget = "hook";
         if (!selectedHookId && Array.isArray(activeClip.hookOverlays) && activeClip.hookOverlays.length > 0) {
@@ -22387,64 +22889,45 @@
 
       if (catKey === "subtitle") {
         editorSelectedTarget = "subtitle";
-        if (subId === "add_subtitle") {
-          addNewSubtitleBlock({ skipSelectPanel: true });
-          const accBody = document.getElementById("editorSubtitleAccordionBody");
-          const accIcon = document.getElementById("editorSubtitleAccordionIcon");
-          const accBtn = document.getElementById("btnToggleSubtitleListAccordion");
-          if (accBody) accBody.classList.remove("d-none");
-          if (accIcon) accIcon.className = "bi bi-chevron-up";
-          if (accBtn) accBtn.setAttribute("aria-expanded", "true");
-          openMobileToolSheet("captions", "add_subtitle", {
-            textStudioKind: "subtitle",
-            focusClass: "mobile-tool-sub-edit",
-            headingHtml: '<i class="bi bi-plus-square-fill me-1 text-primary"></i>Tambah &amp; Edit Subtitle'
-          });
+        if (subId === "sub_auto" || subId === "subtitle_auto_ai") {
+          openSubtitleAutoSheet();
           return;
         }
-        if (subId === "subtitle_templates") {
+        if (subId === "sub_insert" || subId === "add_subtitle") {
+          handleManualInsertSubtitleAction();
+          return;
+        }
+        if (subId === "sub_templates" || subId === "subtitle_templates") {
           TEXT_STUDIO_UI_STATE.subtitle.cat = "semua";
-          openMobileToolSheet("captions", "subtitle_templates", {
-            textStudioKind: "subtitle",
-            textStudioTab: "template",
-            focusClass: "mobile-tool-sub-studio",
-            headingHtml: '<i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Template Subtitle'
-          });
+          openSubtitleStudioPanel("template");
+          return;
+        }
+        if (subId === "sub_style" || subId === "subtitle_style") {
+          openSubtitleStudioPanel(TEXT_STUDIO_UI_STATE.subtitle.tab || "template");
           return;
         }
         if (subId === "subtitle_font") {
-          openMobileToolSheet("captions", "subtitle_font", {
-            textStudioKind: "subtitle",
-            textStudioTab: "font",
-            focusClass: "mobile-tool-sub-studio",
-            headingHtml: '<i class="bi bi-fonts me-1 text-primary"></i>Font Subtitle'
-          });
-          return;
-        }
-        if (subId === "subtitle_style") {
-          openMobileToolSheet("captions", "subtitle_style", {
-            textStudioKind: "subtitle",
-            textStudioTab: "gaya",
-            focusClass: "mobile-tool-sub-studio",
-            headingHtml: '<i class="bi bi-palette-fill me-1 text-primary"></i>Gaya Subtitle'
-          });
+          openSubtitleStudioPanel("font");
           return;
         }
         if (subId === "subtitle_anim") {
-          openMobileToolSheet("captions", "subtitle_anim", {
-            textStudioKind: "subtitle",
-            textStudioTab: "animasi",
-            focusClass: "mobile-tool-sub-studio",
-            headingHtml: '<i class="bi bi-play-circle-fill me-1 text-primary"></i>Animasi Subtitle'
-          });
+          openSubtitleStudioPanel("animasi");
           return;
         }
-        if (subId === "subtitle_auto_ai") {
-          openMobileToolSheet("captions", "subtitle_auto_ai", {
-            textStudioKind: "subtitle",
-            focusClass: "mobile-tool-sub-ai",
-            headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Auto AI &amp; Daftar Subtitle'
-          });
+        if (subId === "sub_batch") {
+          openSubtitleBatchSheet();
+          return;
+        }
+        if (subId === "sub_split") {
+          splitActiveTimelineItem();
+          return;
+        }
+        if (subId === "sub_dup") {
+          duplicateSelectedTimelineItem();
+          return;
+        }
+        if (subId === "sub_delete") {
+          deleteSelectedSubtitleWithStageCheck();
           return;
         }
       }
@@ -22563,6 +23046,23 @@
       );
       const hasVfxSelected = Boolean(editorSelectedTarget === "vfx" && selectedVfxId && activeClip && Array.isArray(activeClip.videoEffects) && activeClip.videoEffects.some(function (fx) { return fx.id === selectedVfxId; }));
 
+      const subtitleStageTools = (!hasSubExists || subtitleToolbarPhase === "create")
+        ? [
+            { id: "sub_auto", icon: "bi-stars", label: "Subtitle Otomatis", isPrimary: true },
+            { id: "sub_insert", icon: "bi-plus-square-fill", label: "Masukkan Subtitle" },
+            { id: "sub_templates", icon: "bi-grid-1x2-fill", label: "Template Subtitle" },
+            { id: "sub_batch", icon: "bi-list-ul", label: "Edit Batch", disabled: !hasSubExists }
+          ]
+        : [
+            { id: "sub_split", icon: "bi-scissors", label: "Bagi" },
+            { id: "sub_style", icon: "bi-palette-fill", label: "Gaya" },
+            { id: "sub_batch", icon: "bi-list-ul", label: "Edit Batch" },
+            { id: "sub_dup", icon: "bi-copy", label: "Duplikat" },
+            { id: "sub_delete", icon: "bi-trash3", label: "Hapus", isDelete: true },
+            { id: "sub_insert", icon: "bi-plus-circle-fill", label: "+ Subtitle" },
+            { id: "sub_auto", icon: "bi-stars", label: "Otomatis" }
+          ];
+
       const SUBTOOLS = {
         edit: [
           { id: "split", icon: "bi-scissors", label: "Bagi" },
@@ -22598,15 +23098,7 @@
           { id: "text_style", icon: "bi-palette-fill", label: "Gaya" },
           { id: "text_anim", icon: "bi-play-circle-fill", label: "Animasi" }
         ]),
-        subtitle: [
-          { id: "add_subtitle", icon: "bi-plus-square-fill", label: "+ Subtitle" }
-        ].concat(hasSubExists ? [{ id: "delete_selected", icon: "bi-trash3", label: "Hapus", isDelete: true }] : []).concat([
-          { id: "subtitle_templates", icon: "bi-grid-1x2-fill", label: "Template Subtitle" },
-          { id: "subtitle_font", icon: "bi-fonts", label: "Font" },
-          { id: "subtitle_style", icon: "bi-palette-fill", label: "Gaya" },
-          { id: "subtitle_anim", icon: "bi-play-circle-fill", label: "Animasi" },
-          { id: "subtitle_auto_ai", icon: "bi-stars", label: "Auto AI" }
-        ]),
+        subtitle: subtitleStageTools,
         latar: [
           { id: "bg_none", icon: "bi-slash-circle", label: "Tidak Ada" },
           { id: "bg_blur", icon: "bi-droplet-half", label: "Kabur" },
@@ -22633,7 +23125,9 @@
       scrollEl.innerHTML = items.map(function (item) {
         const isAct = isMobileEditorSheetOpen && activeMobileToolPanel === item.id;
         const delCls = item.isDelete ? " capcut-dock-delete-btn" : "";
-        return '<button type="button" class="capcut-dock-btn' + delCls + (isAct ? " active" : "") + '" onclick="handleMobileSubToolTap(\'' + activeMobileCategory + '\',\'' + item.id + '\')">' +
+        const priCls = item.isPrimary ? " capcut-dock-btn-primary" : "";
+        const disAttr = item.disabled ? " disabled" : "";
+        return '<button type="button" class="capcut-dock-btn' + delCls + priCls + (isAct ? " active" : "") + '"' + disAttr + ' onclick="handleMobileSubToolTap(\'' + activeMobileCategory + '\',\'' + item.id + '\')">' +
           '<i class="bi ' + item.icon + '"></i><span>' + item.label + '</span>' +
         '</button>';
       }).join("");
@@ -22652,6 +23146,11 @@
       if (validTabs.indexOf(tabKey) === -1) tabKey = "captions";
       const wasSameTab = activeEditorDockTab === tabKey;
       activeEditorDockTab = tabKey;
+
+      if (fromDockClick === true && tabKey === "captions") {
+        subtitleToolbarPhase = "create";
+        subtitleDrawerView = "home";
+      }
 
       if (window.innerWidth < 768) {
         if (keepCollapsed === true) {
@@ -23674,6 +24173,8 @@
       toggleVideoAiEditWidget(false);
       activeMobileCategory = null;
       activeMobileToolPanel = null;
+      subtitleToolbarPhase = "create";
+      subtitleDrawerView = "home";
       TEXT_STUDIO_UI_STATE.subtitle.tab = "template";
       TEXT_STUDIO_UI_STATE.subtitle.cat = "semua";
       TEXT_STUDIO_UI_STATE.subtitle.applyAll = true;
@@ -24173,28 +24674,271 @@
       return raw;
     }
 
+    let subtitleToolbarPhase = "create";
+    let subtitleDrawerView = "home";
+    let subtitlePendingStyleTemplateId = "mozi_pop";
+    let subtitlePendingStyleOverrides = {};
+    const SUBTITLE_AUTO_CONFIG = {
+      sourceMode: "all",
+      language: "auto",
+      initialTemplateId: "mozi_pop"
+    };
+    const SUBTITLE_AUTO_MINI_PRESET_IDS = ["default", "mozi_pop", "simple_clean", "cyan_kinetic", "gold_word_reveal"];
+    let autoSubAbortController = null;
+    let autoSubCancelledByUser = false;
+
+    function syncSubtitleThreeStageUI() {
+      const hasSubs = Boolean(activeClip && Array.isArray(activeClip.subtitles) && activeClip.subtitles.length > 0);
+      if (!hasSubs && subtitleToolbarPhase === "edit") {
+        subtitleToolbarPhase = "create";
+      }
+      const isEditPhase = hasSubs && subtitleToolbarPhase === "edit";
+
+      const stage1El = document.getElementById("editorSubStage1Create");
+      const stage3El = document.getElementById("editorSubStage3Edit");
+      const stage1BatchBtn = document.getElementById("btnSubStage1Batch");
+      const stage1BatchCount = document.getElementById("editorSubStage1BatchCount");
+      const stage3Badge = document.getElementById("editorSubtitleCountBadge");
+      const autoSheetEl = document.getElementById("editorAutoSubtitleSheet");
+      const batchPanelEl = document.getElementById("editorSubtitleBatchPanel");
+      const studioMountEl = document.getElementById("subtitleRichStudioMount");
+      const btnStyle = document.getElementById("btnSubStage3Style");
+      const btnBatch = document.getElementById("btnSubStage3Batch");
+
+      const subCount = hasSubs ? activeClip.subtitles.length : 0;
+      if (stage1BatchCount) stage1BatchCount.textContent = String(subCount);
+      if (stage3Badge) stage3Badge.textContent = String(subCount);
+      if (stage1BatchBtn) stage1BatchBtn.disabled = !hasSubs;
+
+      if (stage1El) stage1El.classList.toggle("d-none", isEditPhase);
+      if (stage3El) stage3El.classList.toggle("d-none", !isEditPhase);
+
+      if (subtitleDrawerView === "batch" && !hasSubs) {
+        subtitleDrawerView = "home";
+      }
+
+      if (autoSheetEl) autoSheetEl.classList.toggle("d-none", subtitleDrawerView !== "auto");
+      if (batchPanelEl) batchPanelEl.classList.toggle("d-none", subtitleDrawerView !== "batch");
+      if (studioMountEl) studioMountEl.classList.toggle("d-none", subtitleDrawerView !== "studio");
+
+      if (btnStyle) btnStyle.classList.toggle("active", subtitleDrawerView === "studio");
+      if (btnBatch) btnBatch.classList.toggle("active", subtitleDrawerView === "batch");
+
+      document.querySelectorAll("#subAutoSourceGroup .sub-auto-capsule-btn[data-sub-source]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-sub-source") === SUBTITLE_AUTO_CONFIG.sourceMode);
+      });
+      const langSel = document.getElementById("subAutoLanguageSelect");
+      if (langSel && langSel.value !== SUBTITLE_AUTO_CONFIG.language) {
+        langSel.value = SUBTITLE_AUTO_CONFIG.language;
+      }
+      if (subtitleDrawerView === "auto") {
+        renderAutoSubtitleMiniTemplates();
+      }
+    }
+
+    function renderAutoSubtitleMiniTemplates() {
+      const row = document.getElementById("subAutoInitialTplRow");
+      if (!row) return;
+      row.innerHTML = SUBTITLE_AUTO_MINI_PRESET_IDS.map(function (tplId) {
+        const tpl = getTextTemplateById(tplId, "subtitle");
+        if (!tpl) return "";
+        const isSel = SUBTITLE_AUTO_CONFIG.initialTemplateId === tpl.id;
+        return '<button type="button" class="sub-auto-mini-tpl-card ' + (isSel ? "active" : "") + '" onclick="selectAutoSubtitleInitialTemplate(\'' + tpl.id + '\')" title="' + escapeHtml(tpl.label) + '">' +
+          '<div class="sub-auto-mini-tpl-preview"><span style="transform:scale(0.84);display:inline-flex;">' + buildStudioTemplateCardPreviewHtml(tpl, "subtitle") + '</span></div>' +
+          '<span class="sub-auto-mini-tpl-label">' + escapeHtml(tpl.label) + '</span>' +
+        '</button>';
+      }).join("");
+    }
+
+    function setAutoSubtitleSourceMode(mode) {
+      SUBTITLE_AUTO_CONFIG.sourceMode = (mode === "video" || mode === "audio") ? mode : "all";
+      syncSubtitleThreeStageUI();
+    }
+
+    function setAutoSubtitleLanguage(lang) {
+      SUBTITLE_AUTO_CONFIG.language = (lang === "id" || lang === "en") ? lang : "auto";
+    }
+
+    function selectAutoSubtitleInitialTemplate(tplId) {
+      SUBTITLE_AUTO_CONFIG.initialTemplateId = tplId;
+      subtitlePendingStyleTemplateId = tplId;
+      renderAutoSubtitleMiniTemplates();
+    }
+
+    function openSubtitleAutoSheet() {
+      subtitleDrawerView = "auto";
+      renderAutoSubtitleMiniTemplates();
+      if (window.innerWidth < 768) {
+        activeMobileCategory = "subtitle";
+        openMobileToolSheet("captions", "sub_auto", {
+          textStudioKind: "subtitle",
+          focusClass: "mobile-tool-sub-auto",
+          headingHtml: '<i class="bi bi-stars me-1 text-primary"></i>Subtitle Otomatis'
+        });
+      } else {
+        openEditorDockTab("captions", false);
+      }
+      syncSubtitleThreeStageUI();
+    }
+
+    function closeSubtitleAutoSheet() {
+      subtitleDrawerView = "home";
+      if (window.innerWidth < 768) {
+        closeEditorBottomDrawer();
+      }
+      syncSubtitleThreeStageUI();
+      renderMobileBottomDock();
+    }
+
+    function openSubtitleStudioPanel(tabId) {
+      subtitleDrawerView = "studio";
+      if (tabId) {
+        TEXT_STUDIO_UI_STATE.subtitle.tab = tabId;
+      }
+      if (window.innerWidth < 768) {
+        activeMobileCategory = "subtitle";
+        const toolId = tabId === "template" ? "sub_templates" : "sub_style";
+        const headTitle = tabId === "template" ? "Template Subtitle" : "Gaya &amp; Edit Subtitle";
+        openMobileToolSheet("captions", toolId, {
+          textStudioKind: "subtitle",
+          textStudioTab: TEXT_STUDIO_UI_STATE.subtitle.tab,
+          focusClass: "mobile-tool-sub-studio",
+          headingHtml: '<i class="bi bi-palette-fill me-1 text-primary"></i>' + headTitle
+        });
+      } else {
+        openEditorDockTab("captions", false);
+      }
+      syncSubtitleThreeStageUI();
+      renderUnifiedTextStudio("subtitle");
+    }
+
+    function openSubtitleBatchSheet() {
+      if (!activeClip || !Array.isArray(activeClip.subtitles) || activeClip.subtitles.length === 0) {
+        showToast("Belum ada blok subtitle. Buat atau tambah subtitle terlebih dahulu.");
+        return;
+      }
+      subtitleToolbarPhase = "edit";
+      subtitleDrawerView = "batch";
+      if (window.innerWidth < 768) {
+        activeMobileCategory = "subtitle";
+        openMobileToolSheet("captions", "sub_batch", {
+          textStudioKind: "subtitle",
+          focusClass: "mobile-tool-sub-batch",
+          headingHtml: '<i class="bi bi-list-ul me-1 text-primary"></i>Edit Batch Subtitle'
+        });
+      } else {
+        openEditorDockTab("captions", false);
+      }
+      syncSubtitleThreeStageUI();
+      renderEditorSubtitleList();
+    }
+
+    function closeSubtitleBatchSheet() {
+      subtitleDrawerView = "home";
+      if (window.innerWidth < 768) {
+        closeEditorBottomDrawer();
+      }
+      syncSubtitleThreeStageUI();
+      renderMobileBottomDock();
+    }
+
+    function handleManualInsertSubtitleAction() {
+      if (!activeClip) return;
+      const created = addNewSubtitleBlock({ skipSelectPanel: true, skipFocus: true });
+      if (!created) return;
+      subtitleToolbarPhase = "edit";
+      openSubtitleStudioPanel("template");
+      requestAnimationFrame(function () {
+        const qInput = document.getElementById("subStudioQuickTextInput");
+        if (qInput) {
+          qInput.focus();
+          if (qInput.value === "Tulis subtitle di sini") qInput.select();
+        }
+      });
+    }
+
+    function deleteSelectedSubtitleWithStageCheck() {
+      if (!activeClip || !Array.isArray(activeClip.subtitles) || activeClip.subtitles.length === 0) return;
+      editorSelectedTarget = "subtitle";
+      if (!selectedSubtitleId || !activeClip.subtitles.some(function (s) { return s.id === selectedSubtitleId; })) {
+        const atTimeSub = findActiveSubtitleWithLeadIn(activeClip.subtitles, activeClip.start_sec, activeClip.start_sec + editorCurrentTime);
+        selectedSubtitleId = (atTimeSub || activeClip.subtitles[0]).id;
+      }
+      deleteSelectedTimelineItem();
+      if (!activeClip.subtitles || activeClip.subtitles.length === 0) {
+        subtitleToolbarPhase = "create";
+        subtitleDrawerView = "home";
+        if (window.innerWidth < 768) closeEditorBottomDrawer();
+      }
+      syncSubtitleThreeStageUI();
+      renderMobileBottomDock();
+    }
+
+    function startAutoSubtitleGenerationFromPanel() {
+      if (window.innerWidth < 768 && isMobileEditorSheetOpen) {
+        closeEditorBottomDrawer();
+      }
+      generateAutoSubtitlesWithAI();
+    }
+
+    function cancelAutoSubtitleGeneration() {
+      if (!isGeneratingSubtitles) {
+        const pill = document.getElementById("editorSubGenFloatingPill");
+        if (pill) pill.classList.add("d-none");
+        return;
+      }
+      autoSubCancelledByUser = true;
+      if (autoSubAbortController) {
+        try { autoSubAbortController.abort(); } catch (_) {}
+      }
+    }
+
     async function generateAutoSubtitlesWithAI() {
       if (isGeneratingSubtitles) return;
       if (!activeClip) return;
       ensureActiveClipEditorArrays(activeClip);
 
       isGeneratingSubtitles = true;
+      autoSubCancelledByUser = false;
+      autoSubAbortController = typeof AbortController !== "undefined" ? new AbortController() : null;
+
       const btn = document.getElementById("btnGenerateSubtitlesAi");
       const progressBox = document.getElementById("editorAiSubProgressBox");
       const progressLabel = document.getElementById("editorAiSubProgressLabel");
       const progressPct = document.getElementById("editorAiSubProgressPct");
       const progressFill = document.getElementById("editorAiSubProgressFill");
       const progressTrack = document.getElementById("editorAiSubProgressTrack");
+
+      const pill = document.getElementById("editorSubGenFloatingPill");
+      const pillSpinner = document.getElementById("editorSubGenPillSpinner");
+      const pillCheck = document.getElementById("editorSubGenPillCheck");
+      const pillText = document.getElementById("editorSubGenPillText");
+
       const origHtml = btn ? btn.innerHTML : "";
       let currentPct = 0;
       let rampTimer = null;
-      let hideSuccessTimer = null;
+
+      if (pill) {
+        pill.classList.remove("d-none", "is-success");
+        if (pillSpinner) pillSpinner.classList.remove("d-none");
+        if (pillCheck) pillCheck.classList.add("d-none");
+      }
 
       function setSubProgress(pct, label, isError) {
         currentPct = Math.max(0, Math.min(100, Math.round(pct)));
+        if (pill) {
+          pill.classList.toggle("is-success", !isError && currentPct >= 100);
+          if (pillSpinner) pillSpinner.classList.toggle("d-none", isError || currentPct >= 100);
+          if (pillCheck) pillCheck.classList.toggle("d-none", isError || currentPct < 100);
+          if (pillText) {
+            pillText.textContent = isError
+              ? label
+              : ("Menghasilkan subtitle... " + currentPct + "%");
+          }
+        }
         if (btn && !isError) {
           btn.disabled = true;
-          btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + escapeHtml(label) + " " + currentPct + "%";
+          btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menghasilkan... ' + currentPct + '%';
         }
         if (progressBox) {
           progressBox.classList.remove("d-none");
@@ -24225,18 +24969,21 @@
         if (rampTimer) clearInterval(rampTimer);
         setSubProgress(fromPct, label, false);
         rampTimer = setInterval(function () {
+          if (autoSubCancelledByUser) return;
           if (currentPct < targetCap) {
             setSubProgress(currentPct + 3, label, false);
           }
-        }, 380);
+        }, 360);
       }
 
       try {
-        setSubProgress(5, "Menyiapkan audio...", false);
+        setSubProgress(4, "Menyiapkan audio...", false);
         const payload = {
           startSec: Number(activeClip.start_sec) || 0,
           endSec: Number(activeClip.end_sec) || Math.max(3, activeSegmentDuration),
-          fileName: activeClip.title || "Clip Video"
+          fileName: activeClip.title || "Clip Video",
+          sourceMode: SUBTITLE_AUTO_CONFIG.sourceMode || "all",
+          sourceLanguage: SUBTITLE_AUTO_CONFIG.language || "auto"
         };
 
         const mediaSource = resolveActiveEditorVideoSource(
@@ -24244,7 +24991,7 @@
           typeof currentResultProject !== "undefined" ? currentResultProject : null
         );
         if (mediaSource.url || mediaSource.file) {
-          startSmoothRamp(20, 48, "Menyiapkan audio...");
+          startSmoothRamp(16, 46, "Mengekstrak audio...");
           const clipStartVal = Math.max(0, Number(activeClip.start_sec) || 0);
           const clipEndVal = Math.max(clipStartVal + 1.0, Number(activeClip.end_sec) || (clipStartVal + activeSegmentDuration));
           const extracted = await extractLocalAudioWavBase64(mediaSource.file, mediaSource.url, clipStartVal, {
@@ -24252,6 +24999,7 @@
             mimeType: mediaSource.mimeType,
             fallbackDuration: mediaSource.fallbackDuration || activeSegmentDuration || 30
           });
+          if (autoSubCancelledByUser) throw new Error("Dibatalkan oleh pengguna");
           if (!extracted || !extracted.audioBase64) {
             throw new Error("Video ini tidak memiliki trek suara atau audio terlalu pendek untuk pembuatan subtitle otomatis.");
           }
@@ -24267,11 +25015,14 @@
           throw new Error("Unggah file video/audio lokal atau pilih video YouTube untuk membuat subtitle otomatis.");
         }
 
-        startSmoothRamp(55, 80, "Mendengarkan suara...");
+        if (autoSubCancelledByUser) throw new Error("Dibatalkan oleh pengguna");
+
+        startSmoothRamp(52, 86, "Transkripsi Gemini AI...");
         const res = await fetch("/api/generate-subtitles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: autoSubAbortController ? autoSubAbortController.signal : undefined
         });
         const data = await res.json().catch(function () { return null; });
         if (!res.ok || !data || !data.success) {
@@ -24285,15 +25036,23 @@
           clearInterval(rampTimer);
           rampTimer = null;
         }
-        setSubProgress(85, "Menyusun blok subtitle...", false);
+        setSubProgress(94, "Menyusun blok subtitle...", false);
 
         if (rawSubs.length === 0) {
-          setSubProgress(100, "Selesai (tidak ada ucapan terdeteksi)", false);
+          setSubProgress(100, "Tidak ada ucapan terdeteksi", false);
           showToast("Tidak ada ucapan terdeteksi dalam segmen video ini.");
+          setTimeout(function () {
+            if (pill) pill.classList.add("d-none");
+            if (progressBox) progressBox.classList.add("d-none");
+          }, 1600);
           return;
         }
 
-        const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+        const chosenTplId = SUBTITLE_AUTO_CONFIG.initialTemplateId || activeClip.style || "mozi_pop";
+        const chosenTpl = getTextTemplateById(chosenTplId, "subtitle");
+        const styleMeta = SUBTITLE_STYLE_META[chosenTplId] || SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+        if (SUBTITLE_STYLE_META[chosenTplId]) activeClip.style = chosenTplId;
+
         const offsetShift = (activeClip.videoUrl && payload.startSec !== Number(activeClip.start_sec))
           ? (Number(activeClip.start_sec) - payload.startSec)
           : 0;
@@ -24315,38 +25074,86 @@
           styleMeta,
           0
         );
+        if (chosenTpl) {
+          activeClip.subtitles.forEach(function (subObj) {
+            subObj.templateId = chosenTpl.id;
+            subObj.fontFamily = chosenTpl.fontFamily;
+            subObj.fontWeight = chosenTpl.fontWeight;
+            subObj.fontSize = chosenTpl.fontSize;
+            subObj.opacity = chosenTpl.opacity;
+            subObj.color = chosenTpl.color;
+            subObj.highlightColor = chosenTpl.highlightColor;
+            subObj.strokeColor = chosenTpl.strokeColor;
+            subObj.strokeWidth = chosenTpl.strokeWidth;
+            subObj.glowColor = chosenTpl.glowColor;
+            subObj.glowBlur = chosenTpl.glowBlur;
+            subObj.shadowColor = chosenTpl.shadowColor;
+            subObj.textShadowBlur = chosenTpl.textShadowBlur;
+            subObj.bgColor = chosenTpl.bgColor;
+            subObj.bgRadius = chosenTpl.bgRadius;
+            subObj.bgPadding = chosenTpl.bgPadding;
+            subObj.textEffect = chosenTpl.textEffect;
+            subObj.animation = chosenTpl.animation;
+            subObj.emphasisMode = chosenTpl.emphasisMode;
+            subObj.uppercase = chosenTpl.uppercase;
+            Object.keys(subtitlePendingStyleOverrides || {}).forEach(function (ok) {
+              if (subtitlePendingStyleOverrides[ok] !== undefined) {
+                subObj[ok] = subtitlePendingStyleOverrides[ok];
+              }
+            });
+          });
+        }
         if (activeClip.subtitles.length > 0) {
           selectedSubtitleId = activeClip.subtitles[0].id;
           editorSelectedTarget = "subtitle";
         }
+        subtitleToolbarPhase = "edit";
+        subtitleDrawerView = window.innerWidth < 768 ? "home" : "studio";
         editorLastRenderedSubId = "";
         editorLastRenderedSubKey = "";
         renderTimelineSubtitles();
+        syncSubtitleThreeStageUI();
         refreshContextualPropertiesPanel();
+        renderMobileBottomDock();
         updateEditorPreviewAtTime(editorCurrentTime);
         pushEditorHistorySnapshot();
         setSubProgress(100, "Selesai", false);
-        showToast("Subtitle otomatis AI berhasil dibuat (" + activeClip.subtitles.length + " baris)!");
-        hideSuccessTimer = setTimeout(function () {
-          if (!isGeneratingSubtitles && progressBox) progressBox.classList.add("d-none");
-        }, 2800);
+        showToast("Subtitle otomatis berhasil dibuat (" + activeClip.subtitles.length + " blok)!");
+        setTimeout(function () {
+          if (!isGeneratingSubtitles) {
+            if (pill) pill.classList.add("d-none");
+            if (progressBox) progressBox.classList.add("d-none");
+          }
+        }, 1200);
       } catch (err) {
         if (rampTimer) {
           clearInterval(rampTimer);
           rampTimer = null;
         }
-        const friendlyMsg = formatAiSubtitleFriendlyError(err);
-        setSubProgress(0, friendlyMsg, true);
-        showToast(friendlyMsg);
+        const isAbort = autoSubCancelledByUser || (err && err.name === "AbortError");
+        if (isAbort) {
+          if (pill) pill.classList.add("d-none");
+          if (progressBox) progressBox.classList.add("d-none");
+          showToast("Pembuatan subtitle otomatis dibatalkan.");
+        } else {
+          const friendlyMsg = formatAiSubtitleFriendlyError(err);
+          setSubProgress(0, friendlyMsg, true);
+          showToast(friendlyMsg);
+          setTimeout(function () {
+            if (!isGeneratingSubtitles && pill) pill.classList.add("d-none");
+          }, 2600);
+        }
       } finally {
         if (rampTimer) {
           clearInterval(rampTimer);
           rampTimer = null;
         }
         isGeneratingSubtitles = false;
+        autoSubAbortController = null;
+        autoSubCancelledByUser = false;
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = origHtml || '<i class="bi bi-stars text-primary me-1"></i>&#10024; Buat Subtitle Otomatis (AI)';
+          btn.innerHTML = origHtml || '<i class="bi bi-stars"></i><span>Hasilkan</span>';
         }
       }
     }
@@ -24490,24 +25297,65 @@
       setSubtitleListAccordionOpen(bodyEl.classList.contains("d-none"));
     }
 
+    function selectSubtitleRowForEditOnly(subId) {
+      if (!activeClip || !Array.isArray(activeClip.subtitles)) return;
+      const sub = activeClip.subtitles.find(function (s) { return s.id === subId; });
+      if (!sub) return;
+      selectedSubtitleId = sub.id;
+      editorSelectedTarget = "subtitle";
+      if (editorCurrentTime < sub.start - 0.05 || editorCurrentTime > sub.end - 0.05) {
+        seekEditorTime(Math.min(activeSegmentDuration, Number(sub.start) + 0.05));
+      }
+      const txtEl = document.getElementById("propOverlayText");
+      const sEl = document.getElementById("propOverlayStart");
+      const eEl = document.getElementById("propOverlayEnd");
+      if (txtEl && document.activeElement !== txtEl) txtEl.value = sub.text || "";
+      if (sEl && document.activeElement !== sEl) sEl.value = Math.round((Number(sub.start) || 0) * 10) / 10;
+      if (eEl && document.activeElement !== eEl) eEl.value = Math.round((Number(sub.end) || 1) * 10) / 10;
+      document.querySelectorAll("#editorSubtitleListContainer .sub-batch-row-card[data-sub-row-id]").forEach(function (row) {
+        row.classList.toggle("active", row.getAttribute("data-sub-row-id") === sub.id);
+      });
+      renderTimelineSubtitles();
+      updateEditorPreviewAtTime(editorCurrentTime);
+    }
+
+    function updateBatchSubtitleRowText(subId, newText) {
+      if (!activeClip || !Array.isArray(activeClip.subtitles)) return;
+      const sub = activeClip.subtitles.find(function (s) { return s.id === subId; });
+      if (!sub) return;
+      sub.text = String(newText || "");
+      selectedSubtitleId = sub.id;
+      if (editorCurrentTime < sub.start - 0.05 || editorCurrentTime > sub.end - 0.05) {
+        seekEditorTime(Math.min(activeSegmentDuration, Number(sub.start) + 0.05));
+      }
+      const txtEl = document.getElementById("propOverlayText");
+      if (txtEl && document.activeElement !== txtEl) txtEl.value = sub.text;
+      editorLastRenderedSubKey = "";
+      renderTimelineSubtitles();
+      updateEditorPreviewAtTime(editorCurrentTime);
+    }
+
     function renderEditorSubtitleList() {
       const container = document.getElementById("editorSubtitleListContainer");
       const badge = document.getElementById("editorSubtitleCountBadge");
+      const stage1BatchCount = document.getElementById("editorSubStage1BatchCount");
       if (!container) return;
       if (!activeClip || !Array.isArray(activeClip.subtitles) || activeClip.subtitles.length === 0) {
         if (badge) badge.textContent = "0";
-        container.innerHTML = '<div class="text-center text-secondary small py-2" style="font-size: 0.7rem;">Belum ada subtitle. Ketik teks di atas atau klik <strong>+ Subtitle</strong>.</div>';
+        if (stage1BatchCount) stage1BatchCount.textContent = "0";
+        container.innerHTML = '<div class="text-center text-secondary small py-2" style="font-size: 0.7rem;">Belum ada subtitle. Buat dengan <strong>Subtitle Otomatis</strong> atau <strong>Masukkan Subtitle</strong>.</div>';
         return;
       }
 
       if (badge) badge.textContent = String(activeClip.subtitles.length);
+      if (stage1BatchCount) stage1BatchCount.textContent = String(activeClip.subtitles.length);
       container.innerHTML = activeClip.subtitles.map(function (sub) {
         const isSel = sub.id === selectedSubtitleId;
-        const timeRange = "[" + formatSeconds(sub.start) + " - " + formatSeconds(sub.end) + "]";
+        const timeRange = formatSeconds(sub.start) + "–" + formatSeconds(sub.end);
         return (
-          '<div class="editor-subtitle-list-row ' + (isSel ? "active" : "") + '" onclick="selectSubtitleRow(\'' + escapeHtml(sub.id) + '\')">' +
-            '<span class="editor-subtitle-time-pill">' + escapeHtml(timeRange) + '</span>' +
-            '<span class="editor-subtitle-list-text">' + escapeHtml(sub.text || "(Kosong)") + '</span>' +
+          '<div class="sub-batch-row-card ' + (isSel ? "active" : "") + '" data-sub-row-id="' + escapeHtml(sub.id) + '" onclick="selectSubtitleRowForEditOnly(\'' + escapeHtml(sub.id) + '\')">' +
+            '<span class="editor-subtitle-time-pill flex-shrink-0">' + escapeHtml(timeRange) + '</span>' +
+            '<input type="text" class="sub-batch-inline-input" value="' + escapeHtml(sub.text || "") + '" placeholder="Ketik teks subtitle..." onclick="event.stopPropagation();" onfocus="selectSubtitleRowForEditOnly(\'' + escapeHtml(sub.id) + '\')" oninput="updateBatchSubtitleRowText(\'' + escapeHtml(sub.id) + '\', this.value)" onchange="pushEditorHistorySnapshot()" />' +
             '<button type="button" class="btn btn-sm btn-link text-danger p-0 px-1 flex-shrink-0" title="Hapus baris subtitle ini" onclick="event.stopPropagation(); deleteSubtitleBlockById(\'' + escapeHtml(sub.id) + '\')">' +
               '<i class="bi bi-trash3"></i>' +
             '</button>' +
@@ -24534,10 +25382,16 @@
         selectedSubtitleId = activeClip.subtitles[0] ? activeClip.subtitles[0].id : null;
         if (!selectedSubtitleId) editorSelectedTarget = "video";
       }
+      if (!activeClip.subtitles || activeClip.subtitles.length === 0) {
+        subtitleToolbarPhase = "create";
+        subtitleDrawerView = "home";
+        if (window.innerWidth < 768) closeEditorBottomDrawer();
+      }
       editorLastRenderedSubId = "";
       editorLastRenderedSubKey = "";
       renderTimelineSubtitles();
       refreshContextualPropertiesPanel();
+      renderMobileBottomDock();
       updateEditorPreviewAtTime(editorCurrentTime);
       pushEditorHistorySnapshot();
       showToast("Baris subtitle dihapus.");
@@ -24547,6 +25401,7 @@
       if (!activeClip) return null;
       ensureActiveClipEditorArrays(activeClip);
       const options = opts || {};
+      const pendingTpl = getTextTemplateById(subtitlePendingStyleTemplateId || activeClip.style || "mozi_pop", "subtitle");
       const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
       const rawStart = options.startRel !== undefined ? Number(options.startRel) : Number(editorCurrentTime);
       const startRel = Math.max(0, Math.min(Math.max(0, activeSegmentDuration - 0.5), Math.round((Number.isFinite(rawStart) ? rawStart : 0) * 10) / 10));
@@ -24557,8 +25412,7 @@
       const inheritPos = editorBatchApplySubPos && refSub;
       const initText = options.text !== undefined ? String(options.text) : "Tulis subtitle di sini";
 
-      const clipHasCatalogTpl = TEXT_TEMPLATES_CATALOG.some(function (t) { return t.id === activeClip.style; });
-      const newSub = {
+      const newSub = Object.assign({
         id: "s-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
         start: startRel,
         end: safeEndRel,
@@ -24568,29 +25422,32 @@
         posX: inheritPos && refSub.posX !== undefined ? Number(refSub.posX) : 50,
         posY: inheritPos && refSub.posY !== undefined ? Number(refSub.posY) : 56,
         scalePercent: (refSub && refSub.scalePercent) || 85,
-        templateId: refSub ? refSub.templateId : (clipHasCatalogTpl ? activeClip.style : undefined),
-        fontFamily: (refSub && refSub.fontFamily) || styleMeta.fontFamily,
-        fontSize: (refSub && refSub.fontSize) || styleMeta.fontSize,
-        opacity: refSub ? refSub.opacity : undefined,
-        color: (refSub && refSub.color) || styleMeta.color,
-        highlightColor: (refSub && refSub.highlightColor !== undefined) ? refSub.highlightColor : styleMeta.highlightColor,
-        strokeColor: refSub ? refSub.strokeColor : styleMeta.strokeColor,
-        strokeWidth: refSub ? refSub.strokeWidth : styleMeta.strokeWidth,
-        glowColor: refSub ? refSub.glowColor : styleMeta.glowColor,
-        glowBlur: refSub ? refSub.glowBlur : styleMeta.glowBlur,
-        bgColor: refSub ? refSub.bgColor : undefined,
-        bgRadius: refSub ? refSub.bgRadius : undefined,
-        bgPadding: refSub ? refSub.bgPadding : undefined,
-        textEffect: refSub ? refSub.textEffect : undefined,
-        uppercase: refSub ? refSub.uppercase : styleMeta.uppercase,
-        animation: (refSub && refSub.animation) || (styleMeta.animation === "karaoke" ? "pop" : styleMeta.animation),
-        emphasisMode: (refSub && refSub.emphasisMode) || styleMeta.emphasisMode || "color_highlight"
-      };
+        templateId: refSub ? refSub.templateId : (pendingTpl ? pendingTpl.id : undefined),
+        fontFamily: (refSub && refSub.fontFamily) || (pendingTpl && pendingTpl.fontFamily) || styleMeta.fontFamily,
+        fontSize: (refSub && refSub.fontSize) || (pendingTpl && pendingTpl.fontSize) || styleMeta.fontSize,
+        opacity: refSub ? refSub.opacity : (pendingTpl ? pendingTpl.opacity : undefined),
+        color: (refSub && refSub.color) || (pendingTpl && pendingTpl.color) || styleMeta.color,
+        highlightColor: (refSub && refSub.highlightColor !== undefined) ? refSub.highlightColor : (pendingTpl ? pendingTpl.highlightColor : styleMeta.highlightColor),
+        strokeColor: refSub ? refSub.strokeColor : (pendingTpl ? pendingTpl.strokeColor : styleMeta.strokeColor),
+        strokeWidth: refSub ? refSub.strokeWidth : (pendingTpl ? pendingTpl.strokeWidth : styleMeta.strokeWidth),
+        glowColor: refSub ? refSub.glowColor : (pendingTpl ? pendingTpl.glowColor : styleMeta.glowColor),
+        glowBlur: refSub ? refSub.glowBlur : (pendingTpl ? pendingTpl.glowBlur : styleMeta.glowBlur),
+        shadowColor: refSub ? refSub.shadowColor : (pendingTpl ? pendingTpl.shadowColor : styleMeta.shadowColor),
+        textShadowBlur: refSub ? refSub.textShadowBlur : (pendingTpl ? pendingTpl.textShadowBlur : styleMeta.textShadowBlur),
+        bgColor: refSub ? refSub.bgColor : (pendingTpl ? pendingTpl.bgColor : undefined),
+        bgRadius: refSub ? refSub.bgRadius : (pendingTpl ? pendingTpl.bgRadius : undefined),
+        bgPadding: refSub ? refSub.bgPadding : (pendingTpl ? pendingTpl.bgPadding : undefined),
+        textEffect: refSub ? refSub.textEffect : (pendingTpl ? pendingTpl.textEffect : undefined),
+        uppercase: refSub ? refSub.uppercase : (pendingTpl ? pendingTpl.uppercase : styleMeta.uppercase),
+        animation: (refSub && refSub.animation) || (pendingTpl && pendingTpl.animation) || (styleMeta.animation === "karaoke" ? "pop" : styleMeta.animation),
+        emphasisMode: (refSub && refSub.emphasisMode) || (pendingTpl && pendingTpl.emphasisMode) || styleMeta.emphasisMode || "color_highlight"
+      }, !refSub ? (subtitlePendingStyleOverrides || {}) : {});
 
       activeClip.subtitles.push(newSub);
       activeClip.subtitles.sort(function (a, b) { return a.start - b.start; });
       selectedSubtitleId = newSub.id;
       editorSelectedTarget = "subtitle";
+      subtitleToolbarPhase = "edit";
       editorLastRenderedSubId = "";
       editorLastRenderedSubKey = "";
 
@@ -24603,6 +25460,8 @@
       } else {
         renderTimelineSubtitles();
         renderEditorSubtitleList();
+        syncSubtitleThreeStageUI();
+        renderMobileBottomDock();
       }
       updateEditorPreviewAtTime(editorCurrentTime);
 
@@ -26131,7 +26990,10 @@
 
     function selectEditorTarget(targetType, targetId, forceKeepDrawerCollapsed) {
       editorSelectedTarget = targetType;
-      if (targetType === "subtitle" && targetId) selectedSubtitleId = targetId;
+      if (targetType === "subtitle" && targetId) {
+        selectedSubtitleId = targetId;
+        subtitleToolbarPhase = "edit";
+      }
       if (targetType === "hook" && targetId) selectedHookId = targetId;
       if (targetType === "broll" && targetId) selectedBrollId = targetId;
       if (targetType === "vfx" && targetId) selectedVfxId = targetId;
@@ -26169,9 +27031,10 @@
         const keepClosed = Boolean(forceKeepDrawerCollapsed || !isMobileEditorSheetOpen);
         let sheetOpts;
         if (!keepClosed && targetType === "subtitle") {
-          const validSubPanels = ["add_subtitle", "subtitle_templates", "subtitle_font", "subtitle_style", "subtitle_anim", "subtitle_auto_ai"];
+          const validSubPanels = ["sub_auto", "sub_insert", "sub_templates", "sub_style", "sub_batch", "add_subtitle", "subtitle_templates", "subtitle_font", "subtitle_style", "subtitle_anim", "subtitle_auto_ai"];
           if (validSubPanels.indexOf(activeMobileToolPanel) === -1) {
-            activeMobileToolPanel = "subtitle_templates";
+            activeMobileToolPanel = "sub_style";
+            subtitleDrawerView = "studio";
             TEXT_STUDIO_UI_STATE.subtitle.tab = "template";
             TEXT_STUDIO_UI_STATE.subtitle.cat = "semua";
             setMobileDrawerFocusClass("mobile-tool-sub-studio");
@@ -26179,7 +27042,7 @@
               textStudioKind: "subtitle",
               textStudioTab: "template",
               focusClass: "mobile-tool-sub-studio",
-              headingHtml: '<i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Template Subtitle'
+              headingHtml: '<i class="bi bi-palette-fill me-1 text-primary"></i>Gaya &amp; Edit Subtitle'
             };
           }
         } else if (!keepClosed && targetType === "hook") {
@@ -26202,6 +27065,9 @@
         }
         renderMobileBottomDock();
       } else {
+        if (targetType === "subtitle" && subtitleDrawerView === "home") {
+          subtitleDrawerView = "studio";
+        }
         openEditorDockTab(dockTab, false);
       }
 
@@ -26279,7 +27145,23 @@
 
     function applyTextStudioPatch(kind, patch, options) {
       const target = getTextStudioTargetItem(kind, true);
-      if (!activeClip || !target) return;
+      if (!activeClip) return;
+      if (!target) {
+        if (kind === "subtitle") {
+          if (patch.templateId) {
+            subtitlePendingStyleTemplateId = patch.templateId;
+            SUBTITLE_AUTO_CONFIG.initialTemplateId = patch.templateId;
+          }
+          Object.keys(patch).forEach(function (k) {
+            if (patch[k] === undefined) delete subtitlePendingStyleOverrides[k];
+            else subtitlePendingStyleOverrides[k] = patch[k];
+          });
+          if (!(options && options.skipStudioRerender)) {
+            renderUnifiedTextStudio("subtitle");
+          }
+        }
+        return;
+      }
       const list = kind === "hook" ? activeClip.hookOverlays : activeClip.subtitles;
       const applyAll = Boolean(TEXT_STUDIO_UI_STATE[kind] && TEXT_STUDIO_UI_STATE[kind].applyAll);
       const targets = applyAll ? list : [target];
@@ -26329,7 +27211,13 @@
           activeMobileToolPanel = hookToolMap[tabId] || "text_templates";
           if (headingEl && hookHeadMap[tabId]) headingEl.innerHTML = hookHeadMap[tabId];
         } else {
-          const subToolMap = { template: "subtitle_templates", font: "subtitle_font", gaya: "subtitle_style", animasi: "subtitle_anim" };
+          const subToolMap = {
+            template: subtitleToolbarPhase === "create" ? "sub_templates" : "sub_style",
+            font: "sub_style",
+            gaya: "sub_style",
+            efek: "sub_style",
+            animasi: "sub_style"
+          };
           const subHeadMap = {
             template: '<i class="bi bi-grid-1x2-fill me-1 text-primary"></i>Template Subtitle',
             font: '<i class="bi bi-fonts me-1 text-primary"></i>Font Subtitle',
@@ -26478,7 +27366,7 @@
     }
 
     function handleTextStudioLiveInput(kind, propKey, rawVal, badgeId, unitSuffix) {
-      const numericKeys = ["fontSize", "opacity", "strokeWidth", "glowBlur", "bgRadius", "bgPadding"];
+      const numericKeys = ["fontSize", "opacity", "strokeWidth", "glowBlur", "textShadowBlur", "bgRadius", "bgPadding"];
       const parsedVal = numericKeys.indexOf(propKey) !== -1 ? Number(rawVal) : rawVal;
       if (badgeId) {
         const badgeEl = document.getElementById(badgeId);
@@ -26490,7 +27378,7 @@
     }
 
     function finalizeTextStudioInput(kind, propKey, rawVal) {
-      const numericKeys = ["fontSize", "opacity", "strokeWidth", "glowBlur", "bgRadius", "bgPadding"];
+      const numericKeys = ["fontSize", "opacity", "strokeWidth", "glowBlur", "textShadowBlur", "bgRadius", "bgPadding"];
       const parsedVal = numericKeys.indexOf(propKey) !== -1 ? Number(rawVal) : rawVal;
       const patch = {};
       patch[propKey] = parsedVal;
@@ -26718,24 +27606,73 @@
         '</span>';
     }
 
+    function handleSubtitleQuickTextInput(val) {
+      if (!activeClip || !Array.isArray(activeClip.subtitles)) return;
+      const sub = getTextStudioTargetItem("subtitle", true);
+      if (!sub) return;
+      sub.text = String(val || "");
+      const txtEl = document.getElementById("propOverlayText");
+      if (txtEl && document.activeElement !== txtEl) txtEl.value = sub.text;
+      editorLastRenderedSubKey = "";
+      renderTimelineSubtitles();
+      renderEditorSubtitleList();
+      updateEditorPreviewAtTime(editorCurrentTime);
+    }
+
+    function confirmSubtitleQuickTextEdit() {
+      const qInput = document.getElementById("subStudioQuickTextInput");
+      if (qInput) {
+        handleSubtitleQuickTextInput(qInput.value);
+        qInput.blur();
+      }
+      pushEditorHistorySnapshot();
+      if (window.innerWidth < 768 && isMobileEditorSheetOpen) {
+        closeEditorBottomDrawer();
+        subtitleDrawerView = "home";
+        syncSubtitleThreeStageUI();
+        renderMobileBottomDock();
+      } else {
+        showToast("Perubahan subtitle diterapkan.");
+      }
+    }
+
     function renderUnifiedTextStudio(kind) {
       const mountId = kind === "hook" ? "hookRichStudioMount" : "subtitleRichStudioMount";
       const mountEl = document.getElementById(mountId);
       if (!mountEl) return;
-      const item = getTextStudioTargetItem(kind, false);
-      if (!item) {
-        const addFn = kind === "hook" ? "addHookBannerAction(true)" : "addNewSubtitleBlock()";
-        const addLbl = kind === "hook" ? "+ Tambah Teks" : "+ Tambah Subtitle";
-        mountEl.innerHTML = '<div class="text-center text-secondary small py-3"><div>Belum ada blok ' + (kind === "hook" ? "Teks Overlay" : "Subtitle") + '.</div><button type="button" class="btn btn-sm btn-capcut-cyan mt-2" onclick="' + addFn + '"><i class="bi bi-plus-circle-fill me-1"></i>' + addLbl + '</button></div>';
+      const isHook = kind === "hook";
+      const realItem = getTextStudioTargetItem(kind, false);
+      if (!realItem && isHook) {
+        mountEl.innerHTML = '<div class="text-center text-secondary small py-3"><div>Belum ada blok Teks Overlay.</div><button type="button" class="btn btn-sm btn-capcut-cyan mt-2" onclick="addHookBannerAction(true)"><i class="bi bi-plus-circle-fill me-1"></i>+ Tambah Teks</button></div>';
         return;
       }
 
-      const isHook = kind === "hook";
+      const item = realItem || Object.assign({
+        id: "__pending__",
+        text: "",
+        templateId: subtitlePendingStyleTemplateId || "mozi_pop"
+      }, subtitlePendingStyleOverrides || {});
+
       const ui = TEXT_STUDIO_UI_STATE[kind] || { tab: "template", cat: "semua", layer: "text", animDir: "in", applyAll: !isHook };
       if (isHook && ui.tab === "efek") ui.tab = "template";
       const clipStyleKey = activeClip && SUBTITLE_STYLE_META[activeClip.style] ? activeClip.style : "mozi_pop";
       const style = resolveRichTextStyle(item, kind, clipStyleKey);
-      const batchLabel = isHook ? "Terapkan ke semua Teks" : "Terapkan ke semua Subtitle";
+      const batchLabel = isHook ? "Terapkan ke semua Teks" : "Terapkan ke semua subtitle";
+
+      const quickEditBarHtml = !isHook
+        ? (realItem
+          ? ('<div class="text-studio-quick-edit-row">' +
+              '<i class="bi bi-pencil-square text-primary ms-1" style="font-size:0.78rem;"></i>' +
+              '<input type="text" id="subStudioQuickTextInput" class="text-studio-quick-edit-input" value="' + escapeHtml(realItem.text || "") + '" placeholder="Edit cepat teks segmen aktif..." oninput="handleSubtitleQuickTextInput(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();confirmSubtitleQuickTextEdit();}" />' +
+              '<button type="button" class="text-studio-quick-confirm-btn" onclick="confirmSubtitleQuickTextEdit()" title="Konfirmasi teks subtitle">' +
+                '<i class="bi bi-check-lg"></i>' +
+              '</button>' +
+            '</div>')
+          : ('<div class="d-flex align-items-center justify-content-between gap-2 px-2 py-1 rounded-3" style="background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.22);">' +
+              '<span class="small fw-semibold text-navy" style="font-size:0.65rem;">Pilih template awal, lalu buat subtitle.</span>' +
+              '<button type="button" class="btn btn-sm btn-capcut-cyan py-0 px-2 fw-bold text-nowrap" style="height:24px;font-size:0.64rem;" onclick="handleManualInsertSubtitleAction()"><i class="bi bi-plus-lg me-1"></i>Masukkan Subtitle</button>' +
+            '</div>'))
+        : "";
 
       const TABS = isHook
         ? [
@@ -26883,9 +27820,10 @@
           const LAYERS = [
             { id: "text", label: "Teks" },
             { id: "highlight", label: "Sorotan Kata" },
-            { id: "stroke", label: "Goresan" },
+            { id: "stroke", label: "Stroke" },
             { id: "glow", label: "Bersinar" },
-            { id: "background", label: "Latar Belakang" }
+            { id: "shadow", label: "Bayangan" },
+            { id: "background", label: "Background" }
           ];
           const layerNavHtml = '<div class="text-studio-cat-row">' +
             LAYERS.map(function (ly) {
@@ -26928,9 +27866,9 @@
                   const isAct = String(style.strokeColor).toUpperCase() === col.toUpperCase();
                   return '<button type="button" class="text-studio-swatch ' + (isAct ? "active" : "") + '" style="background:' + col + ';" onclick="updateTextStudioProp(\'' + kind + '\',\'strokeColor\',\'' + col + '\')" title="' + col + '"></button>';
                 }).join("") +
-                '<input type="color" class="form-control form-control-color p-0" style="width:26px;height:24px;" value="' + curStrHex + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'strokeColor\',this.value)" onchange="finalizeTextStudioInput(\'' + kind + '\',\'strokeColor\',this.value)" title="Warna Goresan" />' +
+                '<input type="color" class="form-control form-control-color p-0" style="width:26px;height:24px;" value="' + curStrHex + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'strokeColor\',this.value)" onchange="finalizeTextStudioInput(\'' + kind + '\',\'strokeColor\',this.value)" title="Warna Stroke" />' +
               '</div>' +
-              '<div class="d-flex justify-content-between align-items-center small"><span class="text-secondary fw-semibold" style="font-size:0.65rem;">Ketebalan Goresan</span><strong id="' + swValId + '" class="text-primary font-mono-tabular" style="font-size:0.66rem;">' + style.strokeWidth + 'px</strong></div>' +
+              '<div class="d-flex justify-content-between align-items-center small"><span class="text-secondary fw-semibold" style="font-size:0.65rem;">Ketebalan Stroke</span><strong id="' + swValId + '" class="text-primary font-mono-tabular" style="font-size:0.66rem;">' + style.strokeWidth + 'px</strong></div>' +
               '<input type="range" class="form-range mb-0" min="0" max="8" step="0.5" value="' + style.strokeWidth + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'strokeWidth\',this.value,\'' + swValId + '\',\'px\')" onchange="finalizeTextStudioInput(\'' + kind + '\',\'strokeWidth\',this.value)" />';
           } else if (ui.layer === "glow") {
             const curGlHex = /^#[0-9A-Fa-f]{6}$/.test(style.glowColor) ? style.glowColor : "#38BDF8";
@@ -26945,6 +27883,20 @@
               '</div>' +
               '<div class="d-flex justify-content-between align-items-center small"><span class="text-secondary fw-semibold" style="font-size:0.65rem;">Intensitas Bersinar</span><strong id="' + glValId + '" class="text-primary font-mono-tabular" style="font-size:0.66rem;">' + style.glowBlur + 'px</strong></div>' +
               '<input type="range" class="form-range mb-0" min="0" max="24" step="1" value="' + style.glowBlur + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'glowBlur\',this.value,\'' + glValId + '\',\'px\')" onchange="finalizeTextStudioInput(\'' + kind + '\',\'glowBlur\',this.value)" />';
+          } else if (ui.layer === "shadow") {
+            const curShHex = /^#[0-9A-Fa-f]{6}$/.test(style.shadowColor || "") ? style.shadowColor : "#000000";
+            const shBlurVal = style.textShadowBlur !== undefined ? Number(style.textShadowBlur) : 8;
+            const shValId = kind + "StudioShadowVal";
+            layerDetailHtml =
+              '<div class="text-studio-swatch-row mb-1">' +
+                (TEXT_LAYER_SWATCHES.shadow || ["#000000", "#0A192F", "#1E293B", "#2563EB", "#DC2626", "#FACC15"]).map(function (col) {
+                  const isAct = String(style.shadowColor || "#000000").toUpperCase() === col.toUpperCase();
+                  return '<button type="button" class="text-studio-swatch ' + (isAct ? "active" : "") + '" style="background:' + col + ';" onclick="updateTextStudioProp(\'' + kind + '\',\'shadowColor\',\'' + col + '\')" title="' + col + '"></button>';
+                }).join("") +
+                '<input type="color" class="form-control form-control-color p-0" style="width:26px;height:24px;" value="' + curShHex + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'shadowColor\',this.value)" onchange="finalizeTextStudioInput(\'' + kind + '\',\'shadowColor\',this.value)" title="Warna Bayangan" />' +
+              '</div>' +
+              '<div class="d-flex justify-content-between align-items-center small"><span class="text-secondary fw-semibold" style="font-size:0.65rem;">Jarak &amp; Blur Bayangan</span><strong id="' + shValId + '" class="text-primary font-mono-tabular" style="font-size:0.66rem;">' + shBlurVal + 'px</strong></div>' +
+              '<input type="range" class="form-range mb-0" min="0" max="24" step="1" value="' + shBlurVal + '" oninput="handleTextStudioLiveInput(\'' + kind + '\',\'textShadowBlur\',this.value,\'' + shValId + '\',\'px\')" onchange="finalizeTextStudioInput(\'' + kind + '\',\'textShadowBlur\',this.value)" />';
           } else {
             const curBgHex = /^#[0-9A-Fa-f]{6}$/.test(style.bgColor) ? style.bgColor : "#0A192F";
             const radValId = kind + "StudioBgRadVal";
@@ -27037,7 +27989,7 @@
         }
       }
 
-      mountEl.innerHTML = '<div class="text-studio-wrap">' + navHtml + batchSwitchHtml + bodyHtml + '</div>';
+      mountEl.innerHTML = '<div class="text-studio-wrap">' + quickEditBarHtml + navHtml + batchSwitchHtml + bodyHtml + '</div>';
     }
 
     function loadHookIntoDrawer(item) {
@@ -27906,6 +28858,7 @@
         renderEditorSubtitleList();
         renderUnifiedTextStudio("subtitle");
       }
+      syncSubtitleThreeStageUI();
 
       const brollItem = activeClip.broll_moments.find(function (b) { return b.id === selectedBrollId; }) || activeClip.broll_moments[0];
       if (brollItem) loadBrollIntoDrawer(brollItem);
@@ -29217,6 +30170,11 @@
         activeClip.subtitles = activeClip.subtitles.filter(function (s) { return s.id !== selectedSubtitleId; });
         selectedSubtitleId = activeClip.subtitles[0] ? activeClip.subtitles[0].id : null;
         if (!selectedSubtitleId) editorSelectedTarget = "video";
+        if (!activeClip.subtitles || activeClip.subtitles.length === 0) {
+          subtitleToolbarPhase = "create";
+          subtitleDrawerView = "home";
+          if (window.innerWidth < 768) closeEditorBottomDrawer();
+        }
         renderTimelineSubtitles();
         refreshContextualPropertiesPanel();
         renderMobileBottomDock();
