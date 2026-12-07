@@ -19,7 +19,7 @@ const VIDEO_AI_EDIT_SCHEMA = {
   properties: {
     replyMessage: {
       type: Type.STRING,
-      description: "Pesan konfirmasi singkat dalam Bahasa Indonesia yang ramah dan jelas mengenai edit yang dilakukan.",
+      description: "Pesan konfirmasi singkat dalam Bahasa Indonesia yang ramah, santai, dan mudah dipahami pemula (hindari istilah teknis kaku).",
     },
     actions: {
       type: Type.OBJECT,
@@ -32,17 +32,22 @@ const VIDEO_AI_EDIT_SCHEMA = {
         enableAutoReframe: {
           type: Type.BOOLEAN,
           nullable: true,
-          description: "true untuk mengaktifkan pelacakan pembicara otomatis saat rasio berubah, false untuk menonaktifkan, atau null.",
+          description: "true untuk mengaktifkan fokus otomatis ke pembicara / potong pinggiran hitam, false untuk menonaktifkan, atau null.",
         },
         setPlaybackSpeed: {
           type: Type.NUMBER,
           nullable: true,
-          description: "Kecepatan pemutaran video (mis. 0.8, 1.0, 1.1, 1.2, 1.5, 2.0), atau null jika tidak diubah.",
+          description: "Kecepatan pemutaran video (mis. 0.85, 1.0, 1.15, 1.2, 1.25, 1.5, 2.0), atau null jika tidak diubah.",
+        },
+        setFilterPreset: {
+          type: Type.STRING,
+          nullable: true,
+          description: "ID preset filter warna: 'asli', '4k_jernih', '8k_tajam', 'cinematic', 'hd_gelap', 'cahaya_pagi', 'teal_orange', 'vibrant', 'bw_kontras', 'studio_hd', 'film_klasik', 'sunset_emas', 'kopi_hangat', 'es_biru', 'salju_bersih', 'malam_neon', 'noir_klasik', 'monokrom_lembut', atau null jika tidak diubah.",
         },
         setSubtitleTemplate: {
           type: Type.STRING,
           nullable: true,
-          description: "ID preset subtitle yang tersedia: mozi_pop, single_yellow_pop, karaoke_pill, simple_clean, cyan_kinetic, chrome_glow, stacked_coral, gold_word_reveal, lime_outline, blue_pill_highlight, single_word_clean, handwritten_glow, neon_glow, atau null.",
+          description: "ID preset subtitle yang tersedia: blue_pill_1baris, royal_highlight, mozi_pop, clean_white_outline, navy_editorial, glass_blur_pill, yellow_box_bold, cyan_neon_glow, minimalist_subtitle, gradient_blue_sky, soft_cream_pill, high_contrast_cinema, atau null.",
         },
         setSubtitleHighlightColor: {
           type: Type.STRING,
@@ -168,6 +173,7 @@ const VIDEO_AI_EDIT_SCHEMA = {
         "setAspectRatio",
         "enableAutoReframe",
         "setPlaybackSpeed",
+        "setFilterPreset",
         "setSubtitleTemplate",
         "setSubtitleHighlightColor",
         "generateAutoSubtitles",
@@ -281,7 +287,7 @@ export default async function handler(req, res) {
       sourceDurationSeconds,
       playheadSeconds: Math.max(0, Number(projectState.playheadSeconds) || 0),
       playbackSpeed: Number(projectState.playbackSpeed) || 1.0,
-      activeSubtitleStyle: String(projectState.activeSubtitleStyle || "mozi_pop"),
+      activeSubtitleStyle: String(projectState.activeSubtitleStyle || "blue_pill_1baris"),
       subtitleCount: Number(projectState.subtitleCount) || 0,
       hookCount: Number(projectState.hookCount) || 0,
       motionGraphicCount: Number(projectState.motionGraphicCount) || 0,
@@ -289,26 +295,49 @@ export default async function handler(req, res) {
       transcriptSnippet: String(projectState.transcriptSnippet || "").slice(0, 1200),
     };
 
-    const systemInstruction = `Anda adalah Asisten AI Editor Video profesional di ClipA Studio.
-Tugas Anda adalah menerjemahkan instruksi bahasa natural pengguna maupun catatan klip terstruktur (Bahasa Indonesia / Inggris) menjadi aksi pengeditan timeline terstruktur.
+    const systemInstruction = `Anda adalah Asisten AI Edit di ClipA Studio yang ramah dan sangat mengerti bahasa pemula maupun bahasa sehari-hari.
+Tugas Anda adalah menerjemahkan permintaan santai pengguna (Bahasa Indonesia / Inggris) maupun catatan klip terstruktur menjadi aksi edit nyata pada timeline.
 Aturan ketat:
-- WAJIB isi field di dalam "actions" sesuai seluruh instruksi atau catatan klip pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions" ketika pengguna memberikan catatan klip, timestamp, kutipan, judul, atau perintah edit! Biarkan null hanya untuk field yang tidak relevan.
+- WAJIB isi field di dalam "actions" sesuai seluruh permintaan pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions"! Biarkan null hanya untuk field yang benar-benar tidak diminta.
+- TERJEMAHAN BAHASA SEHARI-HARI & PEMULA KE AKSI NYATA:
+  1. "bikin kayak TikTok / Shorts / Reels / video vertikal / biar pas buat HP":
+     WAJIB set "setAspectRatio": "9:16", "enableAutoReframe": true, dan "generateAutoSubtitles": true. Jika gaya subtitle masih default/belum dipilih user, boleh set "setSubtitleTemplate": "blue_pill_1baris".
+  2. "fokusin ke orangnya / fokus ke pembicara / hilangin pinggiran hitamnya / penuhin layarnya / zoom ke wajah":
+     WAJIB set "enableAutoReframe": true agar bingkai otomatis memotong pinggiran hitam dan mengunci wajah/objek utama.
+  3. "munculin teks omongannya / kasih teks di bawah / biar ada teksnya / teks otomatis":
+     WAJIB set "generateAutoSubtitles": true. Jika belum ada gaya khusus yang diminta, gunakan preset "blue_pill_1baris" (kapsul biru 1 baris rapi).
+  4. "kasih judul di atas biar menarik / tambahin tulisan atas / judul pembuka":
+     WAJIB isi "addHookOverlay" dengan teks judul singkat yang menarik (3-7 kata yang nyambung dengan cuplikan transkrip/topik video jika user tidak menyebut teks spesifik), template "quote_white" atau "blue_info_banner", durationSeconds: 3.5.
+  5. "agak dicepetin dikit biar gak bosen / agak ngebut / jangan kelamaan":
+     Set "setPlaybackSpeed": 1.2 (atau angka antara 1.15 sampai 1.25 sesuai nuansa permintaan; jika "agak dilambatin" set 0.85).
+  6. "bikin cerah / terangin / jernih / estetik / sinematik / warna hidup / hitam putih":
+     WAJIB isi "setFilterPreset":
+     - cerah / terang / segar -> "cahaya_pagi" atau "studio_hd"
+     - jernih / tajam / HD -> "4k_jernih" atau "8k_tajam"
+     - estetik / hangat / retro -> "sunset_emas" atau "film_klasik" atau "kopi_hangat"
+     - sinematik / kayak film -> "cinematic" atau "teal_orange"
+     - warna hidup / gonjreng -> "vibrant"
+     - hitam putih / monokrom -> "bw_kontras"
+     - balikin normal / asli -> "asli"
+  7. "potong bagian awal yang sepi / buang bagian depan yang diem / pangkas awalnya":
+     Jika user tidak menyebut detik tertentu, potong bagian hening awal dengan "trimRange": { "startSeconds": ${Math.min(2.0, Math.max(0.5, stateSummary.durationSeconds * 0.08)).toFixed(1)}, "endSeconds": ${stateSummary.durationSeconds.toFixed(1)} } (hanya jika durationSeconds > 4 detik) dan set "autoGenerateSubtitlesForTrim": true.
+     Jika user bilang "ambil bagian pas bahas [topik]" atau menyebut kalimat tertentu yang ingin diambil, isi "matchQuoteToTrim" dengan topik/kalimat tersebut dan set "autoGenerateSubtitlesForTrim": true!
 - PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR (case-insensitive, mis. "Hook heading:", "Hook Heading:", "Judul Video:", "Kutipan Inti:", "[29:43] - [30:06]", "00:05 hingga 00:25"):
   1. Jika pengguna menempelkan catatan klip yang memuat rentang timestamp (mis. "[29:43] hingga [30:06]", "29:43 - 30:06", "01:02:10 - 01:02:40"), konversikan format [MM:SS] menjadi (MM * 60 + SS) dan [HH:MM:SS] menjadi (HH * 3600 + MM * 60 + SS) secara presisi (contoh: 29:43 = 1783 detik, 30:06 = 1806 detik).
   2. Bandingkan endSeconds hasil konversi terhadap durasi asli file video sumber (sourceDurationSeconds = ${stateSummary.sourceDurationSeconds.toFixed(1)} detik):
-     - Jika endSeconds <= sourceDurationSeconds + 1.0 (file video penuh memuat rentang waktu tersebut), LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
-     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
-  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
-  4. Jika terdapat "Hook Heading:" / "Hook heading:" (atau judul hook pembuka untuk klip yang diekstrak), WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar kartu Hook Heading ("Kutipan Putih") terpasang rapi di bagian atas video sepanjang durasi klip.
-  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim" (atau jika pengguna meminta subtitle), SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
+     - Jika endSeconds <= sourceDurationSeconds + 1.0, LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
+     - Jika endSeconds > sourceDurationSeconds + 1.0, biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna).
+  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul), isi "setVideoTitle" secara bersih.
+  4. Jika terdapat "Hook Heading:" / "Hook heading:", WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen atau 30> }.
+  5. Saat memotong segmen menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user meminta menghapus/tanpa subtitle).
 - Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
-- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "mozi_pop", "single_yellow_pop", "karaoke_pill", "simple_clean", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", "blue_pill_highlight", "single_word_clean", "handwritten_glow", "neon_glow".
-- Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan jika belum ada template/gaya, boleh set "setSubtitleTemplate": "single_yellow_pop" atau "mozi_pop".
-- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "quote_white" atau "blue_info_banner", durationSeconds: 3.5).
-- Jika pengguna meminta membuat/mengisi subtitle otomatis tanpa pemotongan segmen baru, set "generateAutoSubtitles": true.
+- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "blue_pill_1baris", "royal_highlight", "mozi_pop", "clean_white_outline", "navy_editorial", "glass_blur_pill", "yellow_box_bold", "cyan_neon_glow", "minimalist_subtitle", "gradient_blue_sky", "soft_cream_pill", "high_contrast_cinema".
+- Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan boleh set "setSubtitleTemplate": "yellow_box_bold" atau "mozi_pop".
 - Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
-- Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart' untuk grafik batang pertumbuhan & angka berhitung, 'lower-third' untuk papan nama pembicara + jabatan, 'callout-card' untuk kartu sorotan poin penting, 'counter-badge' untuk badge persentase/angka ticker). Gunakan atSeconds = ${stateSummary.playheadSeconds} (kecuali user menyebut detik lain) dan durationSeconds = 4 (kecuali user menyebut durasi lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981). Jika transcriptSnippet menyebut nama/topik/angka, jadikan isi title/subtitle/startValue/endValue agar kontekstual.
-- Balas "replyMessage" secara singkat, ramah, dan natural dalam Bahasa Indonesia.`;
+- Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart', 'lower-third', 'callout-card', 'counter-badge'). Gunakan atSeconds = ${stateSummary.playheadSeconds} dan durationSeconds = 4 (kecuali user menyebut lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981).
+- GAYA BALASAN ("replyMessage"):
+  WAJIB pakai Bahasa Indonesia yang ramah, santai, hangat, dan mudah dipahami pemula!
+  DILARANG menggunakan istilah teknis kaku seperti "auto-reframe", "aspect ratio", "cropRect", "keyframe", "overlay", "lower-third", "SFX", "FPS", atau "render". Jelaskan dengan kata sehari-hari yang sederhana (contoh: "Siap! Videonya sudah saya ubah jadi ukuran tegak ala TikTok, fokus ke pembicara, dan teks omongannya sudah muncul otomatis.").`;
 
     const contentsText = `Status Proyek Saat Ini:
 - Rasio Aspek: ${stateSummary.currentAspectRatio}

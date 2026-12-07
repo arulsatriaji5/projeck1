@@ -557,11 +557,35 @@
       box-shadow: var(--neu-shadow-inset-sm);
     }
 
-    #view-input,
-    #view-config {
+    #view-input {
       overflow-x: hidden;
       width: 100%;
       max-width: 100%;
+    }
+
+    #view-config {
+      overflow-x: clip;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    #view-config .config-main-grid {
+      align-items: flex-start;
+    }
+
+    @media (min-width: 992px) {
+      #view-config .config-summary-sticky-col {
+        position: sticky;
+        top: 1.5rem;
+        align-self: flex-start;
+        z-index: 10;
+      }
+
+      #view-config .config-summary-sticky-card {
+        max-height: calc(100vh - 3rem);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
     }
 
     #view-config .saas-card,
@@ -5846,23 +5870,21 @@
       bottom: 74px;
       right: 12px;
       z-index: 40;
+      width: 48px;
+      height: 48px;
+      padding: 0;
       display: inline-flex;
       align-items: center;
-      gap: 0.42rem;
-      padding: 0.54rem 0.92rem;
+      justify-content: center;
       border-radius: 9999px;
-      background: linear-gradient(135deg, #0A192F 0%, #2563EB 100%);
+      background: linear-gradient(135deg, #2563EB 0%, #0A192F 100%);
       color: #FFFFFF;
       border: 1px solid rgba(255, 255, 255, 0.36);
-      box-shadow: 0 10px 24px -6px rgba(10, 25, 47, 0.42), 0 0 0 1px rgba(37, 99, 235, 0.25);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
+      box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.38), 0 4px 6px -4px rgba(10, 25, 47, 0.45);
       cursor: grab;
-      white-space: nowrap;
       touch-action: none;
       user-select: none;
-      transition: filter 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
     }
 
     .ai-edit-floating-trigger:hover {
@@ -7559,7 +7581,7 @@
     </section>
 
     <!-- View 2: Pre-Clipping Configuration Screen (OpusClip Setup Style) -->
-    <section id="view-config" class="workspace-view d-none w-100" style="overflow-x: hidden; max-width: 100%;">
+    <section id="view-config" class="workspace-view d-none w-100" style="overflow-x: clip; max-width: 100%;">
       <div class="w-100 mx-auto" style="max-width: 1320px;">
       <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
         <div>
@@ -7571,7 +7593,7 @@
         </button>
       </div>
 
-      <div class="row g-4">
+      <div class="row g-4 align-items-start config-main-grid">
         <!-- Left Panel: Real Video Preview & Recipe Controls -->
         <div class="col-12 col-lg-7">
           <!-- Real Video Preview Card -->
@@ -8082,17 +8104,17 @@
             </div>
           </article>
 
-          <!-- Primary Buat Klip CTA Directly Below Prompt Box (Above Compact Summary) -->
-          <div class="d-grid mt-3 mb-2">
+          <!-- Primary Buat Klip CTA Directly Below Prompt Box on Mobile/Tablet -->
+          <div class="d-grid d-lg-none mt-3 mb-2">
             <button type="button" id="btnCreateAutoClip" class="btn btn-accent btn-lg fw-bold rounded-3 py-3" onclick="handleStartAutoClip()">
               <i class="bi bi-magic me-2"></i>Buat Klip
             </button>
           </div>
         </div>
 
-        <!-- Compact Summary Card -->
-        <div class="col-12 col-lg-5">
-          <article class="card saas-card p-3 p-md-4 sticky-lg-top" style="top: 1.5rem;">
+        <!-- Sticky Right Summary Card -->
+        <div class="col-12 col-lg-5 config-summary-sticky-col">
+          <article class="card saas-card p-3 p-md-4 config-summary-sticky-card">
             <div class="bg-navy text-white rounded-3 p-3 mb-3">
               <div class="small text-info fw-semibold mb-1">Ringkasan</div>
               <div class="h6 fw-bold mb-0" id="summarySourceTitle">Video Siap Diproses</div>
@@ -8126,6 +8148,12 @@
                 <div class="fw-semibold text-navy text-break" id="summaryMomentText">Semua momen berpotensi viral</div>
               </li>
             </ul>
+
+            <div class="d-none d-lg-grid mt-3">
+              <button type="button" id="btnCreateAutoClipSummary" class="btn btn-accent btn-lg fw-bold rounded-3 py-3" onclick="handleStartAutoClip()">
+                <i class="bi bi-magic me-2"></i>Buat Klip
+              </button>
+            </div>
 
             <p class="small text-secondary text-center mt-2 mb-0">
               Hasil proses dapat dilihat di halaman <strong>My Projects</strong>.
@@ -11025,20 +11053,22 @@
         <button
           type="button"
           id="aiEditFloatingTrigger"
-          class="ai-edit-floating-trigger"
-          aria-label="Buka AI Edit Otomatis"
+          class="ai-edit-floating-trigger w-12 h-12 rounded-full bg-gradient-to-br from-[#2563EB] to-[#0A192F] text-white shadow-lg"
+          title="Asisten AI Edit"
+          aria-label="Asisten AI Edit"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;" aria-hidden="true">
             <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+            <path d="M20 3v4" />
+            <path d="M22 5h-4" />
           </svg>
-          <span style="pointer-events: none;">AI Edit</span>
         </button>
 
         <div
           id="aiEditFloatingPopover"
           class="ai-edit-floating-popover d-none"
           role="dialog"
-          aria-label="AI Edit Otomatis"
+          aria-label="Asisten AI Edit"
         >
           <!-- Desktop Corner Resize Handles -->
           <div class="ai-edit-resize-handle nw d-none d-md-block" data-ai-resize="nw" title="Ubah ukuran (tarik sudut)"></div>
@@ -11049,7 +11079,7 @@
           <div id="aiEditPopoverHeader" class="ai-edit-popover-header">
             <span class="fw-bold d-inline-flex align-items-center gap-1" style="font-size: 0.76rem; pointer-events: none;">
               <i class="bi bi-grip-horizontal opacity-75"></i>
-              <span>&#10024; AI Edit Otomatis</span>
+              <span>&#10024; Asisten AI Edit</span>
             </span>
             <button
               type="button"
@@ -11065,18 +11095,16 @@
 
           <div id="aiEditChatBody" class="ai-edit-chat-body">
             <div class="ai-edit-card-ai">
-              <div class="fw-semibold text-navy">Ketik instruksi edit video Anda.</div>
-              <div class="text-secondary mt-1" style="font-size: 0.67rem;">Misalnya ubah rasio, buat hook pembuka, atur warna subtitle, tambah SFX, atau percepat video.</div>
+              <div class="fw-semibold text-navy">Halo! Mau edit video kayak gimana?</div>
+              <div class="text-secondary mt-1" style="font-size: 0.67rem;">Ketik pakai bahasa sehari-hari saja, misalnya "bikin gaya TikTok", "munculin teks omongan", "bikin lebih cerah", atau "potong bagian awal yang sepi".</div>
             </div>
           </div>
 
-          <div class="ai-edit-presets-row" aria-label="Perintah cepat AI Edit">
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Tambahkan grafik kenaikan animasi dari 300 Rb ke 1 Miliar di posisi sekarang')">+ Grafik Kenaikan Animasi</button>
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Tambahkan lower-third nama pembicara dan jabatan di posisi sekarang')">+ Lower-Third Pembicara</button>
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Ubah rasio ke 9:16 dan ganti subtitle warna kuning')">9:16 + Subtitle Kuning</button>
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Buat hook judul pembuka yang menarik di awal video')">Buat Hook Pembuka</button>
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Percepat video 1.2x dan tambah efek suara whoosh di awal')">Percepat 1.2x + Whoosh</button>
-            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Hapus semua subtitle dari video ini')">Hapus Subtitle</button>
+          <div class="ai-edit-presets-row" aria-label="Perintah cepat Asisten AI Edit">
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Bikin kayak TikTok: ubah ke layar tegak, fokusin ke pembicara, dan munculin teks omongan otomatis')">&#10024; Bikin gaya TikTok</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Fokusin ke orangnya di tengah dan hilangin pinggiran hitamnya')">&#127919; Fokus ke pembicara</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Munculin teks omongan otomatis di bagian bawah video')">&#128172; Munculin teks omongan</button>
+            <button type="button" class="ai-edit-preset-chip" onclick="sendPresetVideoAiEdit('Kasih judul menarik di bagian atas video biar penonton langsung tertarik')">&#128293; Kasih judul atas</button>
           </div>
 
           <form class="ai-edit-input-bar" onsubmit="handleVideoAiEditSubmit(event)">
@@ -11084,7 +11112,7 @@
               id="aiEditInputField"
               rows="1"
               class="ai-edit-input-field"
-              placeholder="Contoh: Ubah 9:16, subtitle kuning, atau tempel catatan klip..."
+              placeholder="Ketik maumu, mis: bikin gaya TikTok, cerahin video, atau potong bagian awal yang sepi..."
               autocomplete="off"
               oninput="autoResizeAiEditTextarea(this)"
               onkeydown="handleAiEditTextareaKeydown(event)"
@@ -17675,6 +17703,7 @@
             videoDuration: resolvedEndSec > 0 ? resolvedEndSec : undefined,
             authorName: newProject.author,
             transcriptSegments: ytResolved.segments,
+            transcriptSource: ytResolved.source,
             ratio: "9:16",
             style: selectedStyle,
             recipe: newProject.recipe || null,
@@ -17861,7 +17890,8 @@
       const safeStart = Math.max(0, Number(clipStartSec) || 0);
       const segDur = Math.max(0.8, Number(clipDurationSec) || 15);
       const isSingleWordMode = Boolean(options && Number(options.wordsPerCue) === 1);
-      const minBlockDur = isSingleWordMode ? 0.08 : 0.35;
+      const minBlockDur = isSingleWordMode ? 0.08 : 0.14;
+      const minAntiSquashDur = 0.08;
       let needsDistribution = false;
       let nearZeroCount = 0;
 
@@ -17870,14 +17900,14 @@
         const st = Number(s.start);
         const en = Number(s.end);
         const dur = en - st;
-        if (!Number.isFinite(st) || !Number.isFinite(en) || dur < minBlockDur) {
+        if (!Number.isFinite(st) || !Number.isFinite(en) || dur < minAntiSquashDur) {
           needsDistribution = true;
           break;
         }
         if (st <= 0.15) nearZeroCount++;
         if (i > 0) {
           const prev = subList[i - 1];
-          if (st < Number(prev.end) - 0.08 || st < Number(prev.start) - 0.02) {
+          if (st < Number(prev.end) - 0.15 || st < Number(prev.start) - 0.02) {
             needsDistribution = true;
             break;
           }
@@ -17890,7 +17920,7 @@
       if (!needsDistribution && subList.length >= 3) {
         const firstStart = Number(subList[0].start) || 0;
         const lastEnd = Number(subList[subList.length - 1].end) || 0;
-        if ((lastEnd - firstStart) < segDur * (isSingleWordMode ? 0.32 : 0.45)) {
+        if ((lastEnd - firstStart) < segDur * 0.25) {
           needsDistribution = true;
         }
       }
@@ -18088,36 +18118,41 @@
 
       // Detect whether incoming subtitles use absolute source timestamps (>= safeStart - 0.5) or clip-relative [0..segDur]
       const absMatches = nonEmptyRaw.filter(function (s) {
-        const hasRel = s.start !== undefined && Number(s.start) >= 0 && Number(s.start) <= segDur + 0.5;
-        const aS = Number(s.start_sec !== undefined ? s.start_sec : s.start);
-        const aE = Number(s.end_sec !== undefined ? s.end_sec : s.end);
-        if (hasRel && s.start_sec === undefined) return false;
-        return !isNaN(aS) && !isNaN(aE) && safeStart > 1.5 && aS >= safeStart - 0.5 && aE <= safeEnd + 1.5;
+        const rawRelS = s.start !== undefined ? Number(s.start) : (s.startTime !== undefined ? Number(s.startTime) : NaN);
+        const hasRel = !isNaN(rawRelS) && rawRelS >= 0 && rawRelS <= segDur + 0.5;
+        const aS = Number(s.start_sec !== undefined ? s.start_sec : (s.startTime !== undefined ? s.startTime : s.start));
+        const aE = Number(s.end_sec !== undefined ? s.end_sec : (s.endTime !== undefined ? s.endTime : s.end));
+        if (hasRel && s.start_sec === undefined && s.startTime === undefined) return false;
+        return !isNaN(aS) && !isNaN(aE) && safeStart > 0.05 && aS >= safeStart - 0.5 && aE <= safeEnd + 1.5;
       }).length;
       const maxRawRelOrAbs = nonEmptyRaw.reduce(function (mx, s) {
-        const v = Number(s.end_sec !== undefined ? s.end_sec : s.end) || 0;
+        const v = Number(s.end_sec !== undefined ? s.end_sec : (s.endTime !== undefined ? s.endTime : s.end)) || 0;
         return Math.max(mx, v);
       }, 0);
-      const inputsAreAbsolute = absMatches > 0 || (safeStart > 1.5 && maxRawRelOrAbs > segDur + 1.5);
+      const inputsAreAbsolute = absMatches > 0 || (safeStart > 0.05 && maxRawRelOrAbs > segDur + 0.5);
 
       const rawFilteredSubs = nonEmptyRaw
         .map(function (s, sIdx) {
           let relStart;
           let relEnd;
           if (inputsAreAbsolute) {
-            const rawAbsS = !isNaN(Number(s.start_sec)) ? Number(s.start_sec) : (Number(s.start) || safeStart);
-            const rawAbsE = !isNaN(Number(s.end_sec)) ? Number(s.end_sec) : (Number(s.end) || rawAbsS);
-            relStart = rawAbsS - safeStart;
-            relEnd = rawAbsE - safeStart;
+            const rawAbsS = !isNaN(Number(s.start_sec)) ? Number(s.start_sec) : (!isNaN(Number(s.startTime)) ? Number(s.startTime) : (Number(s.start) || safeStart));
+            const rawAbsE = !isNaN(Number(s.end_sec)) ? Number(s.end_sec) : (!isNaN(Number(s.endTime)) ? Number(s.endTime) : (Number(s.end) || rawAbsS));
+            relStart = Math.max(0, rawAbsS - safeStart);
+            relEnd = Math.min(segDur, rawAbsE - safeStart);
           } else {
             const hasRelStart = s.start !== undefined && !isNaN(Number(s.start));
             const hasRelEnd = s.end !== undefined && !isNaN(Number(s.end));
             relStart = hasRelStart
               ? Number(s.start)
-              : (!isNaN(Number(s.start_sec)) ? (Number(s.start_sec) >= safeStart - 0.5 && safeStart > 1.5 ? Number(s.start_sec) - safeStart : Number(s.start_sec)) : 0);
+              : (!isNaN(Number(s.start_sec))
+                  ? (Number(s.start_sec) >= safeStart - 0.5 && safeStart > 0.05 ? Math.max(0, Number(s.start_sec) - safeStart) : Number(s.start_sec))
+                  : (!isNaN(Number(s.startTime)) ? (Number(s.startTime) >= safeStart - 0.5 && safeStart > 0.05 ? Math.max(0, Number(s.startTime) - safeStart) : Number(s.startTime)) : 0));
             relEnd = hasRelEnd
               ? Number(s.end)
-              : (!isNaN(Number(s.end_sec)) ? (Number(s.end_sec) >= safeStart - 0.5 && safeStart > 1.5 ? Number(s.end_sec) - safeStart : Number(s.end_sec)) : relStart);
+              : (!isNaN(Number(s.end_sec))
+                  ? (Number(s.end_sec) >= safeStart - 0.5 && safeStart > 0.05 ? Math.min(segDur, Number(s.end_sec) - safeStart) : Number(s.end_sec))
+                  : (!isNaN(Number(s.endTime)) ? (Number(s.endTime) >= safeStart - 0.5 && safeStart > 0.05 ? Math.min(segDur, Number(s.endTime) - safeStart) : Number(s.endTime)) : relStart));
           }
           const cleanText = collapseConsecutiveDuplicateWords(
             String(s.text || "")
@@ -19701,18 +19736,6 @@
                     >
                       <i class="bi bi-pencil"></i>
                     </button>
-                    ${!isPlayableMp4 && clip.videoId ? `
-                      <a
-                        href="https://youtu.be/${clip.videoId}?t=${startSec}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="btn btn-sm neu-btn-secondary text-danger rounded-3 d-flex align-items-center justify-content-center p-0"
-                        style="width: 30px; height: 30px;"
-                        title="Buka di YouTube"
-                      >
-                        <i class="bi bi-youtube"></i>
-                      </a>
-                    ` : ""}
                   </div>
                 </div>
 
@@ -20388,6 +20411,10 @@
               } catch (e) {}
               youtubeInfoStateMap[clipId] = { state: -1, time: targetStart, startedAtMs: performance.now(), initialStart: targetStart, fallbackMutedTried: false };
               try {
+                if (typeof p.unloadModule === "function") {
+                  p.unloadModule("captions");
+                  p.unloadModule("cc");
+                }
                 if (clip._ytMuted) p.mute();
                 else p.unMute();
                 p.setVolume(clip.volume !== undefined ? clip.volume : 100);
@@ -20477,7 +20504,7 @@
               cardState.isPlaying = true;
               setCardPlayButtonState(clip.id, true, false);
             }
-            if (!lastPollAt || nowMs - lastPollAt >= 120) {
+            if (!lastPollAt || nowMs - lastPollAt >= 55) {
               lastPollAt = nowMs;
               const ifr = typeof player.getIframe === "function" ? player.getIframe() : null;
               if (ifr && ifr.contentWindow) {
@@ -20487,8 +20514,9 @@
             const rawYtTime = typeof player.getCurrentTime === "function"
               ? Number(player.getCurrentTime())
               : (infoRec && infoRec.time !== null ? Number(infoRec.time) : (clip.start_sec + cardState.localTime));
+            const isTransientPreSeek = clip.start_sec > 2.0 && !isNaN(rawYtTime) && rawYtTime < clip.start_sec - 0.8;
 
-            if (!isNaN(rawYtTime) && !cardState.isScrubbing && nowMs >= cardState.seekHoldUntilMs) {
+            if (!isNaN(rawYtTime) && !isTransientPreSeek && !cardState.isScrubbing && nowMs >= cardState.seekHoldUntilMs) {
               if (lastReportedYtSec === null || Math.abs(rawYtTime - lastReportedYtSec) > 0.004) {
                 lastReportedYtSec = rawYtTime;
                 lastReportedWallMs = nowMs;
@@ -27487,6 +27515,10 @@
                 }
               } catch (e) {}
               try {
+                if (typeof ev.target.unloadModule === "function") {
+                  ev.target.unloadModule("captions");
+                  ev.target.unloadModule("cc");
+                }
                 if (activeClip.sourceMuted) ev.target.mute();
                 else ev.target.unMute();
                 ev.target.setVolume(activeClip.volume !== undefined ? activeClip.volume : 100);
@@ -30932,14 +30964,17 @@
           if (isYtPlaying) {
             try {
               const ifr = typeof editorYtPlayer.getIframe === "function" ? editorYtPlayer.getIframe() : null;
-              if (ifr && ifr.contentWindow && (!editorYtLastTimeUpdatedAt || nowMs - editorYtLastTimeUpdatedAt >= 95)) {
+              if (ifr && ifr.contentWindow && (!editorYtLastTimeUpdatedAt || nowMs - editorYtLastTimeUpdatedAt >= 55)) {
                 ifr.contentWindow.postMessage(JSON.stringify({ event: "command", func: "getCurrentTime", args: [] }), "*");
               }
             } catch (e) {}
             const ytNow = typeof editorYtPlayer.getCurrentTime === "function"
               ? Number(editorYtPlayer.getCurrentTime())
               : (editorYtLastTime !== null ? editorYtLastTime : activeClip.start_sec + editorCurrentTime);
-            editorCurrentTime = Math.max(0, ytNow - activeClip.start_sec);
+            const isTransientZero = activeClip.start_sec > 2.0 && !isNaN(ytNow) && ytNow < activeClip.start_sec - 0.8;
+            if (!isNaN(ytNow) && !isTransientZero) {
+              editorCurrentTime = Math.max(0, ytNow - activeClip.start_sec);
+            }
           }
         }
 
@@ -42202,8 +42237,8 @@
         }
       } else if (triggerEl) {
         if (aiEditFloatPos) {
-          const pillW = triggerEl.offsetWidth || 98;
-          const pillH = triggerEl.offsetHeight || 36;
+          const pillW = triggerEl.offsetWidth || 48;
+          const pillH = triggerEl.offsetHeight || 48;
           const clamped = clampAiEditCoords(aiEditFloatPos.x, aiEditFloatPos.y, pillW, pillH);
           aiEditFloatPos = clamped;
           triggerEl.style.left = clamped.x + "px";
@@ -42232,8 +42267,8 @@
           const rect = triggerEl.getBoundingClientRect();
           const origX = rect.left;
           const origY = rect.top;
-          const elW = rect.width || 98;
-          const elH = rect.height || 36;
+          const elW = rect.width || 48;
+          const elH = rect.height || 48;
           let moved = false;
 
           function onMove(mv) {
@@ -42440,8 +42475,8 @@
       if (aiEditMessages.length === 0 && !aiEditSending) {
         body.innerHTML =
           '<div class="ai-edit-card-ai">' +
-            '<div class="fw-semibold text-navy">Ketik instruksi edit video Anda.</div>' +
-            '<div class="text-secondary mt-1" style="font-size: 0.67rem;">Misalnya ubah rasio, buat hook pembuka, atur warna subtitle, tambah SFX, atau percepat video.</div>' +
+            '<div class="fw-semibold text-navy">Halo! Mau edit video kayak gimana?</div>' +
+            '<div class="text-secondary mt-1" style="font-size: 0.67rem;">Ketik pakai bahasa sehari-hari saja, misalnya "bikin gaya TikTok", "munculin teks omongan", "bikin lebih cerah", atau "potong bagian awal yang sepi".</div>' +
           "</div>";
         return;
       }
@@ -42634,7 +42669,7 @@
         selectedVideoSegmentId = activeClip.videoSegments[0].id;
 
         if (!actions.autoGenerateSubtitlesForTrim && actions.clearSubtitles !== true && Array.isArray(activeClip.subtitles)) {
-          const styleMetaNow = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+          const styleMetaNow = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
           const absExisting = activeClip.subtitles.map(function (sub) {
             const subRelS = Number(sub.start) || 0;
             const subRelE = Math.max(subRelS + 0.12, Number(sub.end) || (subRelS + 1.5));
@@ -42897,7 +42932,12 @@
           activeClip.cropPreset = ar.aspectRatio !== "asli"
             ? ar.aspectRatio
             : (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli" ? activeClip.cropAspectRatio : "free");
-          appliedBadges.push("✓ Auto-Crop Pembicara");
+          if (activeClip.cropAspectRatio && activeClip.cropAspectRatio !== "asli") {
+            activeClip.fitMode = "crop";
+            activeClip.bgMode = "crop";
+            if (typeof updateBgModeButtonsUI === "function") updateBgModeButtonsUI(activeClip.bgMode);
+          }
+          appliedBadges.push("✓ Fokus ke Pembicara");
         } else {
           ar.cropApplied = false;
           if (ar.prevCropRect) {
@@ -42906,7 +42946,7 @@
             delete ar.prevCropRect;
             delete ar.prevCropPreset;
           }
-          appliedBadges.push("✓ Auto Reframe Nonaktif");
+          appliedBadges.push("✓ Fokus Pembicara Nonaktif");
         }
         updateAutoReframeUI();
         needsStageSync = true;
@@ -42926,7 +42966,40 @@
         }
         updateSpeedButtonsUI(spd, activeClip.speedMode);
         needsVideoTrackRender = true;
-        appliedBadges.push("✓ Speed " + formatSpeedBadgeLabel(spd));
+        appliedBadges.push("✓ Kecepatan " + formatSpeedBadgeLabel(spd));
+      }
+
+      // 4B. Visual Filter Preset (setFilterPreset)
+      if (actions.setFilterPreset && String(actions.setFilterPreset).trim()) {
+        const rawFilter = String(actions.setFilterPreset).trim().toLowerCase();
+        const filterAliasMap = {
+          cerah: "cahaya_pagi",
+          terang: "studio_hd",
+          jernih: "4k_jernih",
+          tajam: "8k_tajam",
+          estetik: "sunset_emas",
+          aesthetic: "sunset_emas",
+          hangat: "kopi_hangat",
+          sinematik: "cinematic",
+          film: "film_klasik",
+          hidup: "vibrant",
+          hitam_putih: "bw_kontras",
+          monokrom: "monokrom_lembut",
+          normal: "asli"
+        };
+        const targetId = filterAliasMap[rawFilter] || rawFilter;
+        const matchedFilter = VIDEO_FILTERS_CATALOG.find(function (f) {
+          return f.id === targetId || f.label.toLowerCase() === rawFilter;
+        });
+        if (matchedFilter) {
+          activeClip.videoFilterId = matchedFilter.id;
+          if (activeClip.videoFilterIntensity === undefined) {
+            activeClip.videoFilterIntensity = 85;
+          }
+          if (typeof syncVideoFilterStudioUI === "function") syncVideoFilterStudioUI();
+          needsStageSync = true;
+          appliedBadges.push("✓ Filter " + matchedFilter.label);
+        }
       }
 
       // 5. Clear subtitles
@@ -42951,7 +43024,7 @@
           if (preKey) activeClip.style = preKey;
         }
         if (Array.isArray(prePopulatedTrimSubs) && prePopulatedTrimSubs.length > 0) {
-          const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+          const styleMeta = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
           const trimStart = Math.max(0, Number(activeClip.start_sec) || 0);
           const trimDur = Math.max(1.0, (Number(activeClip.end_sec) || (trimStart + activeSegmentDuration)) - trimStart);
           const mappedSubs = prePopulatedTrimSubs
@@ -42991,7 +43064,7 @@
             ).replace(/\s+/g, " ").trim();
             const fbWords = fbRawText ? fbRawText.split(" ").filter(Boolean) : [];
             if (fbWords.length > 0) {
-              const styleMetaFb = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.mozi_pop;
+              const styleMetaFb = SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
               const safeDurFb = Math.max(1.5, Number(activeSegmentDuration) || 15);
               const chunkSizeFb = fbWords.length <= 6 ? 2 : 3;
               const chunksFb = [];
@@ -43294,7 +43367,7 @@
           sourceDurationSeconds: Math.round(sourceDurationSeconds * 10) / 10,
           playheadSeconds: Math.round((Number(editorCurrentTime) || 0) * 10) / 10,
           playbackSpeed: Number(activeClip.videoSpeed) || 1.0,
-          activeSubtitleStyle: activeClip.style || "mozi_pop",
+          activeSubtitleStyle: activeClip.style || "blue_pill_1baris",
           subtitleCount: Array.isArray(activeClip.subtitles) ? activeClip.subtitles.length : 0,
           hookCount: Array.isArray(activeClip.hookOverlays) ? activeClip.hookOverlays.length : 0,
           motionGraphicCount: Array.isArray(activeClip.motionGraphics) ? activeClip.motionGraphics.length : 0,

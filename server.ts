@@ -1372,56 +1372,461 @@ function extractYouTubeVideoId(inputUrl: string): string | null {
   return match ? match[1] : null;
 }
 
-async function fetchYouTubeTimedTextHints(videoId: string): Promise<string> {
+function extractPlayerResponseFromHtml(html: string): any {
+  const marker = html.match(/ytInitialPlayerResponse\s*=\s*/);
+  if (marker && typeof marker.index === "number") {
+    const startIdx = html.indexOf("{", marker.index);
+    if (startIdx !== -1) {
+      let depth = 0;
+      let inStr = false;
+      let escaped = false;
+      for (let i = startIdx; i < html.length; i++) {
+        const ch = html[i];
+        if (inStr) {
+          if (escaped) escaped = false;
+          else if (ch === "\\") escaped = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            try {
+              return JSON.parse(html.slice(startIdx, i + 1));
+            } catch {
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+  const simpleMatch = html.match(/ytInitialPlayerResponse\s*=\s*(\{.+?\});/s);
+  if (simpleMatch) {
+    try {
+      return JSON.parse(simpleMatch[1]);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function decodeCaptionEntities(text: string): string {
+  return String(text || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code) || 32))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16) || 32));
+}
+
+function splitCaptionPhraseChunks(
+  text: string,
+  startSec: number,
+  endSec: number,
+  rawWords: Array<{ word: string; start: number; end: number }> = []
+): Array<{ start: number; end: number; startTime: number; endTime: number; text: string; words?: Array<{ word: string; start: number; end: number }> }> {
+  const cleanText = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleanText) return [];
+  const words = cleanText.split(" ").filter(Boolean);
+  const safeStart = Math.max(0, Number(startSec) || 0);
+  const safeEnd = Math.max(safeStart + 0.12, Number(endSec) || safeStart + 1.5);
+
+  if (words.length <= 4) {
+    return [
+      {
+        start: Number(safeStart.toFixed(3)),
+        end: Number(safeEnd.toFixed(3)),
+        startTime: Number(safeStart.toFixed(3)),
+        endTime: Number(safeEnd.toFixed(3)),
+        text: cleanText,
+        ...(rawWords.length > 0 ? { words: rawWords } : {}),
+      },
+    ];
+  }
+
+  const chunks: string[][] = [];
+  let idx = 0;
+  while (idx < words.length) {
+    const remaining = words.length - idx;
+    const take = remaining <= 4 ? remaining : remaining === 5 ? 3 : 3;
+    chunks.push(words.slice(idx, idx + take));
+    idx += take;
+  }
+
+  if (Array.isArray(rawWords) && rawWords.length >= words.length) {
+    let wCursor = 0;
+    return chunks.map((grp) => {
+      const sliceWords = rawWords.slice(wCursor, wCursor + grp.length);
+      wCursor += grp.length;
+      const gStart = sliceWords[0]?.start ?? safeStart;
+      const gEnd = Math.max(gStart + 0.12, sliceWords[sliceWords.length - 1]?.end ?? safeEnd);
+      return {
+        start: Number(gStart.toFixed(3)),
+        end: Number(gEnd.toFixed(3)),
+        startTime: Number(gStart.toFixed(3)),
+        endTime: Number(gEnd.toFixed(3)),
+        text: grp.join(" "),
+        words: sliceWords,
+      };
+    });
+  }
+
+  const totalChars = Math.max(1, words.reduce((sum, w) => sum + w.length, 0));
+  const totalDur = safeEnd - safeStart;
+  let cursor = safeStart;
+  return chunks.map((grp, gIdx) => {
+    const grpChars = Math.max(1, grp.reduce((sum, w) => sum + w.length, 0));
+    const dur = totalDur * (grpChars / totalChars);
+    const nextCursor = gIdx === chunks.length - 1 ? safeEnd : Math.min(safeEnd, cursor + dur);
+    const item = {
+      start: Number(cursor.toFixed(3)),
+      end: Number(Math.max(cursor + 0.12, nextCursor).toFixed(3)),
+      startTime: Number(cursor.toFixed(3)),
+      endTime: Number(Math.max(cursor + 0.12, nextCursor).toFixed(3)),
+      text: grp.join(" "),
+    };
+    cursor = nextCursor;
+    return item;
+  });
+}
+
+function parseTimedTextPayload(rawText: string) {
+  const trimmed = String(rawText || "").trim();
+  if (!trimmed) return [];
+
+  const rawEvents: Array<{ start: number; end: number; text: string; words: Array<{ word: string; start: number; end: number }> }> = [];
+
+  if (trimmed.startsWith("{")) {
+    try {
+      const captionJson: any = JSON.parse(trimmed);
+      const events = Array.isArray(captionJson?.events) ? captionJson.events : [];
+      for (const ev of events) {
+        if (!Array.isArray(ev?.segs) || typeof ev?.tStartMs !== "number") continue;
+        const baseMs = Number(ev.tStartMs) || 0;
+        const durMs = Math.max(180, Number(ev.dDurationMs) || 2000);
+        const rawWords: Array<{ word: string; start: number; end: number }> = [];
+        const textParts: string[] = [];
+
+        for (let si = 0; si < ev.segs.length; si++) {
+          const sg = ev.segs[si];
+          const segText = decodeCaptionEntities(String(sg?.utf8 || "")).replace(/\r?\n/g, " ");
+          if (!segText.trim()) continue;
+          textParts.push(segText);
+
+          const wordOffsetMs = typeof sg?.tOffsetMs === "number" ? Number(sg.tOffsetMs) : null;
+          if (wordOffsetMs !== null) {
+            const tokens = segText.trim().split(/\s+/).filter(Boolean);
+            const nextSeg = ev.segs[si + 1];
+            const nextOffsetMs = typeof nextSeg?.tOffsetMs === "number" ? Number(nextSeg.tOffsetMs) : durMs;
+            const segStartSec = (baseMs + wordOffsetMs) / 1000;
+            const segEndSec = Math.max(segStartSec + 0.08, (baseMs + Math.max(wordOffsetMs + 80, nextOffsetMs)) / 1000);
+            if (tokens.length === 1) {
+              rawWords.push({
+                word: tokens[0],
+                start: Number(segStartSec.toFixed(3)),
+                end: Number(segEndSec.toFixed(3)),
+              });
+            } else if (tokens.length > 1) {
+              const span = segEndSec - segStartSec;
+              tokens.forEach((tok, ti) => {
+                const ws = segStartSec + (span * ti) / tokens.length;
+                const we = segStartSec + (span * (ti + 1)) / tokens.length;
+                rawWords.push({
+                  word: tok,
+                  start: Number(ws.toFixed(3)),
+                  end: Number(Math.max(ws + 0.06, we).toFixed(3)),
+                });
+              });
+            }
+          }
+        }
+
+        const joined = textParts.join("").replace(/\s+/g, " ").trim();
+        if (!joined) continue;
+        const start = Number((baseMs / 1000).toFixed(3));
+        const end = Number(((baseMs + durMs) / 1000).toFixed(3));
+        rawEvents.push({ start, end, text: joined, words: rawWords });
+      }
+    } catch {
+      // fall through to XML parser
+    }
+  }
+
+  if (rawEvents.length === 0 && trimmed.includes("<")) {
+    const pMatches = [...trimmed.matchAll(/<p\b[^>]*\bt="(\d+)"[^>]*?(?:\bd="(\d+)")?[^>]*>([\s\S]*?)<\/p>/g)];
+    if (pMatches.length > 0) {
+      for (const m of pMatches) {
+        const baseMs = Number(m[1]) || 0;
+        const durMs = Math.max(180, Number(m[2]) || 2000);
+        const inner = m[3] || "";
+        const sMatches = [...inner.matchAll(/<s\b[^>]*?(?:\bt="(\d+)")?[^>]*>([\s\S]*?)<\/s>/g)];
+        const rawWords: Array<{ word: string; start: number; end: number }> = [];
+        let joined = "";
+        if (sMatches.length > 0) {
+          const parts: string[] = [];
+          for (let si = 0; si < sMatches.length; si++) {
+            const wTxt = decodeCaptionEntities(sMatches[si][2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+            if (!wTxt) continue;
+            parts.push(wTxt);
+            if (sMatches[si][1]) {
+              const offsetMs = Number(sMatches[si][1]) || 0;
+              const nextOffsetMs = sMatches[si + 1]?.[1] ? Number(sMatches[si + 1][1]) : durMs;
+              const ws = (baseMs + offsetMs) / 1000;
+              const we = Math.max(ws + 0.08, (baseMs + Math.max(offsetMs + 80, nextOffsetMs)) / 1000);
+              rawWords.push({ word: wTxt, start: Number(ws.toFixed(3)), end: Number(we.toFixed(3)) });
+            }
+          }
+          joined = parts.join(" ").trim();
+        } else {
+          joined = decodeCaptionEntities(inner.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+        }
+        if (!joined) continue;
+        rawEvents.push({
+          start: Number((baseMs / 1000).toFixed(3)),
+          end: Number(((baseMs + durMs) / 1000).toFixed(3)),
+          text: joined,
+          words: rawWords,
+        });
+      }
+    } else {
+      const textMatches = [...trimmed.matchAll(/<text\b[^>]*start="([^"]+)"[^>]*?(?:dur="([^"]+)")?[^>]*>([\s\S]*?)<\/text>/g)];
+      for (const m of textMatches) {
+        const start = Math.max(0, Number(m[1]) || 0);
+        const dur = Math.max(0.2, Number(m[2]) || 2.0);
+        const txt = decodeCaptionEntities(m[3].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+        if (!txt) continue;
+        rawEvents.push({
+          start: Number(start.toFixed(3)),
+          end: Number((start + dur).toFixed(3)),
+          text: txt,
+          words: [],
+        });
+      }
+    }
+  }
+
+  rawEvents.sort((a, b) => a.start - b.start);
+
+  // Clamp ASR overlapping rolling captions so segment i ends cleanly before segment i+1 starts
+  for (let i = 0; i < rawEvents.length - 1; i++) {
+    const cur = rawEvents[i];
+    const next = rawEvents[i + 1];
+    if (next.start > cur.start && cur.end > next.start) {
+      cur.end = Number(Math.max(cur.start + 0.12, next.start).toFixed(3));
+    }
+  }
+
+  const out: ReturnType<typeof splitCaptionPhraseChunks> = [];
+  for (const ev of rawEvents) {
+    const chunks = splitCaptionPhraseChunks(ev.text, ev.start, ev.end, ev.words);
+    for (const c of chunks) {
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+function selectPreferredCaptionTrack(tracks: any[]) {
+  if (!Array.isArray(tracks) || tracks.length === 0) return null;
+  return (
+    tracks.find((t: any) => String(t?.languageCode || "").startsWith("id") && t?.kind !== "asr") ||
+    tracks.find((t: any) => String(t?.languageCode || "").startsWith("id")) ||
+    tracks.find((t: any) => String(t?.languageCode || "").startsWith("en") && t?.kind !== "asr") ||
+    tracks.find((t: any) => String(t?.languageCode || "").startsWith("en")) ||
+    tracks[0]
+  );
+}
+
+async function fetchInnerTubePlayerCaptions(videoId: string, signal?: AbortSignal) {
+  const clients = [
+    {
+      userAgent: "com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip",
+      context: {
+        client: {
+          clientName: "ANDROID",
+          clientVersion: "19.09.37",
+          androidSdkVersion: 30,
+          hl: "id",
+          gl: "ID",
+        },
+      },
+    },
+    {
+      userAgent: "com.google.ios.youtube/19.09.3 (iPhone14,3; U; CPU iOS 15_6 like Mac OS X)",
+      context: {
+        client: {
+          clientName: "IOS",
+          clientVersion: "19.09.3",
+          deviceModel: "iPhone14,3",
+          hl: "id",
+          gl: "ID",
+        },
+      },
+    },
+    {
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      context: {
+        client: {
+          clientName: "WEB",
+          clientVersion: "2.20240416.01.00",
+          hl: "id",
+          gl: "ID",
+        },
+      },
+    },
+  ];
+
+  let resolvedTitle = "";
+  let resolvedDuration = 0;
+
+  for (const clientSpec of clients) {
+    try {
+      const playerRes = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": clientSpec.userAgent,
+          "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
+        },
+        body: JSON.stringify({
+          context: clientSpec.context,
+          videoId,
+          racyCheckOk: true,
+          contentCheckOk: true,
+        }),
+        signal,
+      });
+      if (!playerRes.ok) continue;
+      const playerJson: any = await playerRes.json().catch(() => null);
+      if (!playerJson) continue;
+      if (playerJson?.videoDetails?.title && !resolvedTitle) {
+        resolvedTitle = String(playerJson.videoDetails.title);
+      }
+      if (playerJson?.videoDetails?.lengthSeconds && !resolvedDuration) {
+        resolvedDuration = Number(playerJson.videoDetails.lengthSeconds || 0);
+      }
+      const tracks = playerJson?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+      const selected = selectPreferredCaptionTrack(tracks);
+      if (!selected?.baseUrl) continue;
+
+      const json3Url = `${selected.baseUrl}${selected.baseUrl.includes("?") ? "&" : "?"}fmt=json3`;
+      const capRes = await fetch(json3Url, {
+        headers: { "User-Agent": clientSpec.userAgent },
+        signal,
+      });
+      if (capRes.ok) {
+        const capRaw = await capRes.text();
+        const segs = parseTimedTextPayload(capRaw);
+        if (segs.length > 0) {
+          return {
+            title: resolvedTitle,
+            durationSeconds: resolvedDuration,
+            segments: segs,
+          };
+        }
+      }
+      const xmlRes = await fetch(selected.baseUrl, {
+        headers: { "User-Agent": clientSpec.userAgent },
+        signal,
+      });
+      if (xmlRes.ok) {
+        const xmlRaw = await xmlRes.text();
+        const segs = parseTimedTextPayload(xmlRaw);
+        if (segs.length > 0) {
+          return {
+            title: resolvedTitle,
+            durationSeconds: resolvedDuration,
+            segments: segs,
+          };
+        }
+      }
+    } catch {
+      // try next client
+    }
+  }
+
+  return { title: resolvedTitle, durationSeconds: resolvedDuration, segments: [] as ReturnType<typeof parseTimedTextPayload> };
+}
+
+async function fetchYouTubeTimedTextData(videoId: string) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
+  const timeout = setTimeout(() => controller.abort(), 5500);
   try {
+    const inner = await fetchInnerTubePlayerCaptions(videoId, controller.signal);
+    if (inner.segments.length > 0) {
+      return inner;
+    }
+
     const watchRes = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=id`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ClipAStudio/1.0)",
-        "Accept-Language": "id,en;q=0.9",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
       },
       signal: controller.signal,
     });
-    if (!watchRes.ok) return "";
+    if (!watchRes.ok) return inner;
     const html = await watchRes.text();
-    const tracksMatch = html.match(/"captionTracks":(\[.*?\])/);
-    if (!tracksMatch) return "";
-    const tracks = JSON.parse(tracksMatch[1]);
-    if (!Array.isArray(tracks) || tracks.length === 0) return "";
-    const preferred =
-      tracks.find((t: any) => String(t?.languageCode || "").startsWith("id") && t?.kind !== "asr") ||
-      tracks.find((t: any) => String(t?.languageCode || "").startsWith("id")) ||
-      tracks.find((t: any) => String(t?.languageCode || "").startsWith("en") && t?.kind !== "asr") ||
-      tracks[0];
-    if (!preferred?.baseUrl) return "";
+    const playerData = extractPlayerResponseFromHtml(html);
+    let title = inner.title || "";
+    let durationSeconds = inner.durationSeconds || 0;
+    let tracks: any[] = [];
+    if (playerData) {
+      if (playerData?.videoDetails?.title && !title) title = String(playerData.videoDetails.title);
+      if (playerData?.videoDetails?.lengthSeconds && !durationSeconds) {
+        durationSeconds = Number(playerData.videoDetails.lengthSeconds || 0);
+      }
+      tracks = playerData?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+    }
+    if (!tracks.length) {
+      const tracksMatch = html.match(/"captionTracks"\s*:\s*(\[.*?\])/);
+      if (tracksMatch) {
+        try {
+          tracks = JSON.parse(tracksMatch[1]);
+        } catch {
+          tracks = [];
+        }
+      }
+    }
+    const preferred = selectPreferredCaptionTrack(tracks);
+    if (!preferred?.baseUrl) return { title, durationSeconds, segments: [] };
 
     const json3Url = `${preferred.baseUrl}${preferred.baseUrl.includes("?") ? "&" : "?"}fmt=json3`;
     const capRes = await fetch(json3Url, { signal: controller.signal });
-    if (!capRes.ok) return "";
-    const capData: any = await capRes.json().catch(() => null);
-    if (!Array.isArray(capData?.events)) return "";
-
-    const lines: string[] = [];
-    for (const ev of capData.events) {
-      if (!Array.isArray(ev?.segs) || typeof ev?.tStartMs !== "number") continue;
-      const text = ev.segs
-        .map((sg: any) => String(sg?.utf8 || ""))
-        .join("")
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!text || text === "\n") continue;
-      const startSec = Math.round((ev.tStartMs / 1000) * 100) / 100;
-      const durSec = Math.max(0.4, Math.round(((Number(ev.dDurationMs) || 1800) / 1000) * 100) / 100);
-      lines.push(`[${startSec.toFixed(2)}s-${(startSec + durSec).toFixed(2)}s] ${text}`);
-      if (lines.length >= 160) break;
+    if (capRes.ok) {
+      const capRaw = await capRes.text();
+      const segs = parseTimedTextPayload(capRaw);
+      if (segs.length > 0) return { title, durationSeconds, segments: segs };
     }
-    return lines.join("\n").slice(0, 6500);
+    const xmlRes = await fetch(preferred.baseUrl, { signal: controller.signal });
+    if (xmlRes.ok) {
+      const xmlRaw = await xmlRes.text();
+      const segs = parseTimedTextPayload(xmlRaw);
+      if (segs.length > 0) return { title, durationSeconds, segments: segs };
+    }
+    return { title, durationSeconds, segments: [] };
   } catch {
-    return "";
+    return { title: "", durationSeconds: 0, segments: [] };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function fetchYouTubeTimedTextHints(videoId: string): Promise<string> {
+  const data = await fetchYouTubeTimedTextData(videoId);
+  if (!data.segments || data.segments.length === 0) return "";
+  return data.segments
+    .slice(0, 450)
+    .map((seg) => `[${seg.start.toFixed(2)}s-${seg.end.toFixed(2)}s] ${seg.text}`)
+    .join("\n")
+    .slice(0, 22000);
 }
 
 app.all("/api/youtube-transcript", async (req, res) => {
@@ -1440,17 +1845,11 @@ app.all("/api/youtube-transcript", async (req, res) => {
 
     let title = "";
     let durationSeconds = 0;
-    let segments: Array<{ start: number; end: number; text: string }> = [];
+    let segments: ReturnType<typeof parseTimedTextPayload> = [];
 
     try {
-      const [pageRes, oembedRes] = await Promise.all([
-        fetch(cleanUrl, {
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
-          },
-        }),
+      const [timedResult, oembedRes] = await Promise.all([
+        fetchYouTubeTimedTextData(videoId),
         fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`).catch(() => null),
       ]);
 
@@ -1459,60 +1858,10 @@ app.all("/api/youtube-transcript", async (req, res) => {
         if (oembedJson?.title) title = String(oembedJson.title);
       }
 
-      if (pageRes.ok) {
-        const html = await pageRes.text();
-        let tracks: any[] = [];
-        const playerMatch = html.match(/ytInitialPlayerResponse\s*=\s*(\{.+?\});/s);
-        if (playerMatch) {
-          try {
-            const playerData = JSON.parse(playerMatch[1]);
-            if (playerData?.videoDetails?.title) title = String(playerData.videoDetails.title);
-            if (playerData?.videoDetails?.lengthSeconds) {
-              durationSeconds = Number(playerData.videoDetails.lengthSeconds || 0);
-            }
-            tracks = playerData?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
-          } catch {
-            tracks = [];
-          }
-        }
-        if (!tracks.length) {
-          const tracksMatch = html.match(/"captionTracks"\s*:\s*(\[.*?\])/);
-          if (tracksMatch) {
-            try {
-              tracks = JSON.parse(tracksMatch[1]);
-            } catch {
-              tracks = [];
-            }
-          }
-        }
-        if (Array.isArray(tracks) && tracks.length > 0) {
-          const selectedTrack =
-            tracks.find((t: any) => t?.languageCode === "id" && t?.kind !== "asr") ||
-            tracks.find((t: any) => t?.languageCode === "id") ||
-            tracks.find((t: any) => String(t?.languageCode || "").startsWith("en") && t?.kind !== "asr") ||
-            tracks.find((t: any) => String(t?.languageCode || "").startsWith("en")) ||
-            tracks[0];
-          if (selectedTrack?.baseUrl) {
-            const capUrl = `${selectedTrack.baseUrl}${selectedTrack.baseUrl.includes("?") ? "&" : "?"}fmt=json3`;
-            const capRes = await fetch(capUrl);
-            if (capRes.ok) {
-              const capJson: any = await capRes.json().catch(() => null);
-              segments = (Array.isArray(capJson?.events) ? capJson.events : [])
-                .filter((ev: any) => Array.isArray(ev?.segs))
-                .map((ev: any) => {
-                  const start = Number(((ev.tStartMs || 0) / 1000).toFixed(2));
-                  const dur = Number(((ev.dDurationMs || 2000) / 1000).toFixed(2));
-                  const text = ev.segs
-                    .map((s: any) => s?.utf8 || "")
-                    .join("")
-                    .replace(/\s+/g, " ")
-                    .trim();
-                  return { start, end: Number((start + Math.max(0.2, dur)).toFixed(2)), text };
-                })
-                .filter((seg: any) => seg.text.length > 0 && seg.text !== "\n");
-            }
-          }
-        }
+      if (timedResult.title && !title) title = timedResult.title;
+      if (timedResult.durationSeconds) durationSeconds = timedResult.durationSeconds;
+      if (Array.isArray(timedResult.segments) && timedResult.segments.length > 0) {
+        segments = timedResult.segments;
       }
     } catch {
       segments = [];
@@ -1560,8 +1909,12 @@ app.all("/api/youtube-transcript", async (req, res) => {
         contents: [
           { fileData: { fileUri: cleanUrl } },
           {
-            text: `Transkripsikan video YouTube ini (${cleanUrl}) secara verbatim 100% sesuai bahasa yang diucapkan pembicara (Indonesia, Inggris, atau campuran) dari detik 0 hingga akhir video.
-Kelompokkan per kalimat atau klausa alami dengan timestamp akurat (start dan end dalam detik).`,
+            text: `Transkripsikan video YouTube ini (${cleanUrl}) secara VERBATIM kata-per-kata (100% persis seperti ucapan asli pembicara dalam bahasa aslinya: Indonesia, Inggris, atau campuran) dari detik 0.00 hingga akhir video.
+
+ATURAN KETAT WAJIB:
+- DILARANG MERANGKUM, DILARANG MEMPARAFRASE, DILARANG MENGUBAH KATA/KALIMAT PEMBICARA, dan DILARANG menerjemahkan.
+- Tulis setiap ucapan kata demi kata secara akurat (termasuk kata sambung, angka, dan istilah persis seperti yang diucapkan).
+- Pecah menjadi segmen frasa pendek alami (2–4 kata per segmen, maksimal 6 kata) dengan timestamp presisi detik desimal \`startTime\` dan \`endTime\` tepat saat frasa tersebut mulai dan selesai diucapkan pada audio video.`,
           },
         ],
         config: {
@@ -1577,11 +1930,11 @@ Kelompokkan per kalimat atau klausa alami dengan timestamp akurat (start dan end
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    start: { type: Type.NUMBER },
-                    end: { type: Type.NUMBER },
+                    startTime: { type: Type.NUMBER },
+                    endTime: { type: Type.NUMBER },
                     text: { type: Type.STRING },
                   },
-                  required: ["start", "end", "text"],
+                  required: ["startTime", "endTime", "text"],
                 },
               },
             },
@@ -1594,17 +1947,12 @@ Kelompokkan per kalimat atau klausa alami dengan timestamp akurat (start dan end
 
     const parsed = JSON.parse((resp.text || "{}").trim());
     const gemSegs = (Array.isArray(parsed?.segments) ? parsed.segments : [])
-      .map((s: any) => {
-        const start = Math.max(0, Number(s?.start) || 0);
-        const end = Math.max(start + 0.25, Number(s?.end) || start + 2);
+      .flatMap((s: any) => {
+        const startTime = Math.max(0, Number(s?.startTime ?? s?.start) || 0);
+        const endTime = Math.max(startTime + 0.18, Number(s?.endTime ?? s?.end) || startTime + 1.8);
         const text = String(s?.text || "").replace(/\s+/g, " ").trim();
-        return {
-          start: Number(start.toFixed(2)),
-          end: Number(end.toFixed(2)),
-          text,
-        };
-      })
-      .filter((s: any) => s.text.length > 0);
+        return text ? splitCaptionPhraseChunks(text, startTime, endTime) : [];
+      });
 
     const maxGemEnd = gemSegs.reduce((m: number, s: any) => Math.max(m, s.end), 0);
     return res.status(200).json({
@@ -1654,6 +2002,8 @@ app.post("/api/auto-clip", async (req, res) => {
       videoTitle: clientVideoTitle,
       authorName: clientAuthorName,
       transcriptSegments,
+      transcriptSource,
+      url: legacyBodyUrl,
     } = req.body || {};
 
     const effectiveCustomAiPrompt = String(
@@ -1675,6 +2025,8 @@ app.post("/api/auto-clip", async (req, res) => {
         ? sourceVideoUrl.trim()
         : typeof videoUrl === "string" && videoUrl.trim()
         ? videoUrl.trim()
+        : typeof legacyBodyUrl === "string" && legacyBodyUrl.trim()
+        ? legacyBodyUrl.trim()
         : "";
 
     const hasAudioPayload = typeof audioBase64 === "string" && audioBase64.trim().length > 0;
@@ -1691,18 +2043,19 @@ app.post("/api/auto-clip", async (req, res) => {
       ? fileName.replace(/\.[^/.]+$/, "")
       : (typeof clientVideoTitle === "string" ? clientVideoTitle.trim() : "");
     let authorName = typeof clientAuthorName === "string" ? clientAuthorName.trim() : "";
+    let serverTimedSegments: Array<{ start: number; end: number; text: string; words?: Array<{ word: string; start: number; end: number }> }> = [];
     let ytCaptionHints = Array.isArray(transcriptSegments) && transcriptSegments.length > 0
       ? transcriptSegments
-          .slice(0, 260)
+          .slice(0, 450)
           .map((s: any) => {
-            const st = Math.max(0, Number(s?.start ?? s?.start_sec) || 0);
-            const en = Math.max(st + 0.2, Number(s?.end ?? s?.end_sec) || st + 2);
+            const st = Math.max(0, Number(s?.startTime ?? s?.start ?? s?.start_sec) || 0);
+            const en = Math.max(st + 0.15, Number(s?.endTime ?? s?.end ?? s?.end_sec) || st + 2);
             const txt = String(s?.text || "").replace(/\s+/g, " ").trim();
             return txt ? `[${st.toFixed(2)}s-${en.toFixed(2)}s] ${txt}` : "";
           })
           .filter(Boolean)
           .join("\n")
-          .slice(0, 12000)
+          .slice(0, 22000)
       : "";
 
     if (isLocalMode) {
@@ -1730,19 +2083,29 @@ app.post("/api/auto-clip", async (req, res) => {
         });
       }
 
-      // Fetch real YouTube oEmbed metadata & optional timedtext caption grounding hints
+      // Fetch real YouTube oEmbed metadata & timedtext caption data (via youtubei/v1/player)
       try {
-        const [oembedRes, captionHints] = await Promise.all([
+        const [oembedRes, timedData] = await Promise.all([
           fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${resolvedVideoId}&format=json`),
-          ytCaptionHints ? Promise.resolve(ytCaptionHints) : fetchYouTubeTimedTextHints(resolvedVideoId),
+          Array.isArray(transcriptSegments) && transcriptSegments.length > 0
+            ? Promise.resolve({ title: "", durationSeconds: 0, segments: [] })
+            : fetchYouTubeTimedTextData(resolvedVideoId),
         ]);
         if (oembedRes.ok) {
           const oembedData = (await oembedRes.json()) as { title?: string; author_name?: string };
           if (oembedData?.title && !videoTitle) videoTitle = oembedData.title;
           if (oembedData?.author_name && !authorName) authorName = oembedData.author_name;
         }
-        if (!ytCaptionHints && captionHints) {
-          ytCaptionHints = captionHints;
+        if (timedData?.title && !videoTitle) videoTitle = timedData.title;
+        if (Array.isArray(timedData?.segments) && timedData.segments.length > 0) {
+          serverTimedSegments = timedData.segments;
+          if (!ytCaptionHints) {
+            ytCaptionHints = timedData.segments
+              .slice(0, 450)
+              .map((seg) => `[${seg.start.toFixed(2)}s-${seg.end.toFixed(2)}s] ${seg.text}`)
+              .join("\n")
+              .slice(0, 22000);
+          }
         }
       } catch (oembedErr) {
         console.warn("[Auto-Clip API] oEmbed metadata warning:", oembedErr);
@@ -1845,13 +2208,13 @@ ${authorName ? `- Channel: ${authorName}` : ""}
 ${typeof ytCaptionHints === "string" && ytCaptionHints ? `\nReferensi Timestamp Transkrip YouTube (gunakan sebagai jangkar waktu akurat bersama audio video):\n${ytCaptionHints}\n` : ""}
 
 TUGAS WAJIB STAGE 1:
-1. Dengarkan seluruh video YouTube dari detik 0 hingga akhir video. Laporkan durasi total video sebenarnya dalam detik pada \`video_duration_sec\`.
-2. Transkripsikan SELURUH ucapan pembicara secara 100% verbatim (pertahankan bahasa asli Indonesia/Inggris/campuran) ke dalam array \`fullTranscript\` secara kronologis.
-3. Pecah \`fullTranscript\` berdasarkan kalimat/klausa alami berurutan. Untuk setiap item, isi:
-   - \`start\`: detik mulai kalimat pada video asli.
-   - \`end\`: detik selesai kalimat pada video asli.
-   - \`text\`: teks verbatim kalimat tersebut.
-   - \`words\`: array kata demi kata \`{ word, start, end }\` dengan timestamp akurat saat setiap kata terucap.
+1. Dengarkan seluruh video YouTube dari detik 0.00 hingga akhir video. Laporkan durasi total video sebenarnya dalam detik desimal pada \`video_duration_sec\`.
+2. Transkripsikan SELURUH ucapan pembicara secara 100% VERBATIM kata-per-kata dalam bahasa aslinya (Indonesia/Inggris/campuran) ke dalam \`fullTranscript\` secara kronologis. DILARANG MERANGKUM, DILARANG MEMPARAFRASE, DILARANG MENGUBAH KALIMAT PEMBICARA.
+3. Pecah \`fullTranscript\` berdasarkan klausa/kalimat alami berurutan. Untuk setiap item, isi:
+   - \`start\`: waktu mulai dalam detik desimal (contoh 12.45) tepat saat ucapan dimulai.
+   - \`end\`: waktu selesai dalam detik desimal (contoh 15.80) tepat saat ucapan berakhir.
+   - \`text\`: teks verbatim persis seperti yang diucapkan pembicara.
+   - \`words\`: array kata demi kata \`{ word, start, end }\` dengan timestamp desimal akurat saat setiap kata terucap.
 4. Isi \`video_title\` dengan judul video yang akurat.`;
 
     const stage1Schema = {
@@ -1887,33 +2250,57 @@ TUGAS WAJIB STAGE 1:
       required: ["video_duration_sec", "fullTranscript"],
     };
 
-    const stage1Response = await generateContentWithRetry(
-      ai,
-      {
-        model: "gemini-2.5-flash",
-        contents: [...baseMediaParts, { text: stage1Prompt }],
-        config: {
-          temperature: 0.0,
-          maxOutputTokens: 65536,
-          thinkingConfig: { thinkingBudget: 512 },
-          responseMimeType: "application/json",
-          responseSchema: stage1Schema,
-        },
-      },
-      { maxRetries: 2 }
-    );
+    const incomingYtSegments = Array.isArray(transcriptSegments) ? transcriptSegments : [];
+    const hasVerifiedYouTubeCaptions =
+      !isLocalMode &&
+      ((transcriptSource === "captions" && incomingYtSegments.length > 0) || serverTimedSegments.length > 0);
+    const verifiedCaptionPool = serverTimedSegments.length > 0 ? serverTimedSegments : incomingYtSegments;
 
-    if (!stage1Response.text) {
-      return res.status(502).json({
-        success: false,
-        error: "Gemini 2.5 Flash (Stage 1 Transkripsi) tidak mengembalikan output JSON.",
-      });
+    let parsedStage1: any = null;
+    if (hasVerifiedYouTubeCaptions) {
+      const maxVerEnd = verifiedCaptionPool.reduce((mx: number, s: any) => Math.max(mx, Number(s?.endTime ?? s?.end ?? s?.end_sec) || 0), 0);
+      parsedStage1 = {
+        video_title: videoTitle || `YouTube (${resolvedVideoId})`,
+        video_duration_sec: Math.max(clientSourceDur, maxVerEnd),
+        fullTranscript: verifiedCaptionPool.map((s: any) => ({
+          start: Number(s?.startTime ?? s?.start ?? s?.start_sec) || 0,
+          end: Number(s?.endTime ?? s?.end ?? s?.end_sec) || 0,
+          text: String(s?.text || "").trim(),
+          words: Array.isArray(s?.words) ? s.words : [],
+        })),
+      };
+    } else {
+      const stage1Response = await generateContentWithRetry(
+        ai,
+        {
+          model: "gemini-2.5-flash",
+          contents: [...baseMediaParts, { text: stage1Prompt }],
+          config: {
+            temperature: 0.0,
+            maxOutputTokens: 65536,
+            thinkingConfig: { thinkingBudget: 512 },
+            responseMimeType: "application/json",
+            responseSchema: stage1Schema,
+          },
+        },
+        { maxRetries: 2 }
+      );
+
+      if (!stage1Response.text) {
+        return res.status(502).json({
+          success: false,
+          error: "Gemini 2.5 Flash (Stage 1 Transkripsi) tidak mengembalikan output JSON.",
+        });
+      }
+      parsedStage1 = JSON.parse(stage1Response.text);
     }
 
-    const parsedStage1 = JSON.parse(stage1Response.text);
-    const rawTranscriptArr: any[] = Array.isArray(parsedStage1?.fullTranscript) ? parsedStage1.fullTranscript : [];
+    const rawTranscriptArr: any[] =
+      Array.isArray(parsedStage1?.fullTranscript) && parsedStage1.fullTranscript.length > 0
+        ? parsedStage1.fullTranscript
+        : incomingYtSegments;
     const maxTranscriptEnd = rawTranscriptArr.reduce((mx, s) => {
-      const rawEnd = Number(s?.end) || 0;
+      const rawEnd = Number(s?.end ?? s?.endTime ?? s?.end_sec) || 0;
       const adjEnd = isLocalMode && hasAudioPayload && audioOffset > 0 ? rawEnd + audioOffset : rawEnd;
       return Math.max(mx, adjEnd);
     }, 0);
@@ -1936,8 +2323,8 @@ TUGAS WAJIB STAGE 1:
       .map((seg: any) => {
         const text = String(seg?.text || "").replace(/\s+/g, " ").trim();
         if (!text) return null;
-        let sStart = Math.max(0, Number(seg?.start) || 0);
-        let sEnd = Math.max(sStart + 0.25, Number(seg?.end) || sStart + 1.5);
+        let sStart = Math.max(0, Number(seg?.startTime ?? seg?.start ?? seg?.start_sec) || 0);
+        let sEnd = Math.max(sStart + 0.2, Number(seg?.endTime ?? seg?.end ?? seg?.end_sec) || sStart + 1.5);
         if (isLocalMode && hasAudioPayload && audioOffset > 0 && sStart < audioOffset - 0.2 && sEnd + audioOffset <= safeTotalDuration + 1.0) {
           sStart += audioOffset;
           sEnd += audioOffset;
@@ -2409,7 +2796,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
 
       const isSingleWordCue = recipeWordsPerCue === 1;
       const minBlockDur = isSingleWordCue ? 0.08 : 0.14;
-      const minAntiSquashDur = isSingleWordCue ? 0.07 : 0.35;
+      const minAntiSquashDur = 0.08;
 
       const result = balancedBlocks.map((grp, bIdx) => {
         const relStart = Math.round(grp[0].relStart * 1000) / 1000;
@@ -2428,7 +2815,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
         };
       });
 
-      // Anti-Squash validation: distribute proportionally by phrase length if any block collapsed, bunched near 0, overlapping, or covering < 45% of segDur
+      // Anti-Squash validation: ONLY redistribute when blocks genuinely collapsed (< 0.08s) or bunched together near 0
       let needsDistribution = false;
       let nearZeroCount = 0;
       for (let i = 0; i < result.length; i++) {
@@ -2438,7 +2825,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
           break;
         }
         if (cur.start <= 0.15) nearZeroCount++;
-        if (i > 0 && (cur.start < result[i - 1].end - 0.08 || cur.start < result[i - 1].start - 0.02)) {
+        if (i > 0 && (cur.start < result[i - 1].end - 0.15 || cur.start < result[i - 1].start - 0.02)) {
           needsDistribution = true;
           break;
         }
@@ -2448,7 +2835,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       }
       if (!needsDistribution && result.length >= 3) {
         const spanCovered = result[result.length - 1].end - result[0].start;
-        if (spanCovered < segDur * (isSingleWordCue ? 0.32 : 0.45)) {
+        if (spanCovered < segDur * 0.25) {
           needsDistribution = true;
         }
       }
@@ -3565,7 +3952,7 @@ const VIDEO_AI_EDIT_SCHEMA = {
   properties: {
     replyMessage: {
       type: Type.STRING,
-      description: "Pesan konfirmasi singkat dalam Bahasa Indonesia yang ramah dan jelas mengenai edit yang dilakukan.",
+      description: "Pesan konfirmasi singkat dalam Bahasa Indonesia yang ramah, santai, dan mudah dipahami pemula (hindari istilah teknis kaku).",
     },
     actions: {
       type: Type.OBJECT,
@@ -3578,17 +3965,22 @@ const VIDEO_AI_EDIT_SCHEMA = {
         enableAutoReframe: {
           type: Type.BOOLEAN,
           nullable: true,
-          description: "true untuk mengaktifkan pelacakan pembicara otomatis saat rasio berubah, false untuk menonaktifkan, atau null.",
+          description: "true untuk mengaktifkan fokus otomatis ke pembicara / potong pinggiran hitam, false untuk menonaktifkan, atau null.",
         },
         setPlaybackSpeed: {
           type: Type.NUMBER,
           nullable: true,
-          description: "Kecepatan pemutaran video (mis. 0.8, 1.0, 1.1, 1.2, 1.5, 2.0), atau null jika tidak diubah.",
+          description: "Kecepatan pemutaran video (mis. 0.85, 1.0, 1.15, 1.2, 1.25, 1.5, 2.0), atau null jika tidak diubah.",
+        },
+        setFilterPreset: {
+          type: Type.STRING,
+          nullable: true,
+          description: "ID preset filter warna: 'asli', '4k_jernih', '8k_tajam', 'cinematic', 'hd_gelap', 'cahaya_pagi', 'teal_orange', 'vibrant', 'bw_kontras', 'studio_hd', 'film_klasik', 'sunset_emas', 'kopi_hangat', 'es_biru', 'salju_bersih', 'malam_neon', 'noir_klasik', 'monokrom_lembut', atau null jika tidak diubah.",
         },
         setSubtitleTemplate: {
           type: Type.STRING,
           nullable: true,
-          description: "ID preset subtitle yang tersedia: mozi_pop, single_yellow_pop, karaoke_pill, simple_clean, cyan_kinetic, chrome_glow, stacked_coral, gold_word_reveal, lime_outline, blue_pill_highlight, single_word_clean, handwritten_glow, neon_glow, atau null.",
+          description: "ID preset subtitle yang tersedia: blue_pill_1baris, royal_highlight, mozi_pop, clean_white_outline, navy_editorial, glass_blur_pill, yellow_box_bold, cyan_neon_glow, minimalist_subtitle, gradient_blue_sky, soft_cream_pill, high_contrast_cinema, atau null.",
         },
         setSubtitleHighlightColor: {
           type: Type.STRING,
@@ -3714,6 +4106,7 @@ const VIDEO_AI_EDIT_SCHEMA = {
         "setAspectRatio",
         "enableAutoReframe",
         "setPlaybackSpeed",
+        "setFilterPreset",
         "setSubtitleTemplate",
         "setSubtitleHighlightColor",
         "generateAutoSubtitles",
@@ -3824,7 +4217,7 @@ app.post("/api/video-ai-edit", async (req, res) => {
       sourceDurationSeconds,
       playheadSeconds: Math.max(0, Number(projectState.playheadSeconds) || 0),
       playbackSpeed: Number(projectState.playbackSpeed) || 1.0,
-      activeSubtitleStyle: String(projectState.activeSubtitleStyle || "mozi_pop"),
+      activeSubtitleStyle: String(projectState.activeSubtitleStyle || "blue_pill_1baris"),
       subtitleCount: Number(projectState.subtitleCount) || 0,
       hookCount: Number(projectState.hookCount) || 0,
       motionGraphicCount: Number(projectState.motionGraphicCount) || 0,
@@ -3832,26 +4225,49 @@ app.post("/api/video-ai-edit", async (req, res) => {
       transcriptSnippet: String(projectState.transcriptSnippet || "").slice(0, 1200),
     };
 
-    const systemInstruction = `Anda adalah Asisten AI Editor Video profesional di ClipA Studio.
-Tugas Anda adalah menerjemahkan instruksi bahasa natural pengguna maupun catatan klip terstruktur (Bahasa Indonesia / Inggris) menjadi aksi pengeditan timeline terstruktur.
+    const systemInstruction = `Anda adalah Asisten AI Edit di ClipA Studio yang ramah dan sangat mengerti bahasa pemula maupun bahasa sehari-hari.
+Tugas Anda adalah menerjemahkan permintaan santai pengguna (Bahasa Indonesia / Inggris) maupun catatan klip terstruktur menjadi aksi edit nyata pada timeline.
 Aturan ketat:
-- WAJIB isi field di dalam "actions" sesuai seluruh instruksi atau catatan klip pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions" ketika pengguna memberikan catatan klip, timestamp, kutipan, judul, atau perintah edit! Biarkan null hanya untuk field yang tidak relevan.
+- WAJIB isi field di dalam "actions" sesuai seluruh permintaan pengguna; JANGAN pernah hanya membalas teks tanpa mengisi "actions"! Biarkan null hanya untuk field yang benar-benar tidak diminta.
+- TERJEMAHAN BAHASA SEHARI-HARI & PEMULA KE AKSI NYATA:
+  1. "bikin kayak TikTok / Shorts / Reels / video vertikal / biar pas buat HP":
+     WAJIB set "setAspectRatio": "9:16", "enableAutoReframe": true, dan "generateAutoSubtitles": true. Jika gaya subtitle masih default/belum dipilih user, boleh set "setSubtitleTemplate": "blue_pill_1baris".
+  2. "fokusin ke orangnya / fokus ke pembicara / hilangin pinggiran hitamnya / penuhin layarnya / zoom ke wajah":
+     WAJIB set "enableAutoReframe": true agar bingkai otomatis memotong pinggiran hitam dan mengunci wajah/objek utama.
+  3. "munculin teks omongannya / kasih teks di bawah / biar ada teksnya / teks otomatis":
+     WAJIB set "generateAutoSubtitles": true. Jika belum ada gaya khusus yang diminta, gunakan preset "blue_pill_1baris" (kapsul biru 1 baris rapi).
+  4. "kasih judul di atas biar menarik / tambahin tulisan atas / judul pembuka":
+     WAJIB isi "addHookOverlay" dengan teks judul singkat yang menarik (3-7 kata yang nyambung dengan cuplikan transkrip/topik video jika user tidak menyebut teks spesifik), template "quote_white" atau "blue_info_banner", durationSeconds: 3.5.
+  5. "agak dicepetin dikit biar gak bosen / agak ngebut / jangan kelamaan":
+     Set "setPlaybackSpeed": 1.2 (atau angka antara 1.15 sampai 1.25 sesuai nuansa permintaan; jika "agak dilambatin" set 0.85).
+  6. "bikin cerah / terangin / jernih / estetik / sinematik / warna hidup / hitam putih":
+     WAJIB isi "setFilterPreset":
+     - cerah / terang / segar -> "cahaya_pagi" atau "studio_hd"
+     - jernih / tajam / HD -> "4k_jernih" atau "8k_tajam"
+     - estetik / hangat / retro -> "sunset_emas" atau "film_klasik" atau "kopi_hangat"
+     - sinematik / kayak film -> "cinematic" atau "teal_orange"
+     - warna hidup / gonjreng -> "vibrant"
+     - hitam putih / monokrom -> "bw_kontras"
+     - balikin normal / asli -> "asli"
+  7. "potong bagian awal yang sepi / buang bagian depan yang diem / pangkas awalnya":
+     Jika user tidak menyebut detik tertentu, potong bagian hening awal dengan "trimRange": { "startSeconds": ${Math.min(2.0, Math.max(0.5, stateSummary.durationSeconds * 0.08)).toFixed(1)}, "endSeconds": ${stateSummary.durationSeconds.toFixed(1)} } (hanya jika durationSeconds > 4 detik) dan set "autoGenerateSubtitlesForTrim": true.
+     Jika user bilang "ambil bagian pas bahas [topik]" atau menyebut kalimat tertentu yang ingin diambil, isi "matchQuoteToTrim" dengan topik/kalimat tersebut dan set "autoGenerateSubtitlesForTrim": true!
 - PARSING CATATAN KLIP & TIMESTAMP TERSTRUKTUR (case-insensitive, mis. "Hook heading:", "Hook Heading:", "Judul Video:", "Kutipan Inti:", "[29:43] - [30:06]", "00:05 hingga 00:25"):
   1. Jika pengguna menempelkan catatan klip yang memuat rentang timestamp (mis. "[29:43] hingga [30:06]", "29:43 - 30:06", "01:02:10 - 01:02:40"), konversikan format [MM:SS] menjadi (MM * 60 + SS) dan [HH:MM:SS] menjadi (HH * 3600 + MM * 60 + SS) secara presisi (contoh: 29:43 = 1783 detik, 30:06 = 1806 detik).
   2. Bandingkan endSeconds hasil konversi terhadap durasi asli file video sumber (sourceDurationSeconds = ${stateSummary.sourceDurationSeconds.toFixed(1)} detik):
-     - Jika endSeconds <= sourceDurationSeconds + 1.0 (file video penuh memuat rentang waktu tersebut), LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
-     - Jika endSeconds > sourceDurationSeconds + 1.0 (misalnya pengguna mengunggah rekaman layar singkat yang dimulai dari 00:00 sehingga durasi video sumber lebih pendek dari timestamp catatan), JANGAN memotong dengan timestamp salah; biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna) agar editor memindai audio video untuk menemukan & memotong segmen tersebut secara otomatis.
-  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul klip/proyek), isi "setVideoTitle" dengan judul tersebut secara bersih tanpa tanda kutip berlebih.
-  4. Jika terdapat "Hook Heading:" / "Hook heading:" (atau judul hook pembuka untuk klip yang diekstrak), WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen hasil potongan atau 30> } agar kartu Hook Heading ("Kutipan Putih") terpasang rapi di bagian atas video sepanjang durasi klip.
-  5. Saat mengekstrak atau memotong segmen video menggunakan "trimRange" atau "matchQuoteToTrim" (atau jika pengguna meminta subtitle), SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user secara eksplisit meminta menghapus/tanpa subtitle) agar subtitle sinkron otomatis dibuat khusus untuk potongan tersebut.
+     - Jika endSeconds <= sourceDurationSeconds + 1.0, LANGSUNG isi "trimRange": { "startSeconds": startSeconds, "endSeconds": Math.min(endSeconds, sourceDurationSeconds) } dan biarkan "matchQuoteToTrim": null.
+     - Jika endSeconds > sourceDurationSeconds + 1.0, biarkan "trimRange": null dan WAJIB isi "matchQuoteToTrim" dengan teks "Kutipan Inti" (atau kalimat ucapan kunci yang ditulis pengguna).
+  3. Jika terdapat "Judul Video:" (atau perintah mengganti judul), isi "setVideoTitle" secara bersih.
+  4. Jika terdapat "Hook Heading:" / "Hook heading:", WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen atau 30> }.
+  5. Saat memotong segmen menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user meminta menghapus/tanpa subtitle).
 - Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
-- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "mozi_pop", "single_yellow_pop", "karaoke_pill", "simple_clean", "cyan_kinetic", "chrome_glow", "stacked_coral", "gold_word_reveal", "lime_outline", "blue_pill_highlight", "single_word_clean", "handwritten_glow", "neon_glow".
-- Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan jika belum ada template/gaya, boleh set "setSubtitleTemplate": "single_yellow_pop" atau "mozi_pop".
-- Jika pengguna meminta membuat hook pembuka tanpa menyebut teks spesifik, buatkan teks hook viral singkat (3-7 kata) yang relevan dengan transcriptSnippet/konteks video menggunakan addHookOverlay (template: "quote_white" atau "blue_info_banner", durationSeconds: 3.5).
-- Jika pengguna meminta membuat/mengisi subtitle otomatis tanpa pemotongan segmen baru, set "generateAutoSubtitles": true.
+- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "blue_pill_1baris", "royal_highlight", "mozi_pop", "clean_white_outline", "navy_editorial", "glass_blur_pill", "yellow_box_bold", "cyan_neon_glow", "minimalist_subtitle", "gradient_blue_sky", "soft_cream_pill", "high_contrast_cinema".
+- Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan boleh set "setSubtitleTemplate": "yellow_box_bold" atau "mozi_pop".
 - Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
-- Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart' untuk grafik batang pertumbuhan & angka berhitung, 'lower-third' untuk papan nama pembicara + jabatan, 'callout-card' untuk kartu sorotan poin penting, 'counter-badge' untuk badge persentase/angka ticker). Gunakan atSeconds = ${stateSummary.playheadSeconds} (kecuali user menyebut detik lain) dan durationSeconds = 4 (kecuali user menyebut durasi lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981). Jika transcriptSnippet menyebut nama/topik/angka, jadikan isi title/subtitle/startValue/endValue agar kontekstual.
-- Balas "replyMessage" secara singkat, ramah, dan natural dalam Bahasa Indonesia.`;
+- Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart', 'lower-third', 'callout-card', 'counter-badge'). Gunakan atSeconds = ${stateSummary.playheadSeconds} dan durationSeconds = 4 (kecuali user menyebut lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981).
+- GAYA BALASAN ("replyMessage"):
+  WAJIB pakai Bahasa Indonesia yang ramah, santai, hangat, dan mudah dipahami pemula!
+  DILARANG menggunakan istilah teknis kaku seperti "auto-reframe", "aspect ratio", "cropRect", "keyframe", "overlay", "lower-third", "SFX", "FPS", atau "render". Jelaskan dengan kata sehari-hari yang sederhana (contoh: "Siap! Videonya sudah saya ubah jadi ukuran tegak ala TikTok, fokus ke pembicara, dan teks omongannya sudah muncul otomatis.").`;
 
     const contentsText = `Status Proyek Saat Ini:
 - Rasio Aspek: ${stateSummary.currentAspectRatio}

@@ -37,9 +37,13 @@ import {
   EditorUndoSnapshot,
   VideoAiEditActions,
 } from './components/AiEditFloatingWidget';
-import { extractYouTubeVideoId } from './utils/youtubeTranscript';
+import {
+  extractYouTubeVideoId,
+  resolveYouTubeTranscriptSmart,
+} from './utils/youtubeTranscript';
 import { extractLocalAudioWavBase64 } from './utils/audioExtractor';
 import { BUILTIN_SUBTITLE_PRESETS, normalizePresetName } from './utils/subtitleStyleMatcher';
+import { VIDEO_FILTERS_CATALOG } from './utils/videoFilters';
 import { ArrowLeft, X, Upload, Sparkles, Sliders, Download, Film, ChevronDown } from 'lucide-react';
 
 const DEFAULT_RECIPE: RecipeStyleConfig = {
@@ -278,11 +282,26 @@ export function App() {
         }
       }
 
+      let ytResolved: Awaited<ReturnType<typeof resolveYouTubeTranscriptSmart>> | null = null;
+      if (!uploadedFile && ytId) {
+        try {
+          ytResolved = await resolveYouTubeTranscriptSmart(videoUrl.trim());
+        } catch {
+          ytResolved = null;
+        }
+      }
+
       const res = await fetch('/api/auto-clip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: uploadedFile ? undefined : videoUrl.trim(),
+          videoUrl: uploadedFile ? undefined : ytResolved?.cleanUrl || videoUrl.trim(),
+          videoId: ytResolved?.videoId || ytId || undefined,
+          videoTitle: ytResolved?.title || undefined,
+          videoDuration: ytResolved?.durationSeconds || undefined,
+          transcriptSegments: ytResolved?.segments || undefined,
+          transcriptSource: ytResolved?.source || undefined,
           fileName: uploadedFile?.name,
           aspectRatio: recipe.layout,
           framingLayout: recipe.framingLayout || 'full-bleed',
@@ -293,25 +312,131 @@ export function App() {
         }),
       });
 
+      const normalizeReturnedClip = (rawClip: any, idx: number): ClipItem => {
+        const startTime = Math.max(
+          0,
+          Number(rawClip.startTime ?? rawClip.start_sec ?? rawClip.start_seconds ?? 0) || 0
+        );
+        const rawEnd = Number(rawClip.endTime ?? rawClip.end_sec ?? rawClip.end_seconds ?? 0);
+        const endTime = rawEnd > startTime + 0.5 ? rawEnd : startTime + 25;
+        const clipDuration = Math.max(1, endTime - startTime);
+
+        const rawList: any[] = Array.isArray(rawClip.captions)
+          ? rawClip.captions
+          : Array.isArray(rawClip.subtitles)
+          ? rawClip.subtitles
+          : [];
+
+        const normalizedCaptions: CaptionItem[] = [];
+        for (let sIdx = 0; sIdx < rawList.length; sIdx++) {
+          const seg = rawList[sIdx];
+          const text = String(seg?.text || '').replace(/\s+/g, ' ').trim();
+          if (!text) continue;
+
+          const hasExplicitRel =
+            seg?.start !== undefined &&
+            Number(seg.start) >= 0 &&
+            Number(seg.start) <= clipDuration + 0.5 &&
+            seg?.start_sec === undefined &&
+            seg?.startTime === undefined;
+
+          let relStart: number;
+          let relEnd: number;
+          if (hasExplicitRel) {
+            relStart = Math.max(0, Number(seg.start) || 0);
+            relEnd = Math.min(clipDuration, Math.max(relStart + 0.14, Number(seg.end) || relStart + 1.2));
+          } else {
+            const absS = Number(seg?.start_sec ?? seg?.startTime ?? seg?.start ?? startTime) || 0;
+            const absE = Number(seg?.end_sec ?? seg?.endTime ?? seg?.end ?? absS + 1.4) || absS + 1.4;
+            const isAbsolute =
+              absS >= startTime - 0.5 &&
+              (startTime > 0.05 || absE > clipDuration + 0.5);
+            relStart = Math.max(0, isAbsolute ? absS - startTime : absS);
+            relEnd = Math.min(clipDuration, Math.max(relStart + 0.14, isAbsolute ? absE - startTime : absE));
+          }
+
+          if (relStart >= clipDuration - 0.05) continue;
+
+          const words = text.split(' ').filter(Boolean);
+          if (words.length <= 4) {
+            normalizedCaptions.push({
+              id: String(seg?.id || `cap-${idx}-${sIdx}`),
+              start: Number(relStart.toFixed(3)),
+              end: Number(relEnd.toFixed(3)),
+              text,
+              highlight: seg?.highlight || seg?.highlightWord,
+              highlightWord: seg?.highlightWord || seg?.highlight,
+            });
+          } else {
+            const groups: string[][] = [];
+            let wCursor = 0;
+            while (wCursor < words.length) {
+              const rem = words.length - wCursor;
+              const take = rem <= 4 ? rem : rem === 5 ? 3 : 3;
+              groups.push(words.slice(wCursor, wCursor + take));
+              wCursor += take;
+            }
+            const totalChars = Math.max(1, words.reduce((acc, w) => acc + w.length, 0));
+            const span = Math.max(0.25, relEnd - relStart);
+            let tCursor = relStart;
+            groups.forEach((grp, gIdx) => {
+              const grpChars = Math.max(1, grp.reduce((acc, w) => acc + w.length, 0));
+              const dur = span * (grpChars / totalChars);
+              const nextT = gIdx === groups.length - 1 ? relEnd : Math.min(relEnd, tCursor + dur);
+              normalizedCaptions.push({
+                id: `${seg?.id || `cap-${idx}-${sIdx}`}-${gIdx}`,
+                start: Number(tCursor.toFixed(3)),
+                end: Number(Math.max(tCursor + 0.14, nextT).toFixed(3)),
+                text: grp.join(' '),
+                highlight: seg?.highlight || seg?.highlightWord,
+                highlightWord: seg?.highlightWord || seg?.highlight,
+              });
+              tCursor = nextT;
+            });
+          }
+        }
+
+        return {
+          ...rawClip,
+          id: rawClip.id || `clip-${Date.now()}-${idx}`,
+          title: rawClip.title || `Klip #${idx + 1}`,
+          hook: rawClip.hook || rawClip.hook_headline || rawClip.title || '',
+          startTime,
+          endTime,
+          duration:
+            rawClip.duration ||
+            `${Math.floor(clipDuration / 60)
+              .toString()
+              .padStart(2, '0')}:${Math.round(clipDuration % 60)
+              .toString()
+              .padStart(2, '0')}`,
+          viralScore: Number(rawClip.viralScore ?? rawClip.viral_score ?? rawClip.score ?? 88) || 88,
+          scoreReason: rawClip.scoreReason || rawClip.alasan_viral || 'Momen bernilai tinggi dengan hook kuat.',
+          aspectRatio: rawClip.aspectRatio || recipe.layout,
+          category: rawClip.category || 'Sorotan Utama',
+          captions: normalizedCaptions,
+          videoSrc: sourceObjUrl || rawClip.videoSrc || SAMPLE_VIDEO_STREAM,
+          mp4Url: sourceObjUrl || rawClip.mp4Url || '',
+          youtubeVideoId: ytId || rawClip.videoId || rawClip.youtubeVideoId,
+          thumbnailUrl:
+            rawClip.thumbnailUrl ||
+            rawClip.coverImage ||
+            (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : CLIP_THUMBNAILS[0]),
+          sourceMode: uploadedFile ? 'local' : ytId ? 'youtube' : rawClip.sourceMode,
+        };
+      };
+
       let parsedData: VideoData | null = null;
       if (res.ok) {
         const json = await res.json();
         if (json && Array.isArray(json.clips) && json.clips.length > 0) {
           parsedData = {
             videoId: json.videoId || ytId || `local-${Date.now()}`,
-            videoTitle: json.videoTitle || uploadedFile?.name || 'Hasil Auto-Clip',
+            videoTitle: json.videoTitle || ytResolved?.title || uploadedFile?.name || 'Hasil Auto-Clip',
             channelName: json.channelName || 'ClipA Studio',
             totalDuration: json.totalDuration || '01:00',
             thumbnailUrl: json.thumbnailUrl || CLIP_THUMBNAILS[0],
-            clips: json.clips.map((c: ClipItem, idx: number) => ({
-              ...c,
-              id: c.id || `clip-${Date.now()}-${idx}`,
-              aspectRatio: c.aspectRatio || recipe.layout,
-              videoSrc: sourceObjUrl || c.videoSrc || SAMPLE_VIDEO_STREAM,
-              mp4Url: sourceObjUrl || c.mp4Url || '',
-              youtubeVideoId: ytId || c.youtubeVideoId,
-              sourceMode: uploadedFile ? 'local' : ytId ? 'youtube' : c.sourceMode,
-            })),
+            clips: json.clips.map((c: any, idx: number) => normalizeReturnedClip(c, idx)),
           };
         }
       }
@@ -387,6 +512,47 @@ export function App() {
           nextClip.aspectRatio = found;
           badges.push(`✓ Rasio ${found}`);
         }
+      }
+    }
+
+    if (typeof actions.enableAutoReframe === 'boolean') {
+      nextClip.autoReframeEnabled = actions.enableAutoReframe;
+      if (actions.enableAutoReframe) {
+        nextClip.cropPreset =
+          nextAspect === 'original' || nextAspect === '4:5' ? 'free' : nextAspect;
+        badges.push('✓ Fokus ke Pembicara');
+      } else {
+        badges.push('✓ Fokus Pembicara Nonaktif');
+      }
+    }
+
+    if (actions.setFilterPreset) {
+      const rawFilter = actions.setFilterPreset.trim().toLowerCase();
+      const aliasMap: Record<string, string> = {
+        cerah: 'cahaya_pagi',
+        terang: 'studio_hd',
+        jernih: '4k_jernih',
+        tajam: '8k_tajam',
+        estetik: 'sunset_emas',
+        aesthetic: 'sunset_emas',
+        hangat: 'kopi_hangat',
+        sinematik: 'cinematic',
+        film: 'film_klasik',
+        hidup: 'vibrant',
+        hitam_putih: 'bw_kontras',
+        monokrom: 'monokrom_lembut',
+        normal: 'asli',
+      };
+      const targetId = aliasMap[rawFilter] || rawFilter;
+      const foundFilter = VIDEO_FILTERS_CATALOG.find(
+        (f) => f.id === targetId || f.label.toLowerCase() === rawFilter
+      );
+      if (foundFilter) {
+        nextClip.videoFilterId = foundFilter.id;
+        if (nextClip.videoFilterIntensity === undefined) {
+          nextClip.videoFilterIntensity = 85;
+        }
+        badges.push(`✓ Filter ${foundFilter.label}`);
       }
     }
 

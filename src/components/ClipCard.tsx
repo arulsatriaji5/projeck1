@@ -82,6 +82,17 @@ export const ClipCard: React.FC<ClipCardProps> = ({
         {isInlineYtPlaying && ytVideoId ? (
           <div className="absolute inset-0 overflow-hidden bg-black">
             <iframe
+              onLoad={(e) => {
+                try {
+                  const win = e.currentTarget.contentWindow;
+                  if (!win) return;
+                  win.postMessage(JSON.stringify({ event: 'listening', id: `clipcard-yt-${clip.id}` }), '*');
+                  win.postMessage(JSON.stringify({ event: 'command', func: 'unloadModule', args: ['captions'] }), '*');
+                  win.postMessage(JSON.stringify({ event: 'command', func: 'unloadModule', args: ['cc'] }), '*');
+                } catch {
+                  // ignore startup timing
+                }
+              }}
               src={`https://www.youtube.com/embed/${encodeURIComponent(ytVideoId)}?start=${Math.max(0, Math.floor(clip.startTime))}&end=${Math.max(Math.floor(clip.startTime) + 1, Math.ceil(clip.endTime))}&autoplay=1&mute=1&rel=0&modestbranding=1&iv_load_policy=3&controls=0&disablekb=1&fs=0&playsinline=1&cc_load_policy=0&enablejsapi=1`}
               title={clip.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

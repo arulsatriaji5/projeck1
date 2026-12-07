@@ -51,7 +51,9 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
   const [previewClip, setPreviewClip] = useState<ClipItem | null>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isYtPreviewPlaying, setIsYtPreviewPlaying] = useState(true);
+  const [ytPreviewRelTime, setYtPreviewRelTime] = useState(0);
   const ytPreviewIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const ytPreviewRelTimeRef = useRef(0);
 
   const sendYtModalCommand = useCallback((func: string, args: unknown[] = []) => {
     const win = ytPreviewIframeRef.current?.contentWindow;
@@ -66,20 +68,44 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
   useEffect(() => {
     if (!previewClip) return;
     setIsYtPreviewPlaying(true);
+    setYtPreviewRelTime(0);
+    ytPreviewRelTimeRef.current = 0;
+    const clipDur = Math.max(1, previewClip.endTime - previewClip.startTime || 30);
+
     const handleMessage = (ev: MessageEvent) => {
       if (typeof ev.origin !== 'string' || !ev.origin.includes('youtube')) return;
       try {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg?.event === 'onReady') {
+          sendYtModalCommand('unloadModule', ['captions']);
+          sendYtModalCommand('unloadModule', ['cc']);
           sendYtModalCommand(isMuted ? 'mute' : 'unMute');
           sendYtModalCommand('playVideo');
           setIsYtPreviewPlaying(true);
         } else if (msg?.event === 'onStateChange' && typeof msg.info === 'number') {
           if (msg.info === 1) setIsYtPreviewPlaying(true);
           else if (msg.info === 2 || msg.info === 0) setIsYtPreviewPlaying(false);
-        } else if (msg?.event === 'infoDelivery' && typeof msg?.info?.playerState === 'number') {
-          if (msg.info.playerState === 1) setIsYtPreviewPlaying(true);
-          else if (msg.info.playerState === 2 || msg.info.playerState === 0) setIsYtPreviewPlaying(false);
+        } else if (msg?.event === 'infoDelivery' && msg?.info) {
+          if (typeof msg.info.playerState === 'number') {
+            if (msg.info.playerState === 1) setIsYtPreviewPlaying(true);
+            else if (msg.info.playerState === 2 || msg.info.playerState === 0) setIsYtPreviewPlaying(false);
+          }
+          if (typeof msg.info.currentTime === 'number') {
+            const rawAbs = msg.info.currentTime;
+            if (previewClip.startTime > 2.0 && rawAbs < previewClip.startTime - 0.8) {
+              return;
+            }
+            const rel = rawAbs - previewClip.startTime;
+            if (rel >= clipDur - 0.05) {
+              ytPreviewRelTimeRef.current = 0;
+              setYtPreviewRelTime(0);
+              sendYtModalCommand('seekTo', [Math.max(0, previewClip.startTime), true]);
+            } else if (rel >= -0.05) {
+              const clamped = Math.max(0, Math.min(clipDur, rel));
+              ytPreviewRelTimeRef.current = clamped;
+              setYtPreviewRelTime(clamped);
+            }
+          }
         }
       } catch {
         // ignore non-JSON messages
@@ -88,6 +114,32 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
   }, [previewClip, sendYtModalCommand, isMuted]);
+
+  useEffect(() => {
+    if (!previewClip || !isYtPreviewPlaying) return;
+    let rafId = 0;
+    let lastStamp = performance.now();
+    let lastPoll = 0;
+    const clipDur = Math.max(1, previewClip.endTime - previewClip.startTime || 30);
+
+    const step = (now: number) => {
+      if (!lastPoll || now - lastPoll >= 60) {
+        lastPoll = now;
+        sendYtModalCommand('getCurrentTime');
+      }
+      const dt = Math.min(0.1, Math.max(0, (now - lastStamp) / 1000));
+      lastStamp = now;
+      if (dt > 0) {
+        const next = ytPreviewRelTimeRef.current + dt;
+        const wrapped = next >= clipDur ? 0 : next;
+        ytPreviewRelTimeRef.current = wrapped;
+        setYtPreviewRelTime(wrapped);
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [previewClip, isYtPreviewPlaying, sendYtModalCommand]);
 
   useEffect(() => {
     if (!previewClip) return;
@@ -426,6 +478,18 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                       ? extractYouTubeVideoId(previewClip.youtubeVideoId || videoData.videoId || previewClip.thumbnailUrl || '')
                       : null;
                     if (ytId) {
+                      const modalSubSpec = resolveClipSubtitleRenderSpec(previewClip.styleRecipe);
+                      const activeModalCap =
+                        (previewClip.captions || []).find(
+                          (cap) => ytPreviewRelTime >= cap.start - 0.04 && ytPreviewRelTime <= cap.end + 0.04
+                        ) || previewClip.captions?.[0];
+                      const activeModalSubText = activeModalCap
+                        ? formatSubtitleTextByCase(
+                            activeModalCap.text,
+                            modalSubSpec.textTransform,
+                            modalSubSpec.wordsPerCue
+                          )
+                        : '';
                       return (
                         <div className="relative w-full h-full overflow-hidden bg-black group">
                           <iframe
@@ -436,6 +500,8 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                                   JSON.stringify({ event: 'listening', id: 'clipa-modal-yt' }),
                                   '*'
                                 );
+                                sendYtModalCommand('unloadModule', ['captions']);
+                                sendYtModalCommand('unloadModule', ['cc']);
                               } catch {
                                 // ignore
                               }
@@ -455,6 +521,44 @@ export const ResultsGridView: React.FC<ResultsGridViewProps> = ({
                                 : 'scale-100'
                             }`}
                           />
+                          {activeModalSubText && (
+                            <div
+                              style={{ top: `${Math.min(78, modalSubSpec.subtitleY)}%` }}
+                              className="absolute -translate-y-1/2 inset-x-2 z-[8] flex justify-center pointer-events-none"
+                            >
+                              <span
+                                style={{
+                                  fontFamily: modalSubSpec.fontFamily,
+                                  fontWeight: modalSubSpec.fontWeight,
+                                  fontSize: 'clamp(13px, 3.6vw, 17px)',
+                                  color: modalSubSpec.primaryTextColor,
+                                  backgroundColor:
+                                    modalSubSpec.backgroundShape === 'none'
+                                      ? 'transparent'
+                                      : modalSubSpec.backgroundColor,
+                                  borderRadius:
+                                    modalSubSpec.backgroundShape === 'pill'
+                                      ? '9999px'
+                                      : modalSubSpec.backgroundShape === 'box'
+                                      ? '8px'
+                                      : undefined,
+                                  padding:
+                                    modalSubSpec.backgroundShape === 'none' ? '2px 4px' : '4px 12px',
+                                  textShadow: modalSubSpec.hasDropShadow
+                                    ? '0 2px 6px rgba(0,0,0,0.95)'
+                                    : undefined,
+                                  WebkitTextStroke:
+                                    modalSubSpec.strokeWidth > 0
+                                      ? `1px ${modalSubSpec.strokeColor}`
+                                      : undefined,
+                                  paintOrder: 'stroke fill',
+                                }}
+                                className="inline-block max-w-[92%] mx-auto text-center leading-snug whitespace-nowrap overflow-hidden text-ellipsis"
+                              >
+                                {activeModalSubText}
+                              </span>
+                            </div>
+                          )}
                           {/* Non-intrusive Pause/Hover Shield: blocks YouTube "More videos" shelf & toggles YT Player API */}
                           <button
                             type="button"

@@ -2,21 +2,49 @@ import { GoogleGenAI } from "@google/genai";
 
 async function fetchYouTubeTimedTextHints(videoId) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const watchRes = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=id`, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
-      },
-      signal: controller.signal,
-    });
-    if (!watchRes.ok) return "";
-    const html = await watchRes.text();
-    const tracksMatch = html.match(/"captionTracks":(\[.*?\])/);
-    if (!tracksMatch) return "";
-    const tracks = JSON.parse(tracksMatch[1]);
+    let tracks = [];
+    for (const cfg of [
+      { clientName: "ANDROID", clientVersion: "19.09.37", androidSdkVersion: 30 },
+      { clientName: "WEB", clientVersion: "2.20240726.00.00" },
+    ]) {
+      try {
+        const itRes = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept-Language": "id-ID,id;q=0.9,en;q=0.8" },
+          body: JSON.stringify({ videoId, context: { client: { ...cfg, hl: "id", gl: "ID" } } }),
+          signal: controller.signal,
+        });
+        if (itRes.ok) {
+          const itData = await itRes.json().catch(() => null);
+          const found = itData?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+          if (Array.isArray(found) && found.length > 0) {
+            tracks = found;
+            break;
+          }
+        }
+      } catch {}
+    }
+
+    if (tracks.length === 0) {
+      const watchRes = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=id`, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
+        },
+        signal: controller.signal,
+      });
+      if (watchRes.ok) {
+        const html = await watchRes.text();
+        const tracksMatch = html.match(/"captionTracks":(\[.*?\])/);
+        if (tracksMatch) {
+          tracks = JSON.parse(tracksMatch[1]);
+        }
+      }
+    }
+
     if (!Array.isArray(tracks) || tracks.length === 0) return "";
     const preferred =
       tracks.find((t) => String(t?.languageCode || "").startsWith("id") && t?.kind !== "asr") ||
@@ -40,12 +68,12 @@ async function fetchYouTubeTimedTextHints(videoId) {
         .replace(/\s+/g, " ")
         .trim();
       if (!text || text === "\n") continue;
-      const startSec = Math.round((ev.tStartMs / 1000) * 100) / 100;
-      const durSec = Math.max(0.4, Math.round(((Number(ev.dDurationMs) || 1800) / 1000) * 100) / 100);
+      const startSec = Math.round((ev.tStartMs / 1000) * 1000) / 1000;
+      const durSec = Math.max(0.25, Math.round(((Number(ev.dDurationMs) || 1800) / 1000) * 1000) / 1000);
       lines.push(`[${startSec.toFixed(2)}s-${(startSec + durSec).toFixed(2)}s] ${text}`);
-      if (lines.length >= 260) break;
+      if (lines.length >= 320) break;
     }
-    return lines.join("\n").slice(0, 14000);
+    return lines.join("\n").slice(0, 18000);
   } catch {
     return "";
   } finally {
@@ -83,6 +111,7 @@ export default async function handler(req, res) {
       youtubeUrl,
       videoUrl,
       sourceVideoUrl,
+      url: legacyBodyUrl,
       videoId: clientVideoId,
       videoTitle: clientVideoTitle,
       fileName,
@@ -120,7 +149,7 @@ export default async function handler(req, res) {
       ? (audioBase64.includes(",") ? audioBase64.split(",")[1] : audioBase64).trim()
       : "";
     const hasAudio = cleanAudioB64.length > 50;
-    const rawIncomingUrl = String(youtubeUrl || videoUrl || sourceVideoUrl || "").trim();
+    const rawIncomingUrl = String(youtubeUrl || videoUrl || sourceVideoUrl || legacyBodyUrl || "").trim();
     const isLocalMode =
       mode === "local" ||
       hasAudio ||
@@ -227,8 +256,8 @@ ${referenceInstructions ? `Resep Referensi Gaya Aktif: ${referenceInstructions}`
 
 ATURAN WAJIB:
 1. Ekstrak 1 sampai 8 segmen pemikiran utuh non-overlapping terbaik (durasi minimal 12 detik, ideal ${safeMinSec}-${safeMaxSec} detik, jangan memotong di tengah kalimat).
-2. Isi 'candidate_id', 'title', 'hook_headline' (maks 7 kata), 'start_sec', 'end_sec', dan 'full_transcript' kata demi kata secara utuh.
-3. Pecah 'full_transcript' menjadi blok 'subtitles' berisi 2-4 kata UTUH yang natural (timestamp berurutan dalam detik absolut).
+2. Isi 'candidate_id', 'title', 'hook_headline' (maks 7 kata), 'start_sec', 'end_sec', dan 'full_transcript' 100% VERBATIM kata-demi-kata persis sesuai ucapan asli pembicara (DILARANG merangkum, DILARANG memparafrase, DILARANG mengubah kalimat pembicara).
+3. Pecah 'full_transcript' secara kronologis menjadi blok 'subtitles' berisi frasa singkat 2-4 kata UTUH (agar muat rapi 1 baris) dengan timestamp desimal presisi ('start_sec' & 'end_sec' dalam detik absolut sesuai momen ucapan).
 4. Sertakan 1 'broll_moments' dengan 'visual_keyword' bahasa Inggris 2-4 kata, 'headline', 'spoken_quote', dan 'category_tag'.
 
 Kembalikan JSON murni:
@@ -241,7 +270,7 @@ Kembalikan JSON murni:
       "hook_headline": "RAHASIA PENTING INI",
       "start_sec": 0.0,
       "end_sec": 24.5,
-      "full_transcript": "Transkrip lengkap segmen...",
+      "full_transcript": "Transkrip verbatim lengkap segmen...",
       "subtitles": [
         { "start_sec": 0.0, "end_sec": 1.4, "text": "KATA ASLI" }
       ],

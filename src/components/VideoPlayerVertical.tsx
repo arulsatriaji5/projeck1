@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Player, PlayerRef } from '@remotion/player';
 import { ClipMotionComposition } from '../remotion/ClipMotionComposition';
 import { ClipItem, AspectRatioType, CaptionStyleType, AutoReframeKeyframe, CaptionItem } from '../types';
@@ -1251,7 +1251,10 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     thumbnailUrl ||
     (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : CLIP_THUMBNAILS[0]);
 
-  const sendYtCommand = (func: string, args: any[] = []) => {
+  const ytLiveTimeRef = useRef<number>(0);
+  const ytHoldUntilRef = useRef<number>(0);
+
+  const sendYtCommand = useCallback((func: string, args: any[] = []) => {
     const win = ytIframeRef.current?.contentWindow;
     if (!win) return;
     try {
@@ -1259,7 +1262,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     } catch {
       // ignore cross-origin postMessage startup timing
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!isYoutubeMode) return;
@@ -1268,7 +1271,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       try {
         const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
         if (msg?.event === 'onReady') {
-          sendYtCommand('seekTo', [Math.max(0, clip.startTime + currentTime), true]);
+          sendYtCommand('unloadModule', ['captions']);
+          sendYtCommand('unloadModule', ['cc']);
+          sendYtCommand('seekTo', [Math.max(0, clip.startTime + ytLiveTimeRef.current), true]);
           sendYtCommand(isMuted ? 'mute' : 'unMute');
           if (isPlaying) sendYtCommand('playVideo');
         } else if (msg?.event === 'onStateChange' && typeof msg.info === 'number') {
@@ -1281,12 +1286,25 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
           }
           if (typeof msg.info.currentTime === 'number') {
             const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
-            const rel = msg.info.currentTime - clip.startTime;
-            if (isPlaying && rel >= clipDurationSeconds) {
+            const rawAbs = msg.info.currentTime;
+            if (clip.startTime > 2.0 && rawAbs < clip.startTime - 0.8) {
+              return;
+            }
+            if (performance.now() < ytHoldUntilRef.current) {
+              return;
+            }
+            const rel = rawAbs - clip.startTime;
+            if (isPlaying && rel >= clipDurationSeconds - 0.05) {
+              ytHoldUntilRef.current = performance.now() + 400;
+              ytLiveTimeRef.current = 0;
               sendYtCommand('seekTo', [Math.max(0, clip.startTime), true]);
               setCurrentTime(0);
-            } else if (isPlaying && rel >= 0 && Math.abs(rel - currentTime) > 0.45) {
-              setCurrentTime(rel);
+            } else if (rel >= -0.05) {
+              const clampedRel = Math.max(0, Math.min(clipDurationSeconds, rel));
+              ytLiveTimeRef.current = clampedRel;
+              if (Math.abs(clampedRel - currentTime) > 0.025) {
+                setCurrentTime(clampedRel);
+              }
             }
           }
         }
@@ -1296,7 +1314,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [isYoutubeMode, clip.startTime, clip.endTime, isPlaying, isMuted]);
+  }, [isYoutubeMode, clip.startTime, clip.endTime, isPlaying, isMuted, sendYtCommand, currentTime, setCurrentTime, setIsPlaying]);
 
   const handleTogglePlayGesture = async () => {
     if (isYoutubeMode) {
@@ -1307,6 +1325,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
         const clipDur = Math.max(1, clip.endTime - clip.startTime || 30);
         const resumeRel = currentTime >= clipDur - 0.08 ? 0 : currentTime;
         if (resumeRel !== currentTime) setCurrentTime(0);
+        ytHoldUntilRef.current = performance.now() + 300;
+        ytLiveTimeRef.current = resumeRel;
         sendYtCommand('seekTo', [Math.max(0, clip.startTime + resumeRel), true]);
         sendYtCommand('playVideo');
         setIsPlaying(true);
@@ -1384,24 +1404,30 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     if (!isPlaying) return;
     let rafId = 0;
     let lastStamp = performance.now();
+    let lastYtPoll = 0;
     const clipDurationSeconds = Math.max(1, clip.endTime - clip.startTime || 30);
     const clipStartSeconds = Math.max(0, Number(clip.startTime) || 0);
     const clipEndSeconds = clipStartSeconds + clipDurationSeconds;
 
     const step = (now: number) => {
       if (isYoutubeMode) {
+        if (!lastYtPoll || now - lastYtPoll >= 60) {
+          lastYtPoll = now;
+          sendYtCommand('getCurrentTime');
+        }
         const dt = Math.min(0.1, Math.max(0, (now - lastStamp) / 1000));
         lastStamp = now;
         if (dt > 0) {
-          setCurrentTime((prev) => {
-            const next = prev + dt;
-            if (next >= clipDurationSeconds) {
-              sendYtCommand('pauseVideo');
-              setIsPlaying(false);
-              return clipDurationSeconds;
-            }
-            return next;
-          });
+          const next = ytLiveTimeRef.current + dt;
+          if (next >= clipDurationSeconds) {
+            ytLiveTimeRef.current = clipDurationSeconds;
+            sendYtCommand('pauseVideo');
+            setIsPlaying(false);
+            setCurrentTime(clipDurationSeconds);
+            return;
+          }
+          ytLiveTimeRef.current = next;
+          setCurrentTime(next);
         }
         rafId = requestAnimationFrame(step);
         return;
@@ -1458,6 +1484,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     const clampedRel = Math.max(0, Math.min(clipDurationSeconds, seekSignal.time));
     const targetSrcTime = clipStartSeconds + clampedRel;
     if (isYoutubeMode) {
+      ytHoldUntilRef.current = performance.now() + 350;
+      ytLiveTimeRef.current = clampedRel;
       sendYtCommand('seekTo', [targetSrcTime, true]);
       return;
     }
@@ -3080,6 +3108,8 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                         JSON.stringify({ event: 'listening', id: 'clipa-yt-player' }),
                         '*'
                       );
+                      sendYtCommand('unloadModule', ['captions']);
+                      sendYtCommand('unloadModule', ['cc']);
                     } catch {
                       // ignore
                     }

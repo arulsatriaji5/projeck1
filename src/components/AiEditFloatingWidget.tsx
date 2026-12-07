@@ -7,6 +7,7 @@ export interface VideoAiEditActions {
   setAspectRatio?: string | null;
   enableAutoReframe?: boolean | null;
   setPlaybackSpeed?: number | null;
+  setFilterPreset?: string | null;
   setSubtitleTemplate?: string | null;
   setSubtitleHighlightColor?: string | null;
   generateAutoSubtitles?: boolean | null;
@@ -69,28 +70,20 @@ interface AiEditFloatingWidgetProps {
 
 const PRESET_CHIPS: Array<{ label: string; prompt: string }> = [
   {
-    label: '+ Grafik Kenaikan Animasi',
-    prompt: 'Tambahkan grafik kenaikan animasi growth-chart dari 300 Rb menjadi 1 Miliar di posisi playhead',
+    label: '✨ Bikin gaya TikTok',
+    prompt: 'Bikin kayak TikTok: ubah ke layar tegak, fokusin ke pembicara, dan munculin teks omongan otomatis',
   },
   {
-    label: '+ Lower-Third Pembicara',
-    prompt: 'Tambahkan lower-third nama pembicara dengan gaya Deep Navy dan Royal Blue di posisi playhead',
+    label: '🎯 Fokus ke pembicara',
+    prompt: 'Fokusin ke orangnya di tengah dan hilangin pinggiran hitamnya',
   },
   {
-    label: '9:16 + Subtitle Kuning',
-    prompt: 'Ubah rasio ke 9:16 dan ganti subtitle warna kuning',
+    label: '💬 Munculin teks omongan',
+    prompt: 'Munculin teks omongan otomatis di bagian bawah video',
   },
   {
-    label: 'Buat Hook Pembuka',
-    prompt: 'Buat hook judul pembuka yang menarik di awal video',
-  },
-  {
-    label: 'Percepat 1.2x + Whoosh',
-    prompt: 'Percepat video 1.2x dan tambah efek suara whoosh di awal',
-  },
-  {
-    label: 'Hapus Subtitle',
-    prompt: 'Hapus semua subtitle dari video ini',
+    label: '🔥 Kasih judul atas',
+    prompt: 'Kasih judul menarik di bagian atas video biar penonton langsung tertarik',
   },
 ];
 
@@ -99,8 +92,8 @@ const DEFAULT_HEIGHT = 380;
 const MIN_WIDTH = 300;
 const MIN_HEIGHT = 320;
 const MAX_WIDTH = 680;
-const PILL_WIDTH_EST = 104;
-const PILL_HEIGHT_EST = 36;
+const PILL_WIDTH_EST = 48;
+const PILL_HEIGHT_EST = 48;
 const VIEWPORT_MARGIN = 8;
 
 type ResizeCorner = 'nw' | 'ne' | 'sw' | 'se';
@@ -481,16 +474,16 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
         ref={triggerRef}
         type="button"
         onPointerDown={handleTriggerPointerDown}
-        aria-label="Buka AI Edit Otomatis"
+        title="Asisten AI Edit"
+        aria-label="Asisten AI Edit"
         style={{
           left: `${activePos.x}px`,
           top: `${activePos.y}px`,
           touchAction: 'none',
         }}
-        className="fixed z-40 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-gradient-to-br from-[#0A192F] to-[#2563EB] text-white text-xs font-bold shadow-xl border border-white/30 hover:brightness-110 transition-shadow cursor-grab active:cursor-grabbing whitespace-nowrap select-none"
+        className="fixed z-40 w-12 h-12 rounded-full inline-flex items-center justify-center bg-gradient-to-br from-[#2563EB] to-[#0A192F] text-white shadow-lg border border-white/30 hover:brightness-110 transition-all cursor-grab active:cursor-grabbing select-none"
       >
-        <Sparkles className="w-3.5 h-3.5 text-white shrink-0 pointer-events-none" />
-        <span className="pointer-events-none">AI Edit</span>
+        <Sparkles className="w-5 h-5 text-white shrink-0 pointer-events-none" />
       </button>
     );
   }
@@ -551,7 +544,7 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
         <span className="text-xs font-extrabold tracking-tight flex items-center gap-1.5 pointer-events-none">
           <GripHorizontal className="w-3.5 h-3.5 text-white/60 shrink-0" />
           <span aria-hidden="true">&#10024;</span>
-          <span>AI Edit Otomatis</span>
+          <span>Asisten AI Edit</span>
         </span>
         <button
           type="button"
@@ -569,9 +562,9 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-2">
         {messages.length === 0 && !isSending && (
           <div className="self-start max-w-[92%] rounded-xl rounded-tl-sm bg-white/90 border border-slate-200 px-3 py-2 text-xs text-[#0A192F] shadow-sm">
-            <p className="font-bold">Ketik instruksi edit video Anda.</p>
+            <p className="font-bold">Halo! Mau edit video kayak gimana?</p>
             <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-              Misalnya ubah rasio 9:16, buat hook pembuka, ganti warna subtitle, atau hapus subtitle.
+              Ketik pakai bahasa sehari-hari saja, misalnya "bikin gaya TikTok", "munculin teks omongan", "bikin lebih cerah", atau "potong bagian awal yang sepi".
             </p>
           </div>
         )}
@@ -671,7 +664,7 @@ export const AiEditFloatingWidget: React.FC<AiEditFloatingWidgetProps> = ({
               handleSend(inputText);
             }
           }}
-          placeholder="Contoh: Ubah 9:16, subtitle kuning, atau tempel catatan klip..."
+          placeholder="Ketik maumu, mis: bikin gaya TikTok, cerahin video, atau potong bagian awal yang sepi..."
           className="flex-1 w-full min-w-0 resize-none whitespace-pre-wrap break-words overflow-y-auto leading-snug max-h-[112px] min-h-[32px] bg-white border border-slate-300 focus:border-[#2563EB] rounded-lg px-2.5 py-1.5 text-xs text-[#0A192F] outline-none"
         />
         <button
