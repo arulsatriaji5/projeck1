@@ -3980,7 +3980,7 @@ const VIDEO_AI_EDIT_SCHEMA = {
         setSubtitleTemplate: {
           type: Type.STRING,
           nullable: true,
-          description: "ID preset subtitle yang tersedia: blue_pill_1baris, royal_highlight, mozi_pop, clean_white_outline, navy_editorial, glass_blur_pill, yellow_box_bold, cyan_neon_glow, minimalist_subtitle, gradient_blue_sky, soft_cream_pill, high_contrast_cinema, atau null.",
+          description: "ID preset subtitle yang tersedia: blue_pill_1baris, royal_highlight, mozi_pop, clean_white_outline, navy_editorial, glass_blur_pill, yellow_box_bold, cyan_neon_glow, minimalist_subtitle, gradient_blue_sky, soft_cream_pill, high_contrast_cinema, single_word_pop, gold_active_word, dark_pill_phrase, stacked_kinetic_pop, mixed_editorial_stack, atau null.",
         },
         setSubtitleHighlightColor: {
           type: Type.STRING,
@@ -4261,7 +4261,7 @@ Aturan ketat:
   4. Jika terdapat "Hook Heading:" / "Hook heading:", WAJIB isi "addHookOverlay" dengan { "text": "<teks Hook Heading>", "template": "quote_white", "durationSeconds": <durasi segmen atau 30> }.
   5. Saat memotong segmen menggunakan "trimRange" atau "matchQuoteToTrim", SELALU set "autoGenerateSubtitlesForTrim": true (kecuali user meminta menghapus/tanpa subtitle).
 - Untuk rasio aspek, gunakan persis salah satu dari: "Asli", "9:16", "16:9", "1:1", "4:3", "3:4", "5:8", "2:1", "2.35:1", "1.85:1".
-- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "blue_pill_1baris", "royal_highlight", "mozi_pop", "clean_white_outline", "navy_editorial", "glass_blur_pill", "yellow_box_bold", "cyan_neon_glow", "minimalist_subtitle", "gradient_blue_sky", "soft_cream_pill", "high_contrast_cinema".
+- Untuk preset subtitle ("setSubtitleTemplate"), pilih dari: "blue_pill_1baris", "royal_highlight", "mozi_pop", "clean_white_outline", "navy_editorial", "glass_blur_pill", "yellow_box_bold", "cyan_neon_glow", "minimalist_subtitle", "gradient_blue_sky", "soft_cream_pill", "high_contrast_cinema", "single_word_pop", "gold_active_word", "dark_pill_phrase", "stacked_kinetic_pop", "mixed_editorial_stack".
 - Jika pengguna meminta subtitle warna kuning (mis. "subtitle kuning"), set "setSubtitleHighlightColor": "#FACC15" dan boleh set "setSubtitleTemplate": "yellow_box_bold" atau "mozi_pop".
 - Untuk addSfx, gunakan type "whoosh", "pop", "ding", atau "impact" dengan atSeconds dalam rentang 0 sampai durationSeconds.
 - Untuk addMotionGraphic (Remotion Motion Graphics): pilih type paling sesuai ('growth-chart', 'lower-third', 'callout-card', 'counter-badge'). Gunakan atSeconds = ${stateSummary.playheadSeconds} dan durationSeconds = 4 (kecuali user menyebut lain). Pilih accentColor yang kontras (#2563EB, #FACC15, atau #10B981).

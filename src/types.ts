@@ -46,6 +46,7 @@ export interface CaptionItem {
   highlight?: string;
   highlightWord?: string;
   emoji?: string;
+  words?: TranscriptWord[];
   styleOverride?: Partial<SubtitleStudioStyleConfig>;
 }
 

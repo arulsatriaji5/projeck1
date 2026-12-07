@@ -7,6 +7,7 @@ export interface SubtitleTemplateItem {
   label: string;
   cat: Exclude<SubtitleTemplateCategoryId, 'semua'>;
   legacyStyle: CaptionStyleType;
+  defaultPosY?: number;
   config: SubtitleStudioStyleConfig;
 }
 
@@ -327,6 +328,132 @@ export const SUBTITLE_TEMPLATES: SubtitleTemplateItem[] = [
       opacity: 100,
     },
   },
+  {
+    id: 'single_word_pop',
+    label: 'Single Word Pop',
+    cat: 'trending',
+    legacyStyle: 'hormozi',
+    defaultPosY: 50,
+    config: {
+      templateId: 'single_word_pop',
+      fontFamily: "'Montserrat', sans-serif",
+      fontWeight: 900,
+      textColor: '#FFFFFF',
+      highlightColor: '#FFFFFF',
+      strokeColor: '#000000',
+      strokeWidth: 4,
+      bgColor: 'transparent',
+      bgRadius: 8,
+      bgPadding: 4,
+      shadowColor: 'rgba(0,0,0,0.92)',
+      shadowBlur: 12,
+      textEffect: 'none',
+      animation: 'single_word_pop',
+      uppercase: true,
+      opacity: 100,
+    },
+  },
+  {
+    id: 'gold_active_word',
+    label: 'Gold Active Word',
+    cat: 'trending',
+    legacyStyle: 'karaoke',
+    defaultPosY: 76,
+    config: {
+      templateId: 'gold_active_word',
+      fontFamily: "'Montserrat', sans-serif",
+      fontWeight: 900,
+      textColor: '#FFFFFF',
+      highlightColor: '#FACC15',
+      strokeColor: '#000000',
+      strokeWidth: 3.5,
+      bgColor: 'transparent',
+      bgRadius: 8,
+      bgPadding: 4,
+      shadowColor: 'rgba(0,0,0,0.9)',
+      shadowBlur: 10,
+      textEffect: 'none',
+      animation: 'gold_active_word',
+      uppercase: false,
+      opacity: 100,
+    },
+  },
+  {
+    id: 'dark_pill_phrase',
+    label: 'Dark Pill Phrase',
+    cat: 'podcast',
+    legacyStyle: 'minimal',
+    defaultPosY: 76,
+    config: {
+      templateId: 'dark_pill_phrase',
+      fontFamily: "'Plus Jakarta Sans', sans-serif",
+      fontWeight: 800,
+      textColor: '#FFFFFF',
+      highlightColor: '#FFFFFF',
+      strokeColor: '#0A192F',
+      strokeWidth: 0,
+      bgColor: 'rgba(10, 25, 47, 0.78)',
+      bgBorderColor: 'rgba(255, 255, 255, 0.14)',
+      bgRadius: 12,
+      bgPadding: 10,
+      shadowColor: 'rgba(2, 6, 23, 0.5)',
+      shadowBlur: 8,
+      textEffect: 'none',
+      animation: 'dark_pill_phrase',
+      uppercase: true,
+      opacity: 100,
+    },
+  },
+  {
+    id: 'stacked_kinetic_pop',
+    label: 'Stacked Kinetic Pop',
+    cat: 'trending',
+    legacyStyle: 'hormozi',
+    defaultPosY: 50,
+    config: {
+      templateId: 'stacked_kinetic_pop',
+      fontFamily: "'Montserrat', sans-serif",
+      fontWeight: 900,
+      textColor: '#FFFFFF',
+      highlightColor: '#FACC15',
+      strokeColor: '#000000',
+      strokeWidth: 3.5,
+      bgColor: 'transparent',
+      bgRadius: 8,
+      bgPadding: 4,
+      shadowColor: 'rgba(0,0,0,0.9)',
+      shadowBlur: 10,
+      textEffect: 'none',
+      animation: 'stacked_kinetic_pop',
+      uppercase: true,
+      opacity: 100,
+    },
+  },
+  {
+    id: 'mixed_editorial_stack',
+    label: 'Mixed Editorial Stack',
+    cat: 'trending',
+    legacyStyle: 'hormozi',
+    defaultPosY: 50,
+    config: {
+      templateId: 'mixed_editorial_stack',
+      fontFamily: "'Montserrat', sans-serif",
+      fontWeight: 900,
+      textColor: '#FFFFFF',
+      highlightColor: '#FACC15',
+      strokeColor: '#000000',
+      strokeWidth: 3.2,
+      bgColor: 'transparent',
+      bgRadius: 8,
+      bgPadding: 4,
+      shadowColor: 'rgba(0,0,0,0.9)',
+      shadowBlur: 10,
+      textEffect: 'none',
+      animation: 'mixed_editorial_stack',
+      uppercase: true,
+      opacity: 100,
+    },
+  },
 ];
 
 const LEGACY_TEMPLATE_ALIASES: Record<string, string> = {
@@ -456,6 +583,11 @@ export const SUBTITLE_EFFECTS: {
 
 export const SUBTITLE_ANIMATIONS: { id: string; label: string }[] = [
   { id: 'none', label: 'Tanpa Animasi' },
+  { id: 'single_word_pop', label: 'Single Word Pop' },
+  { id: 'gold_active_word', label: 'Gold Active Word' },
+  { id: 'dark_pill_phrase', label: 'Dark Pill Phrase' },
+  { id: 'stacked_kinetic_pop', label: 'Stacked Kinetic Pop' },
+  { id: 'mixed_editorial_stack', label: 'Mixed Editorial Stack' },
   { id: 'pop_bounce', label: 'Pop Bounce' },
   { id: 'word_scale', label: 'Word Scale' },
   { id: 'karaoke_fill', label: 'Karaoke Fill' },
@@ -512,8 +644,23 @@ export function resolveEffectiveSubtitleStudioConfig(
     ...baseTemplate.config,
     ...(clip.subtitleStudioConfig || {}),
   };
-  if (caption?.styleOverride && clip.applySubtitleStyleToAll === false) {
-    return { ...clipCfg, ...caption.styleOverride };
+  const merged: SubtitleStudioStyleConfig =
+    caption?.styleOverride && clip.applySubtitleStyleToAll === false
+      ? { ...clipCfg, ...caption.styleOverride }
+      : clipCfg;
+
+  if (
+    merged.animation === 'dark_pill_phrase' &&
+    (!merged.bgColor || merged.bgColor === 'transparent') &&
+    !merged.bgGradient
+  ) {
+    return {
+      ...merged,
+      bgColor: 'rgba(10, 25, 47, 0.78)',
+      bgBorderColor: merged.bgBorderColor || 'rgba(255, 255, 255, 0.14)',
+      bgRadius: merged.bgRadius || 12,
+      bgPadding: merged.bgPadding || 10,
+    };
   }
-  return clipCfg;
+  return merged;
 }

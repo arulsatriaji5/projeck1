@@ -1344,6 +1344,37 @@
     .kl-anim-generic-zoomout { display: inline-block; font-size: 0.62rem; font-weight: 900; color: #FACC15; animation: klAnimGenericZoomOut 2.2s ease-out infinite; }
     .kl-anim-generic-fade { display: inline-block; font-size: 0.62rem; font-weight: 900; color: #E2E8F0; animation: klTplEditorialBreath 2.2s ease-in-out infinite; }
 
+    @keyframes klAnimDarkPillSlide {
+      0%, 8% { transform: translateY(7px); opacity: 0.15; }
+      28%, 84% { transform: translateY(0); opacity: 1; }
+      96%, 100% { transform: translateY(-2px); opacity: 0.2; }
+    }
+    @keyframes klAnimGoldW1 {
+      0%, 42%, 100% { color: #FFFFFF; transform: scale(1); }
+      10%, 38% { color: #FACC15; transform: scale(1.06); }
+    }
+    @keyframes klAnimGoldW2 {
+      0%, 38%, 74%, 100% { color: #FFFFFF; transform: scale(1); }
+      44%, 70% { color: #FACC15; transform: scale(1.06); }
+    }
+    @keyframes klAnimGoldW3 {
+      0%, 70% { color: #FFFFFF; transform: scale(1); }
+      74%, 96% { color: #FACC15; transform: scale(1.06); }
+    }
+    .kl-anim-gold-wrap { display: flex; flex-direction: column; align-items: center; line-height: 1.08; font-weight: 900; font-size: 0.50rem; -webkit-text-stroke: 0.9px #000; paint-order: stroke fill; }
+    .kl-anim-gold-row { display: inline-flex; gap: 3px; }
+    .kl-anim-gold-w1 { display: inline-block; animation: klAnimGoldW1 2.4s ease-out infinite; }
+    .kl-anim-gold-w2 { display: inline-block; animation: klAnimGoldW2 2.4s ease-out infinite; }
+    .kl-anim-gold-w3 { display: inline-block; animation: klAnimGoldW3 2.4s ease-out infinite; }
+    .kl-anim-dark-pill { display: inline-block; background: rgba(10, 25, 47, 0.78); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.18); border-radius: 0.45rem; padding: 2px 7px; font-size: 0.52rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; animation: klAnimDarkPillSlide 2.2s ease-out infinite; }
+    .kl-anim-stacked-kinetic { display: flex; flex-direction: column; align-items: center; line-height: 0.96; font-weight: 900; -webkit-text-stroke: 0.9px #000; paint-order: stroke fill; }
+    .kl-anim-sk-r1 { font-size: 0.48rem; color: #FFFFFF; animation: klAnimStackRow1 2.5s cubic-bezier(0.22, 1.35, 0.36, 1) infinite; }
+    .kl-anim-sk-r2 { font-size: 0.56rem; color: #FACC15; animation: klAnimStackRow2 2.5s cubic-bezier(0.22, 1.35, 0.36, 1) infinite; }
+    .kl-anim-sk-r3 { font-size: 0.62rem; color: #FFFFFF; animation: klAnimStackRow3 2.5s cubic-bezier(0.22, 1.35, 0.36, 1) infinite; }
+    .kl-anim-mixed-ed { display: flex; flex-direction: column; align-items: center; line-height: 0.92; font-weight: 900; text-transform: uppercase; -webkit-text-stroke: 0.8px #000; paint-order: stroke fill; }
+    .kl-anim-me-sm { font-size: 0.40rem; color: #E2E8F0; letter-spacing: 0.05em; font-weight: 700; }
+    .kl-anim-me-hero { font-size: 0.74rem; color: #FACC15; animation: klAnimGenericBounce 2.2s cubic-bezier(0.22, 1.4, 0.36, 1) infinite; }
+
     @keyframes klAnimTypewriterLoop {
       0%, 10% { max-width: 0; }
       55%, 88% { max-width: 72px; }
@@ -2056,6 +2087,101 @@
     .rt-satubaris-wrap > span {
       white-space: nowrap !important;
       flex-shrink: 0;
+    }
+
+    @keyframes rtSingleWordPopIn {
+      0% { transform: scale(0.72); opacity: 0.55; }
+      55% { transform: scale(1.13); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .rt-single-word-pop-el {
+      display: inline-block;
+      font-weight: 900;
+      text-transform: uppercase;
+      animation: rtSingleWordPopIn 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+    }
+
+    .rt-gold-active-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.12em;
+      line-height: 1.16;
+      max-width: 100%;
+    }
+    .rt-gold-active-row {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      align-items: baseline;
+      justify-content: center;
+      column-gap: 0.32em;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .rt-gold-active-word {
+      display: inline-block;
+      transform: scale(1.05);
+      transform-origin: center center;
+      transition: transform 0.08s ease-out, color 0.08s ease-out;
+    }
+
+    .rt-stacked-kinetic-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.08em;
+      line-height: 1.02;
+    }
+    .rt-stacked-kinetic-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      column-gap: 0.34em;
+      row-gap: 0.15rem;
+    }
+    @keyframes rtStackedWordPop {
+      0% { transform: scale(0.74); opacity: 0.4; }
+      60% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1.10); opacity: 1; }
+    }
+    .rt-stacked-kinetic-active {
+      display: inline-block;
+      font-size: 1.12em;
+      font-weight: 900;
+      animation: rtStackedWordPop 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+    }
+
+    .rt-mixed-ed-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.08em;
+      line-height: 1.02;
+    }
+    .rt-mixed-ed-sec-row {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: baseline;
+      column-gap: 0.32em;
+      row-gap: 0.14rem;
+      font-size: 0.68em;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .rt-mixed-ed-hero {
+      display: inline-block;
+      font-size: 1.45em;
+      font-weight: 900;
+      line-height: 1.0;
+      transform-origin: center center;
+    }
+    .rt-mixed-ed-hero-pop {
+      animation: rtSingleWordPopIn 0.18s cubic-bezier(0.22, 1.4, 0.36, 1) both;
     }
     .rt-glass-blur-box {
       backdrop-filter: blur(12px);
@@ -12452,6 +12578,110 @@
         emphasisMode: "color_highlight",
         animation: "fade_smooth"
       },
+      single_word_pop: {
+        label: "Single Word Pop",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 25,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#000000",
+        strokeWidth: 4,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.92)",
+        textShadowBlur: 12,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: true,
+        emphasisMode: "kinetic_scale",
+        animation: "single_word_pop",
+        defaultPosY: 50
+      },
+      gold_active_word: {
+        label: "Gold Active Word",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 21,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: false,
+        emphasisMode: "color_highlight",
+        animation: "gold_active_word",
+        defaultPosY: 76
+      },
+      dark_pill_phrase: {
+        label: "Dark Pill Phrase",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#0A192F",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "rgba(10, 25, 47, 0.78)",
+        bgBorderColor: "rgba(255, 255, 255, 0.14)",
+        bgRadius: 12,
+        bgPadding: 10,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "dark_pill_phrase",
+        defaultPosY: 76
+      },
+      stacked_kinetic_pop: {
+        label: "Stacked Kinetic Pop",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 22,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: true,
+        emphasisMode: "kinetic_scale",
+        animation: "stacked_kinetic_pop",
+        defaultPosY: 50
+      },
+      mixed_editorial_stack: {
+        label: "Mixed Editorial Stack",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 21,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.2,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        uppercase: true,
+        emphasisMode: "color_highlight",
+        animation: "mixed_editorial_stack",
+        defaultPosY: 50
+      },
       simple_clean: {
         label: "Simple Clean",
         fontFamily: "'Plus Jakarta Sans', sans-serif",
@@ -13338,6 +13568,135 @@
         emphasisMode: "color_highlight",
         uppercase: false,
         accentType: "none"
+      },
+      {
+        id: "single_word_pop",
+        label: "Single Word Pop",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 25,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#000000",
+        strokeWidth: 4,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.92)",
+        textShadowBlur: 12,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "single_word_pop",
+        emphasisMode: "kinetic_scale",
+        uppercase: true,
+        accentType: "none",
+        defaultPosY: 50
+      },
+      {
+        id: "gold_active_word",
+        label: "Gold Active Word",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 21,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "gold_active_word",
+        emphasisMode: "color_highlight",
+        uppercase: false,
+        accentType: "none",
+        defaultPosY: 76
+      },
+      {
+        id: "dark_pill_phrase",
+        label: "Dark Pill Phrase",
+        cat: "podcast",
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontWeight: 800,
+        fontSize: 19,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FFFFFF",
+        strokeColor: "#0A192F",
+        strokeWidth: 0,
+        glowColor: "#000000",
+        glowBlur: 0,
+        bgColor: "rgba(10, 25, 47, 0.78)",
+        bgBorderColor: "rgba(255, 255, 255, 0.14)",
+        bgRadius: 12,
+        bgPadding: 10,
+        textEffect: "none",
+        animation: "dark_pill_phrase",
+        emphasisMode: "color_highlight",
+        uppercase: true,
+        accentType: "none",
+        defaultPosY: 76
+      },
+      {
+        id: "stacked_kinetic_pop",
+        label: "Stacked Kinetic Pop",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 22,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.5,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "stacked_kinetic_pop",
+        emphasisMode: "kinetic_scale",
+        uppercase: true,
+        accentType: "none",
+        defaultPosY: 50
+      },
+      {
+        id: "mixed_editorial_stack",
+        label: "Mixed Editorial Stack",
+        cat: "trending",
+        fontFamily: "'Montserrat', sans-serif",
+        fontWeight: 900,
+        fontSize: 21,
+        opacity: 100,
+        color: "#FFFFFF",
+        highlightColor: "#FACC15",
+        strokeColor: "#000000",
+        strokeWidth: 3.2,
+        glowColor: "#000000",
+        glowBlur: 0,
+        shadowColor: "rgba(0,0,0,0.9)",
+        textShadowBlur: 10,
+        bgColor: "transparent",
+        bgRadius: 8,
+        bgPadding: 4,
+        textEffect: "none",
+        animation: "mixed_editorial_stack",
+        emphasisMode: "color_highlight",
+        uppercase: true,
+        accentType: "none",
+        defaultPosY: 50
       }
     ];
 
@@ -13396,11 +13755,20 @@
       "pertumbuhan_dinamis",
       "acak",
       "multibaris",
-      "satu_baris"
+      "satu_baris",
+      "single_word_pop",
+      "gold_active_word",
+      "stacked_kinetic_pop",
+      "mixed_editorial_stack"
     ];
 
     const TEXT_ANIMATIONS_CATALOG = [
       { id: "none", label: "Tanpa Animasi", icon: "bi-slash-circle" },
+      { id: "single_word_pop", label: "Single Word Pop", icon: "bi-lightning-charge-fill" },
+      { id: "gold_active_word", label: "Gold Active Word", icon: "bi-brightness-high-fill" },
+      { id: "dark_pill_phrase", label: "Dark Pill Phrase", icon: "bi-capsule" },
+      { id: "stacked_kinetic_pop", label: "Stacked Kinetic Pop", icon: "bi-stack" },
+      { id: "mixed_editorial_stack", label: "Mixed Editorial Stack", icon: "bi-layout-text-window-reverse" },
       { id: "pop_bounce", label: "Pop Bounce", icon: "bi-arrows-expand" },
       { id: "word_scale", label: "Word Scale", icon: "bi-type-bold" },
       { id: "karaoke_fill", label: "Karaoke Fill", icon: "bi-highlighter" },
@@ -13604,6 +13972,20 @@
       const curveDeg = obj.curveDeg !== undefined ? Math.max(-180, Math.min(180, Number(obj.curveDeg))) : 0;
       const bgOpacity = obj.bgOpacity !== undefined ? Math.max(0, Math.min(100, Number(obj.bgOpacity))) : 100;
 
+      const rawResolvedBg = obj.bgColor !== undefined ? obj.bgColor : defBgColor;
+      const resolvedBgColor = (anim === "dark_pill_phrase" && (!rawResolvedBg || rawResolvedBg === "transparent") && !bgGradient)
+        ? "rgba(10, 25, 47, 0.78)"
+        : rawResolvedBg;
+      const resolvedBgBorder = (anim === "dark_pill_phrase" && resolvedBgColor === "rgba(10, 25, 47, 0.78)" && !bgBorderColor && obj.bgBorderColor === undefined)
+        ? "rgba(255, 255, 255, 0.14)"
+        : (obj.bgBorderColor !== undefined ? obj.bgBorderColor : (obj.bgColor !== undefined && obj.bgColor !== defBgColor ? "" : bgBorderColor));
+      const resolvedBgRadius = (anim === "dark_pill_phrase" && obj.bgRadius === undefined && (!defBgColor || defBgColor === "transparent"))
+        ? 12
+        : (obj.bgRadius !== undefined ? Math.max(0, Math.min(isPhoto ? 48 : 32, Number(obj.bgRadius))) : defBgRadius);
+      const resolvedBgPadding = (anim === "dark_pill_phrase" && obj.bgPadding === undefined && (!defBgColor || defBgColor === "transparent"))
+        ? 10
+        : (obj.bgPadding !== undefined ? Math.max(0, Math.min(isPhoto ? 40 : 28, Number(obj.bgPadding))) : defBgPadding);
+
       return {
         templateId: obj.templateId || (isHook ? "default" : legacyKey),
         fontFamily: obj.fontFamily || defFontFamily,
@@ -13618,13 +14000,13 @@
         strokeWidth: obj.strokeWidth !== undefined ? Math.max(0, Math.min(8, Number(obj.strokeWidth))) : defStrokeWidth,
         glowColor: obj.glowColor || defGlowColor,
         glowBlur: obj.glowBlur !== undefined ? Math.max(0, Math.min(24, Number(obj.glowBlur))) : defGlowBlur,
-        bgColor: obj.bgColor !== undefined ? obj.bgColor : defBgColor,
+        bgColor: resolvedBgColor,
         bgOpacity: bgOpacity,
         bgGradient: obj.bgGradient !== undefined ? obj.bgGradient : (obj.bgColor !== undefined && obj.bgColor !== defBgColor ? "" : bgGradient),
         bgGradientColors: obj.bgGradientColors || ((obj.bgColor !== undefined && obj.bgColor !== defBgColor) ? null : bgGradientColors),
-        bgBorderColor: obj.bgBorderColor !== undefined ? obj.bgBorderColor : (obj.bgColor !== undefined && obj.bgColor !== defBgColor ? "" : bgBorderColor),
-        bgRadius: obj.bgRadius !== undefined ? Math.max(0, Math.min(isPhoto ? 48 : 32, Number(obj.bgRadius))) : defBgRadius,
-        bgPadding: obj.bgPadding !== undefined ? Math.max(0, Math.min(isPhoto ? 40 : 28, Number(obj.bgPadding))) : defBgPadding,
+        bgBorderColor: resolvedBgBorder,
+        bgRadius: resolvedBgRadius,
+        bgPadding: resolvedBgPadding,
         singleLine: obj.singleLine !== undefined ? Boolean(obj.singleLine) : defSingleLine,
         glassBlur: obj.glassBlur !== undefined ? Boolean(obj.glassBlur) : defGlassBlur,
         textEffect: obj.textEffect || defEffect,
@@ -13752,12 +14134,14 @@
         const ease = 1 - Math.pow(1 - t, 2);
         scale = 0.86 + 0.14 * ease + 0.04 * durProg;
         alpha = Math.min(1, e / 0.12 + 0.25);
-      } else if (animMode === "slide" || animMode === "slide_up") {
-        const t = Math.min(1, e / 0.20);
+      } else if (animMode === "slide" || animMode === "slide_up" || animMode === "dark_pill_phrase") {
+        const t = Math.min(1, e / (animMode === "dark_pill_phrase" ? 0.24 : 0.20));
         const ease = 1 - Math.pow(1 - t, 3);
-        alpha = Math.max(0.85, Math.min(1, 0.85 + 0.15 * ease));
-        slideYCanvas = (1 - ease) * 28;
-        slideYDom = (1 - ease) * 12;
+        alpha = animMode === "dark_pill_phrase"
+          ? Math.max(0.25, Math.min(1, 0.25 + 0.75 * ease))
+          : Math.max(0.85, Math.min(1, 0.85 + 0.15 * ease));
+        slideYCanvas = (1 - ease) * (animMode === "dark_pill_phrase" ? 32 : 28);
+        slideYDom = (1 - ease) * (animMode === "dark_pill_phrase" ? 14 : 12);
       } else if (animMode === "fade" || animMode === "fade_smooth") {
         alpha = Math.max(0.15, Math.min(1, e / 0.24));
       } else if (animMode === "typewriter") {
@@ -15451,17 +15835,157 @@
       return -1;
     }
 
-    function getActiveWordIndex(sub, curTime, clipStartSec) {
-      if (!sub || !sub.text) return -1;
+    function computeWordPopScale(wordElapsed) {
+      const t = Math.min(1, Math.max(0, Number(wordElapsed) || 0) / 0.16);
+      if (t < 0.48) {
+        return 0.72 + (1.14 - 0.72) * (t / 0.48);
+      }
+      return 1.14 - 0.14 * ((t - 0.48) / 0.52);
+    }
+
+    function splitGoldActiveTwoRows(words) {
+      const list = Array.isArray(words) ? words : [];
+      if (list.length <= 2) {
+        return [list.map(function (w, idx) { return { w: w, idx: idx }; })];
+      }
+      let bestSplit = Math.ceil(list.length / 2);
+      let bestDiff = Infinity;
+      for (let s = 1; s < list.length; s++) {
+        const leftLen = list.slice(0, s).join(" ").length;
+        const rightLen = list.slice(s).join(" ").length;
+        const diff = Math.abs(leftLen - rightLen);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestSplit = s;
+        }
+      }
+      return [
+        list.slice(0, bestSplit).map(function (w, k) { return { w: w, idx: k }; }),
+        list.slice(bestSplit).map(function (w, k) { return { w: w, idx: bestSplit + k }; })
+      ];
+    }
+
+    function splitStackedKineticRows(words) {
+      const list = Array.isArray(words) ? words : [];
+      const n = list.length;
+      if (n <= 1) {
+        return [list.map(function (w, idx) { return { w: w, idx: idx }; })];
+      }
+      if (n <= 3) {
+        return list.map(function (w, idx) { return [{ w: w, idx: idx }]; });
+      }
+      if (n === 4) {
+        return [
+          list.slice(0, 2).map(function (w, k) { return { w: w, idx: k }; }),
+          list.slice(2).map(function (w, k) { return { w: w, idx: 2 + k }; })
+        ];
+      }
+      const r1 = Math.ceil(n / 3);
+      const r2 = Math.ceil((n - r1) / 2);
+      return [
+        list.slice(0, r1).map(function (w, k) { return { w: w, idx: k }; }),
+        list.slice(r1, r1 + r2).map(function (w, k) { return { w: w, idx: r1 + k }; }),
+        list.slice(r1 + r2).map(function (w, k) { return { w: w, idx: r1 + r2 + k }; })
+      ].filter(function (r) { return r.length > 0; });
+    }
+
+    function findKeywordTokenIndexClient(words, preferredWord) {
+      const list = Array.isArray(words) ? words : [];
+      if (list.length <= 1) return 0;
+      const target = typeof pickBestHighlightWordClient === "function"
+        ? pickBestHighlightWordClient(list, preferredWord || "")
+        : "";
+      const stripPunct = function (val) {
+        return String(val || "").toLowerCase().replace(/^[^\w\u00C0-\u024F]+|[^\w\u00C0-\u024F]+$/g, "");
+      };
+      const targetClean = stripPunct(target);
+      if (targetClean) {
+        for (let i = 0; i < list.length; i++) {
+          if (stripPunct(list[i]) === targetClean) return i;
+        }
+        for (let i = 0; i < list.length; i++) {
+          const wClean = stripPunct(list[i]);
+          if (wClean && (wClean.indexOf(targetClean) !== -1 || targetClean.indexOf(wClean) !== -1)) return i;
+        }
+      }
+      return Math.floor(list.length / 2);
+    }
+
+    function getSubtitleWordTimingState(sub, curTime, clipStartSec) {
+      if (!sub || !sub.text) {
+        return { activeWordIdx: -1, wordStart: 0, wordEnd: 0, wordDuration: 0.25, wordElapsed: 0 };
+      }
       const words = String(sub.text).trim().split(/\s+/).filter(Boolean);
-      if (words.length <= 1) return 0;
       const hasAbs = sub.start_sec !== undefined && sub.end_sec !== undefined;
-      const sStart = hasAbs ? Number(sub.start_sec) : ((Number(clipStartSec) || 0) + (Number(sub.start) || 0));
-      const rawEnd = hasAbs ? Number(sub.end_sec) : ((Number(clipStartSec) || 0) + (Number(sub.end) || 2.5));
+      const baseClipStart = Number(clipStartSec) || 0;
+      const sStart = hasAbs ? Number(sub.start_sec) : (baseClipStart + (Number(sub.start) || 0));
+      const rawEnd = hasAbs ? Number(sub.end_sec) : (baseClipStart + (Number(sub.end) || 2.5));
       const sEnd = Math.max(sStart + 0.1, rawEnd);
-      const dur = Math.max(0.1, sEnd - sStart);
-      const progress = Math.max(0, Math.min(0.9999, (curTime - sStart) / dur));
-      return Math.min(words.length - 1, Math.floor(progress * words.length));
+      if (words.length <= 1) {
+        return {
+          activeWordIdx: 0,
+          wordStart: sStart,
+          wordEnd: sEnd,
+          wordDuration: Math.max(0.1, sEnd - sStart),
+          wordElapsed: Math.max(0, curTime - sStart)
+        };
+      }
+
+      const intervals = [];
+      const explicitWords = Array.isArray(sub.words) ? sub.words : [];
+      if (explicitWords.length === words.length) {
+        let prevE = sStart;
+        for (let i = 0; i < explicitWords.length; i++) {
+          const ew = explicitWords[i] || {};
+          const rawWs = ew.start_sec !== undefined ? Number(ew.start_sec) : (baseClipStart + (Number(ew.start) || 0));
+          const rawWe = ew.end_sec !== undefined ? Number(ew.end_sec) : (baseClipStart + (Number(ew.end) || rawWs));
+          const ws = Math.max(prevE, Math.min(sEnd - 0.04, isFinite(rawWs) ? rawWs : prevE));
+          const we = i === explicitWords.length - 1
+            ? sEnd
+            : Math.max(ws + 0.04, Math.min(sEnd, isFinite(rawWe) ? rawWe : (ws + 0.12)));
+          intervals.push({ start: ws, end: we });
+          prevE = we;
+        }
+      } else {
+        const weights = words.map(function (w) {
+          if (typeof estimateWordSpeechWeight === "function") return estimateWordSpeechWeight(w);
+          const cleanLen = String(w || "").replace(/[^\w\u00C0-\u024F]/g, "").length;
+          return Math.max(2, cleanLen + 1.5);
+        });
+        const totalW = Math.max(1, weights.reduce(function (acc, val) { return acc + val; }, 0));
+        const dur = Math.max(0.1, sEnd - sStart);
+        let cursor = sStart;
+        for (let i = 0; i < words.length; i++) {
+          const frac = weights[i] / totalW;
+          const nextCursor = i === words.length - 1 ? sEnd : Math.min(sEnd, cursor + dur * frac);
+          intervals.push({ start: cursor, end: Math.max(cursor + 0.02, nextCursor) });
+          cursor = nextCursor;
+        }
+      }
+
+      let activeIdx = 0;
+      if (curTime >= sEnd) {
+        activeIdx = intervals.length - 1;
+      } else if (curTime > sStart) {
+        for (let i = 0; i < intervals.length; i++) {
+          if (curTime < intervals[i].end || i === intervals.length - 1) {
+            activeIdx = i;
+            break;
+          }
+        }
+      }
+      const actIv = intervals[activeIdx] || { start: sStart, end: sEnd };
+      return {
+        activeWordIdx: activeIdx,
+        wordStart: actIv.start,
+        wordEnd: actIv.end,
+        wordDuration: Math.max(0.05, actIv.end - actIv.start),
+        wordElapsed: Math.max(0, curTime - actIv.start)
+      };
+    }
+
+    function getActiveWordIndex(sub, curTime, clipStartSec) {
+      return getSubtitleWordTimingState(sub, curTime, clipStartSec).activeWordIdx;
     }
 
     function isBlueFillSubtitleStyle(styleOrObj) {
@@ -15721,9 +16245,14 @@
         ? activeWordIdx
         : 0;
       const subAnim = style.animation || "none";
-      const isSingleWordPop = style.accentType === "single_yellow_pop" || subAnim === "single_yellow_pop";
+      const isSingleYellowPop = style.accentType === "single_yellow_pop" || subAnim === "single_yellow_pop";
 
-      if (isSingleWordPop) {
+      if (subAnim === "single_word_pop") {
+        const singleW = String(words[targetIdx] !== undefined ? words[targetIdx] : words[0]).toUpperCase();
+        return '<span class="rt-single-word-pop-el" style="color:' + escapeHtml(style.color || "#FFFFFF") + ';">' + escapeHtml(singleW) + "</span>";
+      }
+
+      if (isSingleYellowPop) {
         const singleW = words[targetIdx] !== undefined ? words[targetIdx] : words[0];
         return '<span class="rt-word-active" style="color:' + escapeHtml(style.highlightColor || "#FACC15") + ';">' + escapeHtml(singleW) + "</span>";
       }
@@ -15749,7 +16278,56 @@
 
       const isStaticFull = Boolean(m.showAllWordsStatic);
       const isProgressiveWord = !isStaticFull;
-      const hlAccentCol = (style.highlightColor && style.highlightColor !== "none") ? style.highlightColor : "#FACC15";
+      const hlAccentCol = (style.highlightColor && style.highlightColor !== "none" && style.highlightColor.toUpperCase() !== String(style.color || "#FFFFFF").toUpperCase())
+        ? style.highlightColor
+        : "#FACC15";
+
+      if (subAnim === "gold_active_word") {
+        const rows = splitGoldActiveTwoRows(words);
+        return '<div class="rt-gold-active-wrap">' + rows.map(function (row) {
+          const inner = row.map(function (it) {
+            const isAct = it.idx === targetIdx;
+            const col = isAct ? hlAccentCol : (style.color || "#FFFFFF");
+            const cls = isAct ? "rt-gold-active-word" : "rt-word-span";
+            return '<span class="' + cls + '" style="color:' + escapeHtml(col) + ';">' + escapeHtml(it.w) + "</span>";
+          }).join(" ");
+          return '<div class="rt-gold-active-row">' + inner + "</div>";
+        }).join("") + "</div>";
+      }
+
+      if (subAnim === "stacked_kinetic_pop") {
+        const rows = splitStackedKineticRows(words);
+        return '<div class="rt-stacked-kinetic-wrap">' + rows.map(function (row) {
+          const inner = row.map(function (it) {
+            const hiddenCls = (isProgressiveWord && it.idx > targetIdx) ? " rt-word-hidden" : "";
+            const isAct = it.idx === targetIdx;
+            const col = isAct ? hlAccentCol : (style.color || "#FFFFFF");
+            const cls = isAct ? "rt-stacked-kinetic-active" : "rt-word-span";
+            return '<span class="' + cls + hiddenCls + '" style="color:' + escapeHtml(col) + ';">' + escapeHtml(it.w) + "</span>";
+          }).join(" ");
+          return '<div class="rt-stacked-kinetic-row">' + inner + "</div>";
+        }).join("") + "</div>";
+      }
+
+      if (subAnim === "mixed_editorial_stack") {
+        const kwIdx = findKeywordTokenIndexClient(words, style.highlightWord);
+        const topWords = words.slice(0, kwIdx);
+        const heroWord = words[kwIdx] || words[0];
+        const botWords = words.slice(kwIdx + 1);
+        const topHtml = topWords.length > 0
+          ? '<div class="rt-mixed-ed-sec-row">' + topWords.map(function (w) {
+              return '<span class="rt-word-span" style="color:' + escapeHtml(style.color || "#FFFFFF") + ';">' + escapeHtml(w) + "</span>";
+            }).join(" ") + "</div>"
+          : "";
+        const heroPopCls = (targetIdx === kwIdx || (Number(m.elapsed) || 0) < 0.24) ? " rt-mixed-ed-hero-pop" : "";
+        const heroHtml = '<div class="rt-mixed-ed-hero' + heroPopCls + '" style="color:' + escapeHtml(hlAccentCol) + ';">' + escapeHtml(heroWord) + "</div>";
+        const botHtml = botWords.length > 0
+          ? '<div class="rt-mixed-ed-sec-row">' + botWords.map(function (w) {
+              return '<span class="rt-word-span" style="color:' + escapeHtml(style.color || "#FFFFFF") + ';">' + escapeHtml(w) + "</span>";
+            }).join(" ") + "</div>"
+          : "";
+        return '<div class="rt-mixed-ed-wrap">' + topHtml + heroHtml + botHtml + "</div>";
+      }
 
       if (subAnim === "kolase_jadul") {
         const pillHtml = words.map(function (w, i) {
@@ -16045,8 +16623,8 @@
         targetTextEl.style.textAlign = "inherit";
       }
 
-      // Auto-scale font size cleanly for single-line blue fill capsules so text never wraps or overflows stage
-      if (isSingleLineBlue && stageW > 60) {
+      // Auto-scale font size cleanly for single-line blue fill capsules or 2-line gold_active_word so text never wraps or overflows stage
+      if ((isSingleLineBlue || (kind !== "hook" && style.animation === "gold_active_word")) && stageW > 60) {
         const maxStageBoxW = Math.max(120, Math.round(stageW * 0.88));
         let fitPx = domFontPx;
         let guard = 0;
@@ -18061,6 +18639,13 @@
           end_sec: Math.round((clipStartSec + bEnd) * 100) / 100,
           text: wordsArr.join(" "),
           highlightWord: pickBestHighlightWordClient(wordsArr, ""),
+          words: slice.map(function (x) {
+            return {
+              word: x.word,
+              start: Math.round(x.relStart * 100) / 100,
+              end: Math.round(x.relEnd * 100) / 100
+            };
+          }),
           posX: 50,
           posY: targetPosY
         });
@@ -18194,7 +18779,8 @@
             textTransform: s.textTransform || defStyle.textTransform,
             uppercase: s.uppercase !== undefined ? s.uppercase : defStyle.uppercase,
             emphasisMode: s.emphasisMode || defEmphasis,
-            animation: s.animation === "karaoke" ? "karaoke_fill" : (s.animation || defAnim)
+            animation: s.animation === "karaoke" ? "karaoke_fill" : (s.animation || defAnim),
+            words: Array.isArray(s.words) ? s.words : undefined
           };
         })
         .filter(function (s) {
@@ -18412,7 +18998,8 @@
           textTransform: b.textTransform || defStyle.textTransform,
           uppercase: b.uppercase !== undefined ? b.uppercase : defStyle.uppercase,
           emphasisMode: b.emphasisMode,
-          animation: b.animation
+          animation: b.animation,
+          words: Array.isArray(b.words) && b.words.length === cleanWords.length ? b.words : undefined
         };
       });
 
@@ -20614,6 +21201,7 @@
       let motionElapsed = 0;
       let motionTotal = 2.0;
       let activeWordIdx = 0;
+      let wordTiming = null;
       if (isHook) {
         const hStart = Number(itemObj.start) || 0;
         const hEnd = Math.max(hStart + 0.3, Number(itemObj.end) || (hStart + 3.0));
@@ -20629,7 +21217,8 @@
           : Math.max(sStart + 0.25, (Number(clipStartSec) || 0) + (Number(itemObj.end) || 2.0));
         motionElapsed = Math.max(0, (curTime + 0.12) - sStart);
         motionTotal = Math.max(0.25, sEnd - sStart);
-        activeWordIdx = getActiveWordIndex(itemObj, curTime, clipStartSec);
+        wordTiming = getSubtitleWordTimingState(itemObj, curTime, clipStartSec);
+        activeWordIdx = wordTiming.activeWordIdx;
       }
 
       const motion = isHook
@@ -20680,12 +21269,152 @@
       const isSingleLineBlue = !isHook && !isKineticPreset && !isSingleWordPop && isBlueFillSubtitleStyle(style);
 
       if (isKineticPreset && words.length > 0) {
-        const hlAccentCol = (style.highlightColor && style.highlightColor !== "none") ? style.highlightColor : "#FACC15";
+        const hlAccentCol = (style.highlightColor && style.highlightColor !== "none" && style.highlightColor.toUpperCase() !== String(style.color || "#FFFFFF").toUpperCase())
+          ? style.highlightColor
+          : "#FACC15";
         const strokeCanvasW = style.strokeWidth > 0 ? Math.round(style.strokeWidth * 4.2) : 0;
+        const wordPopScale = wordTiming ? computeWordPopScale(wordTiming.wordElapsed) : 1.0;
         const kineticRows = [];
         let baseFontPx = fontPx;
 
-        if (subAnim === "satu_baris") {
+        if (subAnim === "single_word_pop") {
+          const singleW = String(words[targetWordIdx] !== undefined ? words[targetWordIdx] : words[0]).toUpperCase();
+          const maxRowW = canvas.width * 0.86;
+          ctx.font = "900 " + baseFontPx + "px " + style.fontFamily;
+          const sw = ctx.measureText(singleW).width;
+          if (sw > maxRowW && sw > 0) {
+            baseFontPx = Math.max(20, Math.floor(baseFontPx * (maxRowW / sw)));
+          }
+          kineticRows.push({
+            tokens: [{
+              text: singleW,
+              fontPx: baseFontPx,
+              fontWeight: "900",
+              color: style.color || "#FFFFFF",
+              scale: wordPopScale,
+              rot: 0,
+              yJitter: 0,
+              visible: true,
+              pillBg: ""
+            }],
+            lineH: Math.round(baseFontPx * 1.2),
+            offsetX: 0
+          });
+        } else if (subAnim === "gold_active_word") {
+          const rawRows = splitGoldActiveTwoRows(words);
+          const maxRowW = canvas.width * 0.88;
+          let guardGold = 0;
+          while (baseFontPx > 18 && guardGold < 20) {
+            ctx.font = "900 " + baseFontPx + "px " + style.fontFamily;
+            const gapTest = Math.max(ctx.measureText(" ").width, Math.round(baseFontPx * 0.34)) + (strokeCanvasW > 0 ? Math.ceil(strokeCanvasW * 0.65) : 0);
+            const fitsAll = rawRows.every(function (r) {
+              const rowTxtW = r.reduce(function (acc, it) { return acc + ctx.measureText(it.w).width; }, 0) + Math.max(0, r.length - 1) * gapTest;
+              return rowTxtW * 1.05 <= maxRowW;
+            });
+            if (fitsAll) break;
+            baseFontPx = Math.max(18, Math.floor(baseFontPx * 0.90));
+            guardGold++;
+          }
+          rawRows.forEach(function (r) {
+            const tokens = r.map(function (it) {
+              const isAct = it.idx === targetWordIdx;
+              return {
+                text: it.w,
+                fontPx: baseFontPx,
+                fontWeight: "900",
+                color: isAct ? hlAccentCol : (style.color || "#FFFFFF"),
+                scale: isAct ? 1.05 : 1.0,
+                rot: 0,
+                yJitter: 0,
+                visible: true,
+                pillBg: ""
+              };
+            });
+            kineticRows.push({ tokens: tokens, lineH: Math.round(baseFontPx * 1.24), offsetX: 0 });
+          });
+        } else if (subAnim === "stacked_kinetic_pop") {
+          const rawRows = splitStackedKineticRows(words);
+          rawRows.forEach(function (r) {
+            const tokens = r.map(function (it) {
+              const isAct = it.idx === targetWordIdx;
+              return {
+                text: it.w,
+                fontPx: isAct ? Math.round(baseFontPx * 1.12) : baseFontPx,
+                fontWeight: "900",
+                color: isAct ? hlAccentCol : (style.color || "#FFFFFF"),
+                scale: isAct ? wordPopScale : 1.0,
+                rot: 0,
+                yJitter: 0,
+                visible: it.idx <= targetWordIdx,
+                pillBg: ""
+              };
+            });
+            kineticRows.push({ tokens: tokens, lineH: Math.round(baseFontPx * 1.14), offsetX: 0 });
+          });
+        } else if (subAnim === "mixed_editorial_stack") {
+          const kwIdx = findKeywordTokenIndexClient(words, style.highlightWord);
+          const topWords = words.slice(0, kwIdx);
+          const heroWord = words[kwIdx] || words[0];
+          const botWords = words.slice(kwIdx + 1);
+          const secPx = Math.max(16, Math.round(baseFontPx * 0.68));
+          const heroPx = Math.round(baseFontPx * 1.45);
+          if (topWords.length > 0) {
+            kineticRows.push({
+              tokens: topWords.map(function (w) {
+                return {
+                  text: w,
+                  fontPx: secPx,
+                  fontWeight: "700",
+                  color: style.color || "#FFFFFF",
+                  scale: 1.0,
+                  rot: 0,
+                  yJitter: 0,
+                  visible: true,
+                  pillBg: ""
+                };
+              }),
+              lineH: Math.round(secPx * 1.24),
+              offsetX: 0
+            });
+          }
+          const heroScale = targetWordIdx === kwIdx
+            ? wordPopScale
+            : (motionElapsed < 0.24 ? computeWordPopScale(motionElapsed) : 1.0);
+          kineticRows.push({
+            tokens: [{
+              text: heroWord,
+              fontPx: heroPx,
+              fontWeight: "900",
+              color: hlAccentCol,
+              scale: heroScale,
+              rot: 0,
+              yJitter: 0,
+              visible: true,
+              pillBg: ""
+            }],
+            lineH: Math.round(heroPx * 1.08),
+            offsetX: 0
+          });
+          if (botWords.length > 0) {
+            kineticRows.push({
+              tokens: botWords.map(function (w) {
+                return {
+                  text: w,
+                  fontPx: secPx,
+                  fontWeight: "700",
+                  color: style.color || "#FFFFFF",
+                  scale: 1.0,
+                  rot: 0,
+                  yJitter: 0,
+                  visible: true,
+                  pillBg: ""
+                };
+              }),
+              lineH: Math.round(secPx * 1.24),
+              offsetX: 0
+            });
+          }
+        } else if (subAnim === "satu_baris") {
           const fullJoined = words.join(" ");
           ctx.font = fontWeight + baseFontPx + "px " + style.fontFamily;
           const fullW = ctx.measureText(fullJoined).width;
@@ -20878,11 +21607,13 @@
         let maxKinW = 0;
         let totalKinH = 0;
         kineticRows.forEach(function (row) {
-          ctx.font = "900 " + baseFontPx + "px " + style.fontFamily;
-          const wordGap = Math.max(ctx.measureText(" ").width, Math.round(baseFontPx * 0.34)) + (strokeCanvasW > 0 ? Math.ceil(strokeCanvasW * 0.65) : 0);
+          const rowBaseFontPx = row.tokens[0] ? row.tokens[0].fontPx : baseFontPx;
+          const rowBaseWeight = (row.tokens[0] && row.tokens[0].fontWeight) ? row.tokens[0].fontWeight : "900";
+          ctx.font = rowBaseWeight + " " + rowBaseFontPx + "px " + style.fontFamily;
+          const wordGap = Math.max(ctx.measureText(" ").width, Math.round(rowBaseFontPx * 0.34)) + (strokeCanvasW > 0 ? Math.ceil(strokeCanvasW * 0.65) : 0);
           let rowW = 0;
           row.tokens.forEach(function (tok, tIdx) {
-            ctx.font = "900 " + tok.fontPx + "px " + style.fontFamily;
+            ctx.font = (tok.fontWeight || "900") + " " + tok.fontPx + "px " + style.fontFamily;
             tok.pureW = ctx.measureText(tok.text).width;
             tok.boxW = tok.pillBg ? (tok.pureW + tok.pillPadX * 2) : tok.pureW;
             rowW += tok.boxW + (tIdx < row.tokens.length - 1 ? wordGap : 0);
@@ -20912,7 +21643,7 @@
               ctx.translate(cx, rowCenterY + (tok.yJitter || 0));
               if (tok.rot) ctx.rotate(tok.rot);
               if (tok.scale && tok.scale !== 1) ctx.scale(tok.scale, tok.scale);
-              ctx.font = "900 " + tok.fontPx + "px " + style.fontFamily;
+              ctx.font = (tok.fontWeight || "900") + " " + tok.fontPx + "px " + style.fontFamily;
 
               if (tok.pillBg) {
                 const ph = tok.fontPx + tok.pillPadY * 2;
@@ -27875,6 +28606,10 @@
         patch.subLabel = tpl.hasSubLabel ? ((target && target.subLabel) ? target.subLabel : (tpl.defaultSubLabel || "")) : "";
       } else if (kind === "subtitle") {
         patch.animationIn = tpl.animation || "none";
+        if (tpl.defaultPosY !== undefined) {
+          patch.posX = 50;
+          patch.posY = tpl.defaultPosY;
+        }
         if (activeClip && SUBTITLE_STYLE_META[tpl.id]) {
           activeClip.style = tpl.id;
         }
@@ -27882,6 +28617,9 @@
         SUBTITLE_AUTO_CONFIG.initialTemplateId = tpl.id;
       }
       applyTextStudioPatch(kind, patch, { renderTimeline: true, previewMotion: true, previewDir: "in" });
+      if (kind === "subtitle" && tpl.defaultPosY !== undefined && typeof syncSubtitlePositionControlsUI === "function") {
+        syncSubtitlePositionControlsUI(50, tpl.defaultPosY);
+      }
       if (kind === "hook" && target) {
         loadHookIntoDrawer(target);
       }
@@ -28048,6 +28786,21 @@
       if (animId === "zoom_out_pop") {
         return '<span class="kl-anim-generic-zoomout">PERKECIL</span>';
       }
+      if (animId === "single_word_pop") {
+        return '<span class="kl-single-stage" style="color:#FFFFFF;font-weight:900;font-size:0.78rem;-webkit-text-stroke:1.2px #000;text-shadow:0 2px 6px rgba(0,0,0,0.92);"><span class="kl-sw kl-sw1" style="color:#FFF;">KATA</span><span class="kl-sw kl-sw2" style="color:#FFF;">PER</span><span class="kl-sw kl-sw3" style="color:#FFF;">WAKTU</span></span>';
+      }
+      if (animId === "gold_active_word") {
+        return '<div class="kl-anim-gold-wrap"><div class="kl-anim-gold-row"><span class="kl-anim-gold-w1">SOROT</span><span class="kl-anim-gold-w2">KATA</span></div><div class="kl-anim-gold-row"><span class="kl-anim-gold-w3">EMAS</span></div></div>';
+      }
+      if (animId === "dark_pill_phrase") {
+        return '<span class="kl-anim-dark-pill">DARK PILL</span>';
+      }
+      if (animId === "stacked_kinetic_pop") {
+        return '<div class="kl-anim-stacked-kinetic"><span class="kl-anim-sk-r1">TUMPUK</span><span class="kl-anim-sk-r2">KATA</span><span class="kl-anim-sk-r3">POP!</span></div>';
+      }
+      if (animId === "mixed_editorial_stack") {
+        return '<div class="kl-anim-mixed-ed"><span class="kl-anim-me-sm">KUNCI</span><span class="kl-anim-me-hero">VIRAL</span><span class="kl-anim-me-sm">KONTEN</span></div>';
+      }
       if (animId === "word_reveal") {
         return '<span class="kl-gold-wrap" style="font-size:0.58rem;font-weight:900;color:#FFF;"><span class="kl-gw kl-gw1">SATU</span> <span class="kl-gw kl-gw2">PER</span> <span class="kl-gw kl-gw3">SATU</span></span>';
       }
@@ -28156,6 +28909,21 @@
       }
       if (tpl.id === "high_contrast_cinema") {
         return '<span style="background:rgba(2,6,23,0.94);border:1px solid rgba(148,163,184,0.35);border-radius:6px;padding:2px 8px;font-family:' + tpl.fontFamily + ';font-weight:700;font-size:0.62rem;color:#F8FAFC;">Cinema <span style="color:#FACC15;">HD</span></span>';
+      }
+      if (tpl.id === "single_word_pop") {
+        return '<span class="kl-single-stage" style="color:#FFFFFF;font-family:' + tpl.fontFamily + ';font-weight:900;font-size:0.80rem;-webkit-text-stroke:1.2px #000;text-shadow:0 2px 6px rgba(0,0,0,0.92);"><span class="kl-sw kl-sw1" style="color:#FFF;">KATA</span><span class="kl-sw kl-sw2" style="color:#FFF;">SATU</span><span class="kl-sw kl-sw3" style="color:#FFF;">POP!</span></span>';
+      }
+      if (tpl.id === "gold_active_word") {
+        return '<div class="kl-anim-gold-wrap" style="font-family:' + tpl.fontFamily + ';"><div class="kl-anim-gold-row"><span class="kl-anim-gold-w1">SOROT</span><span class="kl-anim-gold-w2">KATA</span></div><div class="kl-anim-gold-row"><span class="kl-anim-gold-w3">EMAS</span></div></div>';
+      }
+      if (tpl.id === "dark_pill_phrase") {
+        return '<span class="kl-anim-dark-pill" style="font-family:' + tpl.fontFamily + ';">FRASA GELAP</span>';
+      }
+      if (tpl.id === "stacked_kinetic_pop") {
+        return '<div class="kl-anim-stacked-kinetic" style="font-family:' + tpl.fontFamily + ';"><span class="kl-anim-sk-r1">TUMPUK</span><span class="kl-anim-sk-r2">KATA</span><span class="kl-anim-sk-r3">POP!</span></div>';
+      }
+      if (tpl.id === "mixed_editorial_stack") {
+        return '<div class="kl-anim-mixed-ed" style="font-family:' + tpl.fontFamily + ';"><span class="kl-anim-me-sm">KUNCI</span><span class="kl-anim-me-hero">VIRAL</span><span class="kl-anim-me-sm">KONTEN</span></div>';
       }
       if (tpl.id === "simple_clean" || tpl.id === "simple_caption") {
         if (tpl.id === "simple_caption") {
@@ -32658,6 +33426,7 @@
           activeSub,
           isSubPulsing ? (Number(activeSub.start_sec) + Math.min(sDur - 0.05, sRawElapsed * (sDur / 0.65))) : adjAbsTime
         );
+        const isSingleWordOnlyAnim = subStyle.animation === "single_word_pop" || subStyle.animation === "single_yellow_pop";
         if (!isEditorPlaying && !isSubPulsing && sRawElapsed < 0.28) {
           subMotion = Object.assign({}, subMotion, {
             scale: 1,
@@ -32665,7 +33434,7 @@
             slideYCanvas: 0,
             slideYDom: 0,
             isWordReveal: false,
-            showAllWordsStatic: true
+            showAllWordsStatic: !isSingleWordOnlyAnim
           });
         }
         const subKey = [
@@ -42587,7 +43356,18 @@
         "handwritten glow": "handwritten_glow",
         "handwritten": "handwritten_glow",
         "neon glow": "cyan_neon_glow",
-        "neon": "cyan_neon_glow"
+        "neon": "cyan_neon_glow",
+        "single word pop": "single_word_pop",
+        "1 kata": "single_word_pop",
+        "satu kata": "single_word_pop",
+        "gold active word": "gold_active_word",
+        "sorot kata emas": "gold_active_word",
+        "dark pill phrase": "dark_pill_phrase",
+        "kapsul gelap": "dark_pill_phrase",
+        "stacked kinetic pop": "stacked_kinetic_pop",
+        "tumpuk kata": "stacked_kinetic_pop",
+        "mixed editorial stack": "mixed_editorial_stack",
+        "kontras kata kunci": "mixed_editorial_stack"
       };
       if (aliasMap[q] && SUBTITLE_STYLE_META[aliasMap[q]]) return aliasMap[q];
       const keys = Object.keys(SUBTITLE_STYLE_META);

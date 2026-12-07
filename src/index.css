@@ -30,3 +30,44 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #4b5563; /* gray-600 */
 }
+
+@keyframes clipaWordPopIn {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.55;
+  }
+  55% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes clipaStackedWordPop {
+  0% {
+    transform: scale(0.74);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.10);
+    opacity: 1;
+  }
+}
+
+.clipa-anim-word-pop {
+  display: inline-block;
+  animation: clipaWordPopIn 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.clipa-anim-stacked-pop {
+  display: inline-block;
+  animation: clipaStackedWordPop 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+

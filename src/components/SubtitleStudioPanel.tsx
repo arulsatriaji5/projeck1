@@ -112,7 +112,8 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
 
   const updateStudioStyle = (
     patch: Partial<SubtitleStudioStyleConfig>,
-    nextLegacyStyle?: CaptionStyleType
+    nextLegacyStyle?: CaptionStyleType,
+    defaultPosY?: number
   ) => {
     const mergedClipCfg: SubtitleStudioStyleConfig = {
       ...effectiveCfg,
@@ -122,6 +123,9 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
     if (nextLegacyStyle) {
       setCaptionStyle(nextLegacyStyle);
     }
+    const posPatch: Partial<ClipItem> =
+      defaultPosY !== undefined ? { subtitlePosX: 50, subtitlePosY: defaultPosY } : {};
+
     if (applyAll || !targetCaption) {
       let nextCaps = captions.map((c) =>
         c.styleOverride ? { ...c, styleOverride: undefined } : c
@@ -130,6 +134,7 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
         nextCaps = splitLongCaptionsIntoShortPhrases(nextCaps, 4);
       }
       onUpdateClipTransform?.({
+        ...posPatch,
         subtitleStudioConfig: mergedClipCfg,
         applySubtitleStyleToAll: true,
         captions: nextCaps,
@@ -150,6 +155,7 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
         updatedCaptions = splitLongCaptionsIntoShortPhrases(updatedCaptions, 4);
       }
       onUpdateClipTransform?.({
+        ...posPatch,
         applySubtitleStyleToAll: false,
         captions: updatedCaptions,
       });
@@ -469,7 +475,7 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
                     type="button"
                     onClick={() => {
                       setInitialTemplateId(tpl.id);
-                      updateStudioStyle(tpl.config, tpl.legacyStyle);
+                      updateStudioStyle(tpl.config, tpl.legacyStyle, tpl.defaultPosY);
                     }}
                     className={`p-1.5 rounded-xl flex flex-col items-center gap-1 cursor-pointer transition-all border ${
                       isSelected
@@ -668,58 +674,107 @@ export const SubtitleStudioPanel: React.FC<SubtitleStudioPanelProps> = ({
                     <button
                       key={tpl.id}
                       type="button"
-                      onClick={() => updateStudioStyle(tpl.config, tpl.legacyStyle)}
+                      onClick={() => updateStudioStyle(tpl.config, tpl.legacyStyle, tpl.defaultPosY)}
                       className={`p-1.5 rounded-xl flex flex-col items-center gap-1 cursor-pointer border transition-all ${
                         isActive
                           ? 'bg-[#EFF6FF] border-[#2563EB] ring-2 ring-[#2563EB]/20'
                           : 'bg-[#E6ECF5]/60 border-transparent hover:border-[#2563EB]/40'
                       }`}
                     >
-                      <div className="w-full h-10 rounded-lg bg-[#0A192F] flex items-center justify-center px-1.5 overflow-hidden">
-                        <span
-                          style={{
-                            fontFamily: tpl.config.fontFamily,
-                            color: tpl.config.textColor,
-                            background: tpl.config.bgGradient
-                              ? tpl.config.bgGradient
-                              : tpl.config.bgColor !== 'transparent'
-                              ? tpl.config.bgColor
-                              : undefined,
-                            borderRadius: hasBg
-                              ? `${Math.min(999, tpl.config.bgRadius)}px`
-                              : undefined,
-                            padding: hasBg ? '2px 7px' : undefined,
-                            border: tpl.config.bgBorderColor
-                              ? `1px solid ${tpl.config.bgBorderColor}`
-                              : undefined,
-                            backdropFilter: tpl.config.glassBlur ? 'blur(8px)' : undefined,
-                            textShadow:
-                              tpl.config.shadowBlur > 10 && !hasBg
-                                ? `0 0 8px ${tpl.config.shadowColor}`
+                      <div className="w-full h-11 rounded-lg bg-[#0A192F] flex items-center justify-center px-1.5 overflow-hidden">
+                        {tpl.id === 'single_word_pop' ? (
+                          <span
+                            style={{
+                              fontFamily: tpl.config.fontFamily,
+                              WebkitTextStroke: '1px #000000',
+                              paintOrder: 'stroke fill',
+                            }}
+                            className="text-[11px] font-black uppercase text-white tracking-wide"
+                          >
+                            KATA
+                          </span>
+                        ) : tpl.id === 'gold_active_word' ? (
+                          <div
+                            style={{ fontFamily: tpl.config.fontFamily }}
+                            className="flex flex-col items-center leading-[1.05] text-[8.5px] font-black"
+                          >
+                            <span>
+                              <span className="text-white">SOROT </span>
+                              <span className="text-[#FACC15]">KATA</span>
+                            </span>
+                            <span className="text-white">EMAS</span>
+                          </div>
+                        ) : tpl.id === 'dark_pill_phrase' ? (
+                          <span
+                            style={{ fontFamily: tpl.config.fontFamily }}
+                            className="bg-[#0A192F]/85 border border-white/20 rounded-md px-2 py-0.5 text-[8.5px] font-extrabold uppercase text-white whitespace-nowrap shadow"
+                          >
+                            FRASA GELAP
+                          </span>
+                        ) : tpl.id === 'stacked_kinetic_pop' ? (
+                          <div
+                            style={{ fontFamily: tpl.config.fontFamily }}
+                            className="flex flex-col items-center leading-[0.95] text-[7.5px] font-black uppercase"
+                          >
+                            <span className="text-white">TUMPUK</span>
+                            <span className="text-white">KATA</span>
+                            <span className="text-[#FACC15] text-[9px]">POP!</span>
+                          </div>
+                        ) : tpl.id === 'mixed_editorial_stack' ? (
+                          <div
+                            style={{ fontFamily: tpl.config.fontFamily }}
+                            className="flex flex-col items-center leading-[0.95] uppercase"
+                          >
+                            <span className="text-[6.5px] font-bold text-slate-200 tracking-wider">KUNCI</span>
+                            <span className="text-[11px] font-black text-[#FACC15] leading-none">VIRAL</span>
+                            <span className="text-[6.5px] font-bold text-slate-200 tracking-wider">KONTEN</span>
+                          </div>
+                        ) : (
+                          <span
+                            style={{
+                              fontFamily: tpl.config.fontFamily,
+                              color: tpl.config.textColor,
+                              background: tpl.config.bgGradient
+                                ? tpl.config.bgGradient
+                                : tpl.config.bgColor !== 'transparent'
+                                ? tpl.config.bgColor
                                 : undefined,
-                            WebkitTextStroke:
-                              tpl.config.strokeWidth > 0
-                                ? `0.8px ${tpl.config.strokeColor}`
+                              borderRadius: hasBg
+                                ? `${Math.min(999, tpl.config.bgRadius)}px`
                                 : undefined,
-                          }}
-                          className={`text-[10px] font-black leading-none whitespace-nowrap truncate ${
-                            tpl.config.uppercase ? 'uppercase' : ''
-                          }`}
-                        >
-                          {tpl.id === 'royal_highlight' ? (
-                            <>
-                              VIRAL{' '}
-                              <span className="bg-[#2563EB] text-white px-1.5 py-0.5 rounded-full">
-                                AI
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              {tpl.config.uppercase ? 'VIRAL ' : 'Viral '}
-                              <span style={{ color: tpl.config.highlightColor }}>AI</span>
-                            </>
-                          )}
-                        </span>
+                              padding: hasBg ? '2px 7px' : undefined,
+                              border: tpl.config.bgBorderColor
+                                ? `1px solid ${tpl.config.bgBorderColor}`
+                                : undefined,
+                              backdropFilter: tpl.config.glassBlur ? 'blur(8px)' : undefined,
+                              textShadow:
+                                tpl.config.shadowBlur > 10 && !hasBg
+                                  ? `0 0 8px ${tpl.config.shadowColor}`
+                                  : undefined,
+                              WebkitTextStroke:
+                                tpl.config.strokeWidth > 0
+                                  ? `0.8px ${tpl.config.strokeColor}`
+                                  : undefined,
+                            }}
+                            className={`text-[10px] font-black leading-none whitespace-nowrap truncate ${
+                              tpl.config.uppercase ? 'uppercase' : ''
+                            }`}
+                          >
+                            {tpl.id === 'royal_highlight' ? (
+                              <>
+                                VIRAL{' '}
+                                <span className="bg-[#2563EB] text-white px-1.5 py-0.5 rounded-full">
+                                  AI
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                {tpl.config.uppercase ? 'VIRAL ' : 'Viral '}
+                                <span style={{ color: tpl.config.highlightColor }}>AI</span>
+                              </>
+                            )}
+                          </span>
+                        )}
                       </div>
                       <span className="text-[9.5px] font-bold text-[#0A192F] truncate w-full text-center">
                         {tpl.label}

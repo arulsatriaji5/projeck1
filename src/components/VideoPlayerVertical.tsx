@@ -11,8 +11,12 @@ import {
   resolveEffectiveSubtitleStudioConfig,
 } from '../utils/subtitleStudioCatalog';
 import {
+  findKeywordTokenIndex,
+  getSubtitleWordTimingState,
   isBlueFillSubtitleConfig,
+  splitGoldActiveTwoRows,
   splitLongCaptionsIntoShortPhrases,
+  splitStackedKineticRows,
 } from '../utils/subtitleHelpers';
 import {
   SubtitlePanelView,
@@ -450,8 +454,12 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     35,
     Math.min(250, Math.round(liveHookScale ?? Number(clip.hookScale ?? 100)))
   );
+  const activeTplDefaultY = getSubtitleTemplateById(clip.subtitleStudioConfig?.templateId).defaultPosY;
   const activeSubPosX = Math.max(5, Math.min(95, Math.round(liveSubPos?.x ?? clip.subtitlePosX ?? 50)));
-  const activeSubPosY = Math.max(5, Math.min(95, Math.round(liveSubPos?.y ?? clip.subtitlePosY ?? subSpec.subtitleY)));
+  const activeSubPosY = Math.max(
+    5,
+    Math.min(95, Math.round(liveSubPos?.y ?? clip.subtitlePosY ?? activeTplDefaultY ?? subSpec.subtitleY))
+  );
   const activeHookPosX = Math.max(5, Math.min(95, Math.round(liveHookPos?.x ?? clip.hookPosX ?? 50)));
   const activeHookPosY = Math.max(
     5,
@@ -1544,9 +1552,24 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
     const dur = Math.max(0.15, subEnd - subStart);
     const elapsed = Math.max(0, currentTime - subStart);
     const progress = Math.max(0, Math.min(1, elapsed / dur));
-    const activeWordIndex = Math.min(words.length - 1, Math.max(0, Math.floor(progress * words.length)));
+    const wordTiming = getSubtitleWordTimingState(
+      {
+        text: formatted,
+        start: subStart,
+        end: subEnd,
+        words: currentCaption?.words,
+      },
+      currentTime
+    );
+    const activeWordIndex = wordTiming.activeWordIdx;
     const anim = studioCfg.animation || 'none';
-    const isSingleLineBlue = !hasRecipe && isBlueFillSubtitleConfig(studioCfg);
+    const isSingleLineBlue =
+      !hasRecipe &&
+      anim !== 'single_word_pop' &&
+      anim !== 'gold_active_word' &&
+      anim !== 'stacked_kinetic_pop' &&
+      anim !== 'mixed_editorial_stack' &&
+      isBlueFillSubtitleConfig(studioCfg);
     const isRoyalHighlight =
       !hasRecipe &&
       (studioCfg.templateId === 'royal_highlight' ||
@@ -1581,6 +1604,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
 
     const hasDistinctHighlight =
       effectiveHighlightColor.toUpperCase() !== effectiveTextColor.toUpperCase();
+    const kineticAccentColor = hasDistinctHighlight ? effectiveHighlightColor : '#FACC15';
 
     // Auto-scale font size when locked to 1 single line so blue fill pills never break or overflow
     const charLen = Math.max(1, formatted.length);
@@ -1588,7 +1612,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       ? Math.max(10.5, Math.min(18, Math.round((240 / Math.max(12, charLen + 4)) * 13.5) / 10))
       : undefined;
 
-    // 10 Kinetic Animations evaluated smoothly against clip time
+    // Kinetic Animations evaluated smoothly against clip time
     let containerScale = 1;
     let containerTranslateY = 0;
     let containerOpacity = Math.max(0.15, Math.min(1, (studioCfg.opacity ?? 100) / 100));
@@ -1600,11 +1624,11 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
       const c3 = c1 + 1;
       const u = t - 1;
       containerScale = t < 1 ? 0.72 + 0.28 * (1 + c3 * u * u * u + c1 * u * u) : 1;
-    } else if (anim === 'slide_up' || anim === 'slide') {
-      const t = Math.min(1, elapsed / 0.22);
+    } else if (anim === 'slide_up' || anim === 'slide' || anim === 'dark_pill_phrase') {
+      const t = Math.min(1, elapsed / (anim === 'dark_pill_phrase' ? 0.24 : 0.22));
       const ease = 1 - Math.pow(1 - t, 3);
-      containerTranslateY = (1 - ease) * 16;
-      containerOpacity *= Math.max(0.1, ease);
+      containerTranslateY = (1 - ease) * (anim === 'dark_pill_phrase' ? 14 : 16);
+      containerOpacity *= anim === 'dark_pill_phrase' ? 0.25 + 0.75 * ease : Math.max(0.1, ease);
     } else if (anim === 'fade_smooth' || anim === 'fade') {
       const t = Math.min(1, elapsed / 0.28);
       containerOpacity *= 0.1 + 0.9 * (1 - Math.pow(1 - t, 2));
@@ -1676,6 +1700,166 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
               </span>
             ))}
           </span>
+        </div>
+      );
+    }
+
+    if (anim === 'single_word_pop') {
+      const singleWord = String(words[activeWordIndex] ?? words[0] ?? '').toUpperCase();
+      return (
+        <div
+          style={{
+            ...containerStyle,
+            background: 'transparent',
+            border: undefined,
+            padding: '2px 6px',
+            fontWeight: 900,
+            fontSize: 'clamp(18px, 5.2vw, 28px)',
+            WebkitTextStroke: `${Math.max(2, effectiveStrokeWidth || 3.5)}px ${effectiveStrokeColor || '#000000'}`,
+          }}
+          className="inline-flex items-center justify-center max-w-full mx-auto text-center leading-none uppercase"
+        >
+          <span
+            key={`${currentCaption?.id || 'sw'}-${activeWordIndex}-${singleWord}`}
+            style={{ color: effectiveTextColor || '#FFFFFF' }}
+            className="clipa-anim-word-pop font-black uppercase"
+          >
+            {singleWord}
+          </span>
+        </div>
+      );
+    }
+
+    if (anim === 'gold_active_word') {
+      const rows = splitGoldActiveTwoRows(words);
+      return (
+        <div
+          style={{
+            ...containerStyle,
+            background: 'transparent',
+            border: undefined,
+            padding: '2px 6px',
+            fontWeight: 900,
+            fontSize:
+              charLen > 32
+                ? 'clamp(12px, 3.1vw, 17px)'
+                : 'clamp(14px, 3.8vw, 21px)',
+          }}
+          className="flex flex-col items-center justify-center gap-0.5 max-w-full mx-auto text-center leading-[1.16]"
+        >
+          {rows.map((row, rIdx) => (
+            <div
+              key={rIdx}
+              className="inline-flex flex-nowrap items-baseline justify-center gap-x-[0.32em] whitespace-nowrap max-w-full"
+            >
+              {row.map((it) => {
+                const isAct = it.idx === activeWordIndex;
+                return (
+                  <span
+                    key={it.idx}
+                    style={{
+                      color: isAct ? kineticAccentColor : effectiveTextColor || '#FFFFFF',
+                      transform: isAct ? 'scale(1.05)' : 'scale(1)',
+                      transformOrigin: 'center center',
+                    }}
+                    className="inline-block transition-transform duration-75"
+                  >
+                    {it.w}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (anim === 'stacked_kinetic_pop') {
+      const rows = splitStackedKineticRows(words);
+      const showAllPaused = !isPlaying && elapsed < 0.08;
+      return (
+        <div
+          style={{
+            ...containerStyle,
+            background: 'transparent',
+            border: undefined,
+            padding: '2px 6px',
+            fontWeight: 900,
+            fontSize: 'clamp(15px, 4.2vw, 23px)',
+          }}
+          className="flex flex-col items-center justify-center gap-0.5 max-w-full mx-auto text-center leading-[1.04]"
+        >
+          {rows.map((row, rIdx) => (
+            <div
+              key={rIdx}
+              className="inline-flex flex-wrap items-baseline justify-center gap-x-[0.34em]"
+            >
+              {row.map((it) => {
+                const isHidden = !showAllPaused && it.idx > activeWordIndex;
+                const isAct = it.idx === activeWordIndex;
+                return (
+                  <span
+                    key={`${it.idx}-${isAct ? 'act' : 'idle'}`}
+                    style={{
+                      color: isAct ? kineticAccentColor : effectiveTextColor || '#FFFFFF',
+                      opacity: isHidden ? 0 : 1,
+                      fontSize: isAct ? '1.12em' : '1em',
+                    }}
+                    className={isAct ? 'clipa-anim-stacked-pop font-black' : 'inline-block'}
+                  >
+                    {it.w}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (anim === 'mixed_editorial_stack') {
+      const kwIdx = findKeywordTokenIndex(words, currentCaption?.highlightWord || currentCaption?.highlight);
+      const topWords = words.slice(0, kwIdx);
+      const heroWord = words[kwIdx] || words[0];
+      const botWords = words.slice(kwIdx + 1);
+      const heroShouldPop = activeWordIndex === kwIdx || elapsed < 0.24;
+      return (
+        <div
+          style={{
+            ...containerStyle,
+            background: 'transparent',
+            border: undefined,
+            padding: '2px 6px',
+            fontWeight: 900,
+            fontSize: 'clamp(15px, 4.1vw, 22px)',
+          }}
+          className="flex flex-col items-center justify-center gap-0.5 max-w-full mx-auto text-center leading-[1.02]"
+        >
+          {topWords.length > 0 && (
+            <div className="inline-flex flex-wrap items-baseline justify-center gap-x-[0.32em] text-[0.68em] font-bold tracking-[0.05em]">
+              {topWords.map((w, idx) => (
+                <span key={idx} style={{ color: effectiveTextColor || '#FFFFFF' }}>
+                  {w}
+                </span>
+              ))}
+            </div>
+          )}
+          <div
+            key={`${currentCaption?.id || 'me'}-hero-${heroShouldPop ? 'pop' : 'idle'}`}
+            style={{ color: kineticAccentColor }}
+            className={`text-[1.45em] font-black leading-none ${heroShouldPop ? 'clipa-anim-word-pop' : ''}`}
+          >
+            {heroWord}
+          </div>
+          {botWords.length > 0 && (
+            <div className="inline-flex flex-wrap items-baseline justify-center gap-x-[0.32em] text-[0.68em] font-bold tracking-[0.05em]">
+              {botWords.map((w, idx) => (
+                <span key={idx} style={{ color: effectiveTextColor || '#FFFFFF' }}>
+                  {w}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       );
     }
@@ -2621,6 +2805,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   end?: number;
                   text?: string;
                   highlight?: string;
+                  words?: { word: string; start: number; end: number }[];
                 }> = json.captions || json.segments || [];
 
                 const normalizedCaps: CaptionItem[] = rawList
@@ -2638,6 +2823,7 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                       end,
                       text,
                       highlight: seg.highlight || text.split(/\s+/)[0] || '',
+                      words: Array.isArray(seg.words) ? seg.words : undefined,
                     } as CaptionItem;
                   })
                   .filter((x): x is CaptionItem => Boolean(x));
@@ -2655,6 +2841,9 @@ export const VideoPlayerVertical: React.FC<VideoPlayerVerticalProps> = ({
                   captions: finalCaps,
                   subtitleStudioConfig: chosenTpl.config,
                   applySubtitleStyleToAll: true,
+                  ...(chosenTpl.defaultPosY !== undefined
+                    ? { subtitlePosX: 50, subtitlePosY: chosenTpl.defaultPosY }
+                    : {}),
                 });
                 handleSelectCaption(finalCaps[0].id);
                 setSubtitlePhase('edit');
