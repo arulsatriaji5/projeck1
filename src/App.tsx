@@ -662,9 +662,14 @@ export function App() {
         referencesCount={references.length}
         isCollapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        hideMobileBottomNav={viewMode === 'clip-editor'}
       />
 
-      <main className="flex-1 min-w-0 flex flex-col min-h-screen">
+      <main
+        className={`flex-1 min-w-0 flex flex-col min-h-screen ${
+          viewMode === 'clip-editor' ? '' : 'pb-20 md:pb-0'
+        }`}
+      >
         {isProcessing ? (
           <ProcessingDashboardView
             sourceLabel={processingLabel}

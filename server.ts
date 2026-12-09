@@ -151,6 +151,107 @@ function buildFriendlyGeminiErrorMessage(err: any, fallbackLabel = "Gagal memang
   };
 }
 
+function repairTruncatedJson(raw: string): any {
+  const startIdx = raw.search(/[\{\[]/);
+  if (startIdx === -1) throw new Error("No JSON root found");
+  const s = raw.slice(startIdx);
+  const stack: Array<"{" | "["> = [];
+  let inString = false;
+  let escaped = false;
+  const safeCutPoints: Array<{ endPos: number; stackSnapshot: Array<"{" | "["> }> = [];
+
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === "{") {
+      stack.push("{");
+    } else if (ch === "[") {
+      stack.push("[");
+    } else if (ch === "}" || ch === "]") {
+      if (stack.length > 0) stack.pop();
+      if (stack.length === 0) {
+        try {
+          return JSON.parse(s.slice(0, i + 1));
+        } catch {
+          // continue
+        }
+      } else {
+        safeCutPoints.push({ endPos: i + 1, stackSnapshot: stack.slice() });
+      }
+    }
+  }
+
+  const closeStack = (base: string, st: Array<"{" | "[">) => {
+    let suffix = "";
+    for (let k = st.length - 1; k >= 0; k--) {
+      suffix += st[k] === "{" ? "}" : "]";
+    }
+    return base + suffix;
+  };
+
+  if (inString) {
+    const trimmedEsc = escaped ? s.slice(0, -1) : s;
+    const candidate = closeStack(trimmedEsc + '"', stack);
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // fallback to cut points
+    }
+  }
+
+  for (let c = safeCutPoints.length - 1; c >= Math.max(0, safeCutPoints.length - 50); c--) {
+    const pt = safeCutPoints[c];
+    const head = s.slice(0, pt.endPos).replace(/,\s*$/, "");
+    const candidate = closeStack(head, pt.stackSnapshot);
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // try earlier boundary
+    }
+  }
+
+  const cleanedTail = s
+    .replace(/,\s*"[^"]*"\s*:\s*[^,}\]]*$/, "")
+    .replace(/,\s*$/, "");
+  return JSON.parse(closeStack(cleanedTail, stack));
+}
+
+function safeParseGeminiJson(rawText: string | undefined | null, fallback?: any): any {
+  const raw = String(rawText || "")
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+
+  if (!raw) {
+    if (fallback !== undefined) return fallback;
+    throw new Error("Respons JSON dari Gemini kosong.");
+  }
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    try {
+      return repairTruncatedJson(raw);
+    } catch (repairErr) {
+      if (fallback !== undefined) return fallback;
+      throw repairErr;
+    }
+  }
+}
+
 async function generateContentWithRetry(
   ai: GoogleGenAI,
   requestParams: {
@@ -689,7 +790,7 @@ Tugas ketat:
       },
     });
 
-    const parsed = JSON.parse(response.text || "{}");
+    const parsed = safeParseGeminiJson(response.text, {});
     const resolvedAspectRatio =
       measuredAspect ||
       ((VALID_REF_RATIOS as readonly string[]).includes(parsed?.aspectRatio) ? parsed.aspectRatio : "9:16");
@@ -998,7 +1099,7 @@ Ekstrak anatomi lengkap ke JSON murni:
       },
     });
 
-    const parsed = JSON.parse(resp.text || "{}");
+    const parsed = safeParseGeminiJson(resp.text, {});
     const resolvedAspectRatio =
       measuredAspectRatio ||
       ((VALID_REF_RATIOS as readonly string[]).includes(parsed.aspectRatio) ? parsed.aspectRatio : "9:16");
@@ -1341,7 +1442,7 @@ Return ONLY valid JSON.`;
       });
     }
 
-    const parsed = JSON.parse(response.text);
+    const parsed = safeParseGeminiJson(response.text);
     return res.json({
       success: true,
       model: "gemini-2.5-flash",
@@ -1945,7 +2046,7 @@ ATURAN KETAT WAJIB:
       { maxRetries: 1 }
     );
 
-    const parsed = JSON.parse((resp.text || "{}").trim());
+    const parsed = safeParseGeminiJson(resp.text, {});
     const gemSegs = (Array.isArray(parsed?.segments) ? parsed.segments : [])
       .flatMap((s: any) => {
         const startTime = Math.max(0, Number(s?.startTime ?? s?.start) || 0);
@@ -2193,11 +2294,10 @@ ${hasAudioPayload ? `- Catatan Timeline Audio: Detik 0.00 pada audio WAV ini ber
 TUGAS WAJIB STAGE 1:
 1. Dengarkan seluruh audio dari detik awal hingga detik akhir TANPA MEMOTONG atau memilih klip terlebih dahulu.
 2. Transkripsikan SELURUH ucapan pembicara secara 100% verbatim (pertahankan bahasa asli Indonesia/Inggris/campuran secara persis) ke dalam array \`fullTranscript\`.
-3. Pecah \`fullTranscript\` berdasarkan kalimat atau klausa alami berurutan secara kronologis. Untuk setiap item, isi:
-   - \`start\`: waktu mulai kalimat dalam detik (relatif ke awal audio WAV ini).
-   - \`end\`: waktu selesai kalimat dalam detik.
-   - \`text\`: teks verbatim kalimat tersebut.
-   - \`words\`: array kata demi kata \`{ word, start, end }\` dengan timestamp mulai & selesai akurat sesuai momen setiap kata terucap.
+3. Pecah \`fullTranscript\` berdasarkan frasa/klausa alami singkat (3–8 kata per item) berurutan secara kronologis agar timestamp sangat rapat dan tidak membengkak. Untuk setiap item, isi HANYA 3 field:
+   - \`start\`: waktu mulai frasa dalam detik (relatif ke awal audio WAV ini).
+   - \`end\`: waktu selesai frasa dalam detik.
+   - \`text\`: teks verbatim frasa tersebut.
 4. Isi \`video_title\` (judul deskriptif video) dan \`video_duration_sec\` (${clientSourceDur.toFixed(2)}).`
       : `Anda adalah mesin transkripsi akustik forensik presisi milidetik (STAGE 1 — Transkripsi Penuh Seluruh Video YouTube).
 Anda menerima VIDEO YOUTUBE ASLI melalui fileData multimodal:
@@ -2210,11 +2310,10 @@ ${typeof ytCaptionHints === "string" && ytCaptionHints ? `\nReferensi Timestamp 
 TUGAS WAJIB STAGE 1:
 1. Dengarkan seluruh video YouTube dari detik 0.00 hingga akhir video. Laporkan durasi total video sebenarnya dalam detik desimal pada \`video_duration_sec\`.
 2. Transkripsikan SELURUH ucapan pembicara secara 100% VERBATIM kata-per-kata dalam bahasa aslinya (Indonesia/Inggris/campuran) ke dalam \`fullTranscript\` secara kronologis. DILARANG MERANGKUM, DILARANG MEMPARAFRASE, DILARANG MENGUBAH KALIMAT PEMBICARA.
-3. Pecah \`fullTranscript\` berdasarkan klausa/kalimat alami berurutan. Untuk setiap item, isi:
+3. Pecah \`fullTranscript\` berdasarkan frasa/klausa alami singkat (3–8 kata per item) berurutan agar sinkronisasi waktu sangat presisi dan ringkas. Untuk setiap item, isi HANYA 3 field:
    - \`start\`: waktu mulai dalam detik desimal (contoh 12.45) tepat saat ucapan dimulai.
    - \`end\`: waktu selesai dalam detik desimal (contoh 15.80) tepat saat ucapan berakhir.
    - \`text\`: teks verbatim persis seperti yang diucapkan pembicara.
-   - \`words\`: array kata demi kata \`{ word, start, end }\` dengan timestamp desimal akurat saat setiap kata terucap.
 4. Isi \`video_title\` dengan judul video yang akurat.`;
 
     const stage1Schema = {
@@ -2230,20 +2329,8 @@ TUGAS WAJIB STAGE 1:
               start: { type: Type.NUMBER },
               end: { type: Type.NUMBER },
               text: { type: Type.STRING },
-              words: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    word: { type: Type.STRING },
-                    start: { type: Type.NUMBER },
-                    end: { type: Type.NUMBER },
-                  },
-                  required: ["word", "start", "end"],
-                },
-              },
             },
-            required: ["start", "end", "text", "words"],
+            required: ["start", "end", "text"],
           },
         },
       },
@@ -2292,7 +2379,7 @@ TUGAS WAJIB STAGE 1:
           error: "Gemini 2.5 Flash (Stage 1 Transkripsi) tidak mengembalikan output JSON.",
         });
       }
-      parsedStage1 = JSON.parse(stage1Response.text);
+      parsedStage1 = safeParseGeminiJson(stage1Response.text);
     }
 
     const rawTranscriptArr: any[] =
@@ -2573,7 +2660,7 @@ ATURAN EDITORIAL KETAT (WAJIB DIPATUHI 100%):
       });
     }
 
-    const parsedStage2 = JSON.parse(stage2Response.text);
+    const parsedStage2 = safeParseGeminiJson(stage2Response.text, { clips: [] });
     const rawSelectedClips: any[] = Array.isArray(parsedStage2?.clips) ? parsedStage2.clips : [];
 
     // Validate selected clips: snap to transcript sentence boundaries, enforce >= 12s (or full duration if < 12s), enforce non-overlapping, protect short videos (< 60s)
@@ -3123,7 +3210,7 @@ Return ONLY valid JSON in this exact structure:
       return res.status(502).json({ success: false, error: "Gemini tidak mengembalikan JSON." });
     }
 
-    const parsed = JSON.parse(response.text);
+    const parsed = safeParseGeminiJson(response.text);
     parsed.videoId = videoId;
     if (!parsed.thumbnailUrl) {
       parsed.thumbnailUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
@@ -3428,8 +3515,7 @@ Tugas Anda:
       },
     }, { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] });
 
-    const rawJson = (resp.text || "").trim();
-    const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
+    const parsed = safeParseGeminiJson(resp.text, { subtitles: [] });
     const subtitles = Array.isArray(parsed?.subtitles) ? parsed.subtitles : [];
 
     return res.json({
@@ -3522,8 +3608,7 @@ Return pure JSON with:
       { maxRetries: 0 }
     );
 
-    const rawJson = (resp.text || "{}").trim();
-    const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
+    const parsed = safeParseGeminiJson(resp.text, {});
     const box = parsed?.subjectBox || {};
     const safeBox = {
       ymin: Math.max(0, Math.min(950, Number(box.ymin) || 80)),
@@ -3620,7 +3705,7 @@ Return pure JSON with recommended adjustments:
         },
         { maxRetries: 1, fallbackTextModel: "gemini-3.1-flash-lite" }
       );
-      const parsed = JSON.parse((resp.text || "{}").trim());
+      const parsed = safeParseGeminiJson(resp.text, {});
       return res.json({ success: true, mode: "gemini_vision", adjustments: parsed });
     }
 
@@ -3808,10 +3893,9 @@ Buat paket copywriting teroptimasi per platform dengan gaya khas algoritma masin
       { fallbackTextModel: "gemini-3.1-flash-lite" }
     );
 
-    const rawJson = (resp.text || "{}").trim();
     let parsed: any = {};
     try {
-      parsed = JSON.parse(rawJson);
+      parsed = safeParseGeminiJson(resp.text, {});
     } catch {
       return res.status(500).json({
         success: false,
@@ -4297,7 +4381,7 @@ Perintah Edit Pengguna:
       { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] }
     );
 
-    const parsed = JSON.parse((resp.text || "{}").trim());
+    const parsed = safeParseGeminiJson(resp.text, {});
     const normalizedActions = normalizeAiEditStructuredClipNotes(
       cleanPrompt,
       parsed?.actions || {},
@@ -4433,8 +4517,7 @@ Aturan ketat:
       { maxRetries: 3, fallbackModels: ["gemini-3.1-flash-lite", "gemini-4-hydrogen"] }
     );
 
-    const rawJson = (resp.text || "{}").trim();
-    const parsed = JSON.parse(rawJson.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim());
+    const parsed = safeParseGeminiJson(resp.text, {});
 
     const offset = Math.max(0, Number(audioOffsetSeconds) || 0);
     const rawSegs = Array.isArray(parsed?.segments)

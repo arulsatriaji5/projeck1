@@ -28,6 +28,7 @@ interface SidebarProps {
   referencesCount: number;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  hideMobileBottomNav?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -37,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   referencesCount,
   isCollapsed,
   onToggleCollapse,
+  hideMobileBottomNav = false,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -78,6 +80,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Auto Publish',
       icon: CalendarCheck2,
     },
+  ];
+
+  const mobileBottomItems: Array<{
+    id: SidebarTabId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'projects', label: 'Projects', icon: FolderKanban },
+    { id: 'edit-manual', label: 'Edit Manual', icon: ImagePlay },
+    { id: 'transcribe', label: 'Auto Script', icon: FileText },
+    { id: 'auto-publish', label: 'Auto Upload', icon: CalendarCheck2 },
   ];
 
   const handleNavClick = (id: SidebarTabId) => {
@@ -349,14 +363,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          className="w-9 h-9 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center justify-center shadow-none transition-colors cursor-pointer"
-          aria-label="Buka navigasi"
-        >
-          <Menu className="w-[18px] h-[18px]" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleNavClick('references')}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              activeTab === 'references'
+                ? 'bg-[#2563EB] text-white'
+                : 'bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white'
+            }`}
+            title="Gudang Referensi"
+            aria-label="Gudang Referensi"
+          >
+            <FolderArchive className="w-[17px] h-[17px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNavClick('settings')}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              activeTab === 'settings'
+                ? 'bg-[#2563EB] text-white'
+                : 'bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white'
+            }`}
+            title="Settings"
+            aria-label="Settings"
+          >
+            <Settings className="w-[17px] h-[17px]" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="w-9 h-9 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center justify-center shadow-none transition-colors cursor-pointer"
+            aria-label="Buka navigasi"
+          >
+            <Menu className="w-[18px] h-[18px]" />
+          </button>
+        </div>
       </div>
 
       {/* Desktop Collapsible Sticky Rail */}
@@ -378,6 +420,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
           <div className="relative w-64 max-w-[80vw] h-full z-10">{renderMobileSidebar()}</div>
         </div>
+      )}
+
+      {/* Fixed Mobile Bottom Navbar (< 768px, 5 Main Menus) */}
+      {!hideMobileBottomNav && (
+        <nav
+          aria-label="Navigasi Utama Mobile"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-5 items-stretch px-1 shadow-[0_-4px_20px_rgba(10,25,47,0.06)]"
+        >
+          {mobileBottomItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-1 min-w-0 transition-colors cursor-pointer ${
+                  isActive ? 'text-[#2563EB] font-bold' : 'text-slate-500 font-semibold hover:text-[#0A192F]'
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px] shrink-0" />
+                <span className="text-[10.5px] leading-tight truncate max-w-full">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       )}
     </>
   );

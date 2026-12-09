@@ -5421,6 +5421,112 @@
       outline: none;
     }
 
+    .global-mobile-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 0.75rem;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .global-mobile-icon-btn:hover,
+    .global-mobile-icon-btn.active {
+      background-color: #2563EB;
+      color: #FFFFFF;
+      border-color: #2563EB;
+    }
+
+    /* Fixed Mobile Bottom Navigation Bar (5 Main Menus, < 768px) */
+    .mobile-bottom-navbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1035;
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background-color: rgba(255, 255, 255, 0.95);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid #E2E8F0;
+      box-shadow: 0 -4px 20px rgba(10, 25, 47, 0.06);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: stretch;
+    }
+
+    @media (min-width: 768px) {
+      .mobile-bottom-navbar {
+        display: none !important;
+      }
+    }
+
+    body.editor-full-workspace-open .mobile-bottom-navbar {
+      display: none !important;
+    }
+
+    .mobile-bottom-nav-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      color: #64748B;
+      font-size: 0.65rem;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      min-width: 0;
+      transition: color 0.15s ease, transform 0.12s ease;
+    }
+
+    .mobile-bottom-nav-btn i {
+      font-size: 1.12rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+
+    .mobile-bottom-nav-btn span {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-bottom-nav-btn.active {
+      color: #2563EB;
+      font-weight: 700;
+    }
+
+    .mobile-bottom-nav-btn.active i {
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 767.98px) {
+      .main-workspace:not(.editor-locked-mode) {
+        padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      body:not(.editor-full-workspace-open) #editorQuickLoaderPanel {
+        padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      body:not(.editor-full-workspace-open) .position-fixed.bottom-0.end-0 {
+        bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)) !important;
+      }
+    }
+
     .editor-mobile-res-select {
       background-color: #FFFFFF !important;
       color: #0A192F !important;
@@ -7497,13 +7603,21 @@
       <img src="/assets/aistudio/clipA_dae34944.png" alt="Logo ClipA Studio" width="34" height="34" class="flex-shrink-0" style="object-fit: contain;" />
       <span class="fs-5 text-nowrap" style="white-space: nowrap;">ClipA Studio</span>
     </a>
-    <button class="global-mobile-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Buka Menu">
-      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="4" y1="6" x2="20" y2="6"></line>
-        <line x1="4" y1="12" x2="20" y2="12"></line>
-        <line x1="4" y1="18" x2="20" y2="18"></line>
-      </svg>
-    </button>
+    <div class="d-flex align-items-center" style="gap: 0.45rem;">
+      <button type="button" class="global-mobile-icon-btn" data-nav="referensi" onclick="navigateToTab('referensi', 'view-references')" title="Gudang Referensi" aria-label="Gudang Referensi">
+        <i class="bi bi-folder2-open" style="font-size: 1rem;"></i>
+      </button>
+      <button type="button" class="global-mobile-icon-btn" data-nav="settings" onclick="navigateToTab('settings', 'view-settings')" title="Settings" aria-label="Settings">
+        <i class="bi bi-gear-fill" style="font-size: 1rem;"></i>
+      </button>
+      <button class="global-mobile-menu-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Buka Menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <!-- Sidebar Navigation (Fixed Desktop Collapsible Rail) -->
@@ -12264,6 +12378,30 @@
     </footer>
   </main>
 
+  <!-- Fixed Mobile Bottom Navigation Bar (< 768px, Hidden in Full Video/Photo Editor) -->
+  <nav id="mobileBottomNavbar" class="mobile-bottom-navbar" aria-label="Navigasi Utama Mobile">
+    <button type="button" class="mobile-bottom-nav-btn active" data-nav="home" onclick="navigateToTab('home', 'view-input')">
+      <i class="bi bi-house-door-fill"></i>
+      <span>Home</span>
+    </button>
+    <button type="button" class="mobile-bottom-nav-btn" data-nav="projects" onclick="navigateToTab('projects', 'view-projects')">
+      <i class="bi bi-folder2-open"></i>
+      <span>Projects</span>
+    </button>
+    <button type="button" class="mobile-bottom-nav-btn" data-nav="edit-manual" onclick="navigateToTab('edit-manual', 'view-editor')">
+      <i class="bi bi-scissors"></i>
+      <span>Edit Manual</span>
+    </button>
+    <button type="button" class="mobile-bottom-nav-btn" data-nav="transcribe" onclick="navigateToTab('transcribe', 'view-transcribe')">
+      <i class="bi bi-file-earmark-text"></i>
+      <span>Auto Script</span>
+    </button>
+    <button type="button" class="mobile-bottom-nav-btn" data-nav="auto-publish" onclick="navigateToTab('auto-publish', 'view-auto-publish')">
+      <i class="bi bi-calendar2-check"></i>
+      <span>Auto Upload</span>
+    </button>
+  </nav>
+
   <!-- Toast Notification Container -->
   <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
     <div id="appToast" class="toast align-items-center text-white bg-navy border-0 shadow" role="alert" aria-live="assertive" aria-atomic="true">
@@ -16791,9 +16929,16 @@
 
     // Navigasi Sidebar & Active State (Hanya tab aktif yang disorot)
     function setActiveNav(navKey) {
-      document.querySelectorAll(".sidebar-nav .nav-link").forEach(function (el) {
+      document.querySelectorAll(".sidebar-nav .nav-link, .mobile-bottom-nav-btn, .global-mobile-icon-btn").forEach(function (el) {
         el.classList.toggle("active", el.getAttribute("data-nav") === navKey);
       });
+    }
+
+    function syncMobileBottomNavbarVisibility() {
+      const editorView = document.getElementById("view-editor");
+      const isEditorOpen = Boolean(editorView && !editorView.classList.contains("d-none"));
+      const isFullWorkspace = isEditorOpen && (editorMediaMode === "video" || editorMediaMode === "photo");
+      document.body.classList.toggle("editor-full-workspace-open", isFullWorkspace);
     }
 
     let editorMediaMode = "entry"; // "entry" | "photo" | "video"
@@ -16898,6 +17043,7 @@
           fileLabel.textContent = "Pilih mode Edit Foto atau Edit Video";
         }
       }
+      syncMobileBottomNavbarVisibility();
     }
 
     function exitEditorSubWorkspace() {
@@ -17083,6 +17229,10 @@
         sfxEvents: [],
         videoSegments: [{
           id: "vseg-main-" + Date.now(),
+          timelineStart: 0,
+          timelineEnd: initDur,
+          sourceStart: 0,
+          sourceEnd: initDur,
           start: 0,
           end: initDur,
           sourceOffset: 0,
@@ -17118,7 +17268,10 @@
           newClip.end_sec = safeDur;
           newClip.range = "00:00 - " + formatSeconds(safeDur);
           if (Array.isArray(newClip.videoSegments) && newClip.videoSegments[0]) {
+            newClip.videoSegments[0].timelineEnd = safeDur;
             newClip.videoSegments[0].end = safeDur;
+            newClip.videoSegments[0].sourceEnd = (Number(newClip.videoSegments[0].sourceStart) || 0) + safeDur;
+            newClip.videoSegments[0]._filmstripFrames = null;
           }
           if (activeClip && activeClip.id === newClip.id) {
             activeSegmentDuration = safeDur;
@@ -17196,6 +17349,7 @@
         mainWorkspace.classList.toggle("editor-locked-mode", isEditor);
       }
       document.body.classList.toggle("editor-mobile-locked", isEditor);
+      syncMobileBottomNavbarVisibility();
       if (!isEditor) {
         closeEditorBottomDrawer();
         if (typeof closePhotoBottomDrawer === "function") closePhotoBottomDrawer();
@@ -19446,7 +19600,17 @@
           musicTracks: [],
           sfxEvents: [],
           videoSegments: [
-            { id: "vseg-" + clipId + "-1", start: 0, end: segDur, sourceOffset: 0, label: item.title || ("Klip #" + (idx + 1)) }
+            {
+              id: "vseg-" + clipId + "-1",
+              timelineStart: 0,
+              timelineEnd: segDur,
+              sourceStart: safeStart,
+              sourceEnd: Math.round((safeStart + segDur) * 100) / 100,
+              start: 0,
+              end: segDur,
+              sourceOffset: 0,
+              label: item.title || ("Klip #" + (idx + 1))
+            }
           ],
           subtitles: filteredSubs,
           broll_moments: filteredBrolls
@@ -20095,19 +20259,116 @@
       }
     }
 
+    function getSegmentTimelineStart(seg) {
+      if (!seg) return 0;
+      const val = seg.timelineStart !== undefined ? Number(seg.timelineStart) : Number(seg.start);
+      return Number.isFinite(val) ? Math.max(0, val) : 0;
+    }
+
+    function getSegmentTimelineEnd(seg, fallbackEnd) {
+      if (!seg) return Number(fallbackEnd) || 0;
+      const tlStart = getSegmentTimelineStart(seg);
+      const raw = seg.timelineEnd !== undefined ? Number(seg.timelineEnd) : Number(seg.end);
+      return Number.isFinite(raw) ? Math.max(tlStart + 0.1, raw) : Math.max(tlStart + 0.1, Number(fallbackEnd) || (tlStart + 0.4));
+    }
+
+    function getSegmentSourceStart(seg, clipStartSec) {
+      if (!seg) return Number(clipStartSec) || 0;
+      if (seg.sourceStart !== undefined && Number.isFinite(Number(seg.sourceStart))) {
+        return Math.max(0, Number(seg.sourceStart));
+      }
+      const tlStart = getSegmentTimelineStart(seg);
+      const offsetVal = seg.sourceOffset !== undefined && Number.isFinite(Number(seg.sourceOffset))
+        ? Number(seg.sourceOffset)
+        : tlStart;
+      return Math.max(0, (Number(clipStartSec) || 0) + offsetVal);
+    }
+
+    function getSegmentSourceEnd(seg, clipStartSec, fallbackEnd) {
+      if (!seg) return Number(fallbackEnd) || 0;
+      const srcStart = getSegmentSourceStart(seg, clipStartSec);
+      if (seg.sourceEnd !== undefined && Number.isFinite(Number(seg.sourceEnd))) {
+        return Math.max(srcStart + 0.1, Number(seg.sourceEnd));
+      }
+      const dur = Math.max(0.1, getSegmentTimelineEnd(seg, fallbackEnd) - getSegmentTimelineStart(seg));
+      return Math.round((srcStart + dur) * 100) / 100;
+    }
+
+    function normalizeClipVideoSegments(clip) {
+      if (!clip) return [];
+      const clipStartSec = Math.max(0, Number(clip.start_sec) || 0);
+      const segDur = Math.max(0.5, (Number(clip.end_sec) || (clipStartSec + 30)) - clipStartSec);
+      if (!Array.isArray(clip.videoSegments) || clip.videoSegments.length === 0) {
+        clip.videoSegments = [{
+          id: "vseg-" + (clip.id || "main") + "-1",
+          timelineStart: 0,
+          timelineEnd: segDur,
+          sourceStart: clipStartSec,
+          sourceEnd: Math.round((clipStartSec + segDur) * 100) / 100,
+          start: 0,
+          end: segDur,
+          sourceOffset: 0,
+          label: clip.title || "Klip Utama"
+        }];
+      } else {
+        clip.videoSegments.forEach(function (v) {
+          const tlStart = getSegmentTimelineStart(v);
+          const tlEnd = getSegmentTimelineEnd(v, tlStart + segDur);
+          const srcStart = getSegmentSourceStart(v, clipStartSec);
+          const srcEnd = getSegmentSourceEnd(v, clipStartSec, tlEnd);
+          v.timelineStart = Math.round(tlStart * 100) / 100;
+          v.timelineEnd = Math.round(tlEnd * 100) / 100;
+          v.sourceStart = Math.round(srcStart * 100) / 100;
+          v.sourceEnd = Math.round(srcEnd * 100) / 100;
+          v.start = v.timelineStart;
+          v.end = v.timelineEnd;
+          v.sourceOffset = Math.max(0, Math.round((v.sourceStart - clipStartSec) * 100) / 100);
+        });
+        clip.videoSegments.sort(function (a, b) {
+          return getSegmentTimelineStart(a) - getSegmentTimelineStart(b);
+        });
+      }
+      return clip.videoSegments;
+    }
+
     function resolveTimelineVideoMapping(clip, relSec) {
       if (!clip || !Array.isArray(clip.videoSegments) || clip.videoSegments.length === 0) {
-        return { seg: null, sourceTimeSec: (clip ? clip.start_sec : 0) + Math.max(0, relSec) };
+        return { seg: null, segIndex: -1, nextSeg: null, sourceTimeSec: (clip ? Number(clip.start_sec) || 0 : 0) + Math.max(0, Number(relSec) || 0) };
       }
-      const seg = clip.videoSegments.find(function (v) {
-        return relSec >= v.start - 0.02 && relSec <= v.end + 0.02;
-      });
-      if (!seg) return null;
-      const offsetInSeg = Math.max(0, relSec - seg.start);
-      const baseSrcOffset = seg.sourceOffset !== undefined ? seg.sourceOffset : seg.start;
+      const segs = normalizeClipVideoSegments(clip);
+      const t = Math.max(0, Number(relSec) || 0);
+      let matchedIdx = -1;
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        const tlStart = getSegmentTimelineStart(s);
+        const tlEnd = getSegmentTimelineEnd(s);
+        const isLast = i === segs.length - 1;
+        if (t >= tlStart - 0.002 && (isLast ? t <= tlEnd + 0.05 : t < tlEnd - 0.0005)) {
+          matchedIdx = i;
+          break;
+        }
+      }
+      if (matchedIdx === -1) {
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          const tlStart = getSegmentTimelineStart(s);
+          const tlEnd = getSegmentTimelineEnd(s);
+          if (t >= tlStart - 0.02 && t <= tlEnd + 0.02) {
+            matchedIdx = i;
+          }
+        }
+      }
+      if (matchedIdx === -1) return null;
+      const seg = segs[matchedIdx];
+      const tlStart = getSegmentTimelineStart(seg);
+      const tlEnd = getSegmentTimelineEnd(seg);
+      const srcStart = getSegmentSourceStart(seg, clip.start_sec);
+      const offsetInSeg = Math.max(0, Math.min(Math.max(0, tlEnd - tlStart), t - tlStart));
       return {
         seg: seg,
-        sourceTimeSec: clip.start_sec + baseSrcOffset + offsetInSeg
+        segIndex: matchedIdx,
+        nextSeg: segs[matchedIdx + 1] || null,
+        sourceTimeSec: Math.round((srcStart + offsetInSeg) * 1000) / 1000
       };
     }
 
@@ -22587,7 +22848,7 @@
           }
           relElapsed += dtReal * effSpeed;
 
-          if (!hiddenVideo || hiddenVideo.ended || relElapsed >= totalClipDuration) {
+          if (!hiddenVideo || relElapsed >= totalClipDuration) {
             isStopped = true;
             if (hiddenVideo) hiddenVideo.pause();
             updateClipDownloadProgress(clip.id, 99, true);
@@ -22607,9 +22868,16 @@
           }
 
           const segMap = resolveTimelineVideoMapping(clip, relElapsed);
-          if (segMap && !hiddenVideo.seeking) {
-            if (useManualStep || Math.abs(hiddenVideo.currentTime - segMap.sourceTimeSec) > 0.25) {
-              hiddenVideo.currentTime = segMap.sourceTimeSec;
+          if (segMap) {
+            if (hiddenVideo.ended && relElapsed < totalClipDuration - 0.12) {
+              try {
+                hiddenVideo.currentTime = segMap.sourceTimeSec;
+                if (!useManualStep) hiddenVideo.play().catch(function () {});
+              } catch (e) {}
+            } else if (!hiddenVideo.seeking) {
+              if (useManualStep || Math.abs(hiddenVideo.currentTime - segMap.sourceTimeSec) > 0.22) {
+                hiddenVideo.currentTime = segMap.sourceTimeSec;
+              }
             }
           }
 
@@ -23196,13 +23464,15 @@
         const prevVideoUrl = activeClip.videoUrl || "";
         const prevStartSec = Number(activeClip.start_sec) || 0;
         const prevEndSec = Number(activeClip.end_sec) || 30;
+        const prevSegSig = (Array.isArray(activeClip.videoSegments) ? activeClip.videoSegments : []).map(function (s) {
+          return [s.id, getSegmentTimelineStart(s), getSegmentTimelineEnd(s), getSegmentSourceStart(s, prevStartSec), getSegmentSourceEnd(s, prevStartSec)].join(":");
+        }).join("|");
         activeClip.source = snap.source || "auto_clip";
         activeClip.title = snap.title;
         activeClip.hook_headline = snap.hook_headline;
         if (snap.start_sec !== undefined) activeClip.start_sec = Number(snap.start_sec) || 0;
         if (snap.end_sec !== undefined) activeClip.end_sec = Math.max((Number(snap.start_sec) || 0) + 1.5, Number(snap.end_sec) || 30);
         if (snap.sourceDuration !== undefined) activeClip.sourceDuration = Number(snap.sourceDuration) || 0;
-        activeSegmentDuration = Math.max(1.5, Number(activeClip.end_sec || 30) - Number(activeClip.start_sec || 0));
         activeClip.style = snap.style;
         activeClip.effects = snap.effects;
         if (snap.videoUrl !== undefined) activeClip.videoUrl = snap.videoUrl;
@@ -23245,6 +23515,11 @@
         activeClip.broll_moments = snap.broll_moments || [];
         activeClip.subtitles = snap.subtitles || [];
         activeClip.videoSegments = snap.videoSegments || [];
+        normalizeClipVideoSegments(activeClip);
+        const snapLastSeg = activeClip.videoSegments[activeClip.videoSegments.length - 1];
+        activeSegmentDuration = snapLastSeg
+          ? Math.max(0.5, getSegmentTimelineEnd(snapLastSeg))
+          : Math.max(1.5, Number(activeClip.end_sec || 30) - Number(activeClip.start_sec || 0));
         activeClip.musicTracks = snap.musicTracks || [];
         activeClip.sfxEvents = snap.sfxEvents || [];
         editorLastBrollId = "";
@@ -23256,8 +23531,12 @@
           fileLabel.textContent = "Video: " + activeClip.title;
         }
         syncStageAspectDimensions();
+        const nextSegSig = activeClip.videoSegments.map(function (s) {
+          return [s.id, getSegmentTimelineStart(s), getSegmentTimelineEnd(s), getSegmentSourceStart(s, activeClip.start_sec), getSegmentSourceEnd(s, activeClip.start_sec)].join(":");
+        }).join("|");
         const rangeChanged = Math.abs(prevStartSec - (Number(activeClip.start_sec) || 0)) > 0.05 ||
-          Math.abs(prevEndSec - (Number(activeClip.end_sec) || 30)) > 0.05;
+          Math.abs(prevEndSec - (Number(activeClip.end_sec) || 30)) > 0.05 ||
+          prevSegSig !== nextSegSig;
         if (((activeClip.videoUrl || "") !== prevVideoUrl || rangeChanged) && activeClip.videoUrl) {
           const videoEl = document.getElementById("editorVideoPlayer");
           const blurEl = document.getElementById("editorBgBlurVideo");
@@ -23301,7 +23580,12 @@
               ensureVideoFilmstripThumbnails(activeClip);
             }
           } else {
-            seekEditorTime(0);
+            activeClip.videoSegments.forEach(function (v) { v._filmstripFrames = null; });
+            const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
+            [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
+              if (rulerSpans[idx]) rulerSpans[idx].textContent = formatSeconds(activeSegmentDuration * frac);
+            });
+            seekEditorTime(Math.min(editorCurrentTime, activeSegmentDuration));
             if (typeof remapClipFilmstripCacheForRange === "function") {
               remapClipFilmstripCacheForRange(activeClip);
             }
@@ -24738,19 +25022,7 @@
         enforceSequentialAntiSquashSubtitles(clip.subtitles, clip.start_sec, segDur);
       }
 
-      if (!Array.isArray(clip.videoSegments) || clip.videoSegments.length === 0) {
-        clip.videoSegments = [{
-          id: "vseg-" + clip.id + "-1",
-          start: 0,
-          end: segDur,
-          sourceOffset: 0,
-          label: clip.title || "Klip Utama"
-        }];
-      } else {
-        clip.videoSegments.forEach(function (v) {
-          if (v.sourceOffset === undefined) v.sourceOffset = v.start || 0;
-        });
-      }
+      normalizeClipVideoSegments(clip);
 
       if (!Array.isArray(clip.musicTracks)) clip.musicTracks = [];
       clip.musicTracks.forEach(function (m) {
@@ -25340,7 +25612,12 @@
 
       activeClip = found;
       ensureActiveClipEditorArrays(activeClip);
-      activeSegmentDuration = Math.max(1.5, activeClip.end_sec - activeClip.start_sec);
+      const initLastSeg = activeClip.videoSegments && activeClip.videoSegments.length > 0
+        ? activeClip.videoSegments[activeClip.videoSegments.length - 1]
+        : null;
+      activeSegmentDuration = initLastSeg
+        ? Math.max(0.5, getSegmentTimelineEnd(initLastSeg))
+        : Math.max(1.5, activeClip.end_sec - activeClip.start_sec);
 
       selectedSubtitleId = activeClip.subtitles[0] ? activeClip.subtitles[0].id : null;
       selectedHookId = activeClip.hookOverlays[0] ? activeClip.hookOverlays[0].id : null;
@@ -26267,9 +26544,18 @@
 
       try {
         setSubProgress(4, "Menyiapkan audio...", false);
+        const segListForSub = normalizeClipVideoSegments(activeClip);
+        const firstSubSeg = segListForSub[0] || null;
+        const lastSubSeg = segListForSub.length > 0 ? segListForSub[segListForSub.length - 1] : null;
+        const extractStartBase = firstSubSeg
+          ? Math.min.apply(null, segListForSub.map(function (s) { return getSegmentSourceStart(s, activeClip.start_sec); }))
+          : Math.max(0, Number(activeClip.start_sec) || 0);
+        const extractEndBase = lastSubSeg
+          ? Math.max.apply(null, segListForSub.map(function (s) { return getSegmentSourceEnd(s, activeClip.start_sec, activeSegmentDuration); }))
+          : Math.max(extractStartBase + 1.0, Number(activeClip.end_sec) || (extractStartBase + activeSegmentDuration));
         const payload = {
-          startSec: Number(activeClip.start_sec) || 0,
-          endSec: Number(activeClip.end_sec) || Math.max(3, activeSegmentDuration),
+          startSec: extractStartBase,
+          endSec: extractEndBase,
           fileName: activeClip.title || "Clip Video",
           sourceMode: SUBTITLE_AUTO_CONFIG.sourceMode || "all",
           sourceLanguage: SUBTITLE_AUTO_CONFIG.language || "auto"
@@ -26281,8 +26567,8 @@
         );
         if (mediaSource.url || mediaSource.file) {
           startSmoothRamp(16, 46, "Mengekstrak audio...");
-          const clipStartVal = Math.max(0, Number(activeClip.start_sec) || 0);
-          const clipEndVal = Math.max(clipStartVal + 1.0, Number(activeClip.end_sec) || (clipStartVal + activeSegmentDuration));
+          const clipStartVal = Math.max(0, extractStartBase);
+          const clipEndVal = Math.max(clipStartVal + 1.0, extractEndBase);
           const extracted = await extractLocalAudioWavBase64(mediaSource.file, mediaSource.url, clipStartVal, {
             maxDurationSec: Math.min(340, (clipEndVal - clipStartVal) + 1.5),
             mimeType: mediaSource.mimeType,
@@ -26294,9 +26580,9 @@
           }
           payload.audioBase64 = extracted.audioBase64;
           payload.audioMimeType = extracted.audioMimeType || "audio/wav";
-          if (!extracted.isRawMediaFallback && extracted.audioOffsetSeconds > 0 && Number(activeClip.start_sec) >= extracted.audioOffsetSeconds) {
-            payload.startSec = Math.max(0, Number(activeClip.start_sec) - extracted.audioOffsetSeconds);
-            payload.endSec = Math.max(payload.startSec + 1, Number(activeClip.end_sec) - extracted.audioOffsetSeconds);
+          if (!extracted.isRawMediaFallback && extracted.audioOffsetSeconds > 0 && clipStartVal >= extracted.audioOffsetSeconds) {
+            payload.startSec = Math.max(0, clipStartVal - extracted.audioOffsetSeconds);
+            payload.endSec = Math.max(payload.startSec + 1, clipEndVal - extracted.audioOffsetSeconds);
           }
         } else if (activeClip.videoId) {
           payload.videoId = activeClip.videoId;
@@ -26342,16 +26628,30 @@
         const styleMeta = SUBTITLE_STYLE_META[chosenTplId] || SUBTITLE_STYLE_META[activeClip.style] || SUBTITLE_STYLE_META.blue_pill_1baris;
         if (SUBTITLE_STYLE_META[chosenTplId]) activeClip.style = chosenTplId;
 
-        const offsetShift = (activeClip.videoUrl && payload.startSec !== Number(activeClip.start_sec))
-          ? (Number(activeClip.start_sec) - payload.startSec)
+        const offsetShift = (activeClip.videoUrl && payload.startSec !== extractStartBase)
+          ? (extractStartBase - payload.startSec)
           : 0;
+        const mapSourceTimeToTimelineAbs = function (srcT) {
+          for (let si = 0; si < segListForSub.length; si++) {
+            const seg = segListForSub[si];
+            const sS = getSegmentSourceStart(seg, activeClip.start_sec);
+            const sE = getSegmentSourceEnd(seg, activeClip.start_sec, activeSegmentDuration);
+            if (srcT >= sS - 0.15 && srcT <= sE + 0.15) {
+              const tlRel = getSegmentTimelineStart(seg) + Math.max(0, Math.min(sE - sS, srcT - sS));
+              return (Number(activeClip.start_sec) || 0) + tlRel;
+            }
+          }
+          return (Number(activeClip.start_sec) || 0) + Math.max(0, srcT - extractStartBase);
+        };
         const shiftedSubs = rawSubs.map(function (s, idx) {
-          const sStart = (Number(s.start_sec) || 0) + offsetShift;
-          const sEnd = (Number(s.end_sec) || (sStart + 1.5)) + offsetShift;
+          const absSrcS = (Number(s.start_sec) || 0) + offsetShift;
+          const absSrcE = (Number(s.end_sec) || (absSrcS + 1.5)) + offsetShift;
+          const mappedS = mapSourceTimeToTimelineAbs(absSrcS);
+          const mappedE = Math.max(mappedS + 0.25, mapSourceTimeToTimelineAbs(absSrcE));
           return {
             id: "sub-ai-auto-" + idx + "-" + Date.now(),
-            start_sec: sStart,
-            end_sec: sEnd,
+            start_sec: mappedS,
+            end_sec: mappedE,
             text: String(s.text || "").trim()
           };
         });
@@ -26501,8 +26801,14 @@
               activeClip.end_sec = nextDur;
               activeSegmentDuration = nextDur;
               if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments[0]) {
+                activeClip.videoSegments[0].timelineStart = 0;
+                activeClip.videoSegments[0].timelineEnd = nextDur;
+                activeClip.videoSegments[0].sourceStart = 0;
+                activeClip.videoSegments[0].sourceEnd = nextDur;
                 activeClip.videoSegments[0].start = 0;
                 activeClip.videoSegments[0].end = nextDur;
+                activeClip.videoSegments[0].sourceOffset = 0;
+                activeClip.videoSegments[0]._filmstripFrames = null;
               }
               const rulerSpans = document.querySelectorAll("#timelineRulerTicks span");
               [0, 0.25, 0.5, 0.75, 1].forEach(function (frac, idx) {
@@ -29875,38 +30181,83 @@
     function commitMagneticVideoTimelineSnap(options) {
       if (!activeClip) return;
       ensureActiveClipEditorArrays(activeClip);
-      const segs = Array.isArray(activeClip.videoSegments) ? activeClip.videoSegments : [];
+      const segs = normalizeClipVideoSegments(activeClip);
       if (segs.length === 0) return;
 
-      segs.sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
+      const clipBaseStart = Math.max(0, Number(activeClip.start_sec) || 0);
+      segs.sort(function (a, b) {
+        return getSegmentTimelineStart(a) - getSegmentTimelineStart(b);
+      });
       const firstSeg = segs[0];
       const origSegStart = options && options.origStart !== undefined ? Number(options.origStart) : 0;
-      const newFirstStart = Math.max(0, Number(firstSeg.start) || 0);
+      const newFirstStart = Math.max(0, getSegmentTimelineStart(firstSeg));
       const leftCutShift = Math.round((newFirstStart - origSegStart) * 100) / 100;
+      const deletedRange = options && options.deletedRange
+        ? {
+            start: Math.max(0, Number(options.deletedRange.start) || 0),
+            end: Math.max(0, Number(options.deletedRange.end) || 0)
+          }
+        : null;
 
-      // Snap all video segments magnetically from 00:00 with zero left or inter-clip gaps
+      // Magnetic ripple: snap timelineStart/timelineEnd tightly from 00:00 WITHOUT resetting sourceStart/sourceEnd
       let cursor = 0;
       segs.forEach(function (v) {
-        const vDur = Math.max(0.4, (Number(v.end) || 0) - (Number(v.start) || 0));
-        v.start = Math.round(cursor * 10) / 10;
-        v.end = Math.round((cursor + vDur) * 10) / 10;
-        cursor = v.end;
+        const srcStart = getSegmentSourceStart(v, clipBaseStart);
+        const srcEnd = getSegmentSourceEnd(v, clipBaseStart, getSegmentTimelineEnd(v));
+        const vDur = Math.max(0.4, Math.round((srcEnd - srcStart) * 100) / 100);
+        v.timelineStart = Math.round(cursor * 100) / 100;
+        v.timelineEnd = Math.round((cursor + vDur) * 100) / 100;
+        v.sourceStart = Math.round(srcStart * 100) / 100;
+        v.sourceEnd = Math.round((v.sourceStart + vDur) * 100) / 100;
+        v.start = v.timelineStart;
+        v.end = v.timelineEnd;
+        v.sourceOffset = Math.max(0, Math.round((v.sourceStart - clipBaseStart) * 100) / 100);
+        cursor = v.timelineEnd;
       });
 
-      if (segs.length === 1) {
-        const onlySeg = segs[0];
-        const offsetDelta = Number(onlySeg.sourceOffset) || 0;
-        if (offsetDelta > 0) {
-          activeClip.start_sec = Math.round(Math.max(0, (Number(activeClip.start_sec) || 0) + offsetDelta) * 100) / 100;
-          onlySeg.sourceOffset = 0;
-        }
-      }
-
-      const newTotalDur = Math.max(0.5, Math.round(cursor * 10) / 10);
+      const newTotalDur = Math.max(0.5, Math.round(cursor * 100) / 100);
       activeClip._userOrAiTrimmed = true;
       activeSegmentDuration = newTotalDur;
-      activeClip.end_sec = Math.round(((Number(activeClip.start_sec) || 0) + newTotalDur) * 100) / 100;
+      activeClip.end_sec = Math.round((clipBaseStart + newTotalDur) * 100) / 100;
       activeClip.duration = formatSeconds(newTotalDur);
+
+      const computeRippledBounds = function (s0, e0, minItemDur) {
+        const minD = minItemDur || 0.15;
+        if (deletedRange && deletedRange.end > deletedRange.start + 0.02) {
+          const cutS = deletedRange.start;
+          const cutE = deletedRange.end;
+          const cutDur = cutE - cutS;
+          let ns = s0;
+          let ne = e0;
+          if (e0 <= cutS) {
+            ns = s0;
+            ne = e0;
+          } else if (s0 >= cutE) {
+            ns = s0 - cutDur;
+            ne = e0 - cutDur;
+          } else if (s0 >= cutS && e0 <= cutE) {
+            return null;
+          } else if (s0 < cutS && e0 > cutE) {
+            ns = s0;
+            ne = e0 - cutDur;
+          } else if (s0 < cutS) {
+            ns = s0;
+            ne = cutS;
+          } else {
+            ns = cutS;
+            ne = e0 - cutDur;
+          }
+          ns = Math.round(Math.max(0, ns) * 100) / 100;
+          ne = Math.round(Math.min(newTotalDur, ne) * 100) / 100;
+          if (ne - ns < minD) return null;
+          return { start: ns, end: ne };
+        }
+        const shift = Math.max(0, leftCutShift);
+        const ns = Math.round(Math.max(0, s0 - shift) * 100) / 100;
+        const ne = Math.round(Math.min(newTotalDur, e0 - shift) * 100) / 100;
+        if (ne - ns < minD) return null;
+        return { start: ns, end: ne };
+      };
 
       const shiftAndClampTimedList = function (list, minItemDur) {
         if (!Array.isArray(list)) return [];
@@ -29914,13 +30265,12 @@
         return list.filter(function (item) {
           const s0 = Math.max(0, Number(item.start) || 0);
           const e0 = Math.max(s0 + minD, Number(item.end) || (s0 + minD));
-          const ns = Math.round(Math.max(0, s0 - Math.max(0, leftCutShift)) * 10) / 10;
-          const ne = Math.round(Math.min(newTotalDur, e0 - Math.max(0, leftCutShift)) * 10) / 10;
-          if (ne - ns < minD) return false;
-          item.start = ns;
-          item.end = ne;
-          item.start_sec = Math.round((activeClip.start_sec + ns) * 100) / 100;
-          item.end_sec = Math.round((activeClip.start_sec + ne) * 100) / 100;
+          const nextB = computeRippledBounds(s0, e0, minD);
+          if (!nextB) return false;
+          item.start = nextB.start;
+          item.end = nextB.end;
+          item.start_sec = Math.round((clipBaseStart + nextB.start) * 100) / 100;
+          item.end_sec = Math.round((clipBaseStart + nextB.end) * 100) / 100;
           return true;
         });
       };
@@ -29935,11 +30285,10 @@
         activeClip.motionGraphics = activeClip.motionGraphics.filter(function (mg) {
           const st0 = Math.max(0, Number(mg.startTime) || 0);
           const en0 = st0 + Math.max(0.5, Number(mg.duration) || 3);
-          const ns = Math.max(0, st0 - Math.max(0, leftCutShift));
-          const ne = Math.min(newTotalDur, en0 - Math.max(0, leftCutShift));
-          if (ne - ns < 0.25) return false;
-          mg.startTime = Math.round(ns * 10) / 10;
-          mg.duration = Math.round(Math.max(0.5, ne - ns) * 10) / 10;
+          const nextB = computeRippledBounds(st0, en0, 0.25);
+          if (!nextB) return false;
+          mg.startTime = Math.round(nextB.start * 100) / 100;
+          mg.duration = Math.round(Math.max(0.5, nextB.end - nextB.start) * 100) / 100;
           return true;
         });
       }
@@ -29968,19 +30317,33 @@
       if (!activeClip) return;
       const seg = activeClip.videoSegments.find(function (v) { return v.id === selectedVideoSegmentId; });
       if (!seg) return;
-      const oldStart = seg.start;
-      const maxSourceAvail = activeClip.sourceDuration && activeClip.sourceDuration > 0
-        ? Math.max(activeSegmentDuration, activeClip.sourceDuration - (Number(activeClip.start_sec) || 0))
-        : activeSegmentDuration;
-      const newStart = Math.max(0, Math.min(maxSourceAvail - 0.4, Math.round((Number(document.getElementById("propVideoStart").value) || 0) * 10) / 10));
-      const newEnd = Math.min(maxSourceAvail, Math.max(newStart + 0.4, Math.round((Number(document.getElementById("propVideoEnd").value) || (newStart + 2.0)) * 10) / 10));
-      seg.sourceOffset = Math.max(0, (seg.sourceOffset !== undefined ? seg.sourceOffset : oldStart) + (newStart - oldStart));
+      const oldTlStart = getSegmentTimelineStart(seg);
+      const oldTlEnd = getSegmentTimelineEnd(seg, activeSegmentDuration);
+      const oldSrcStart = getSegmentSourceStart(seg, activeClip.start_sec);
+      const oldSrcEnd = getSegmentSourceEnd(seg, activeClip.start_sec, oldTlEnd);
+      const srcDur = Number(activeClip.sourceDuration) || 0;
+      const maxSegDurAvail = srcDur > 0
+        ? Math.max(0.4, srcDur - oldSrcStart)
+        : Math.max(activeSegmentDuration, oldTlEnd - oldTlStart);
+      const maxTimelineEnd = oldTlStart + maxSegDurAvail;
+      const newStart = Math.max(0, Math.min(oldTlEnd - 0.4, Math.round((Number(document.getElementById("propVideoStart").value) || 0) * 100) / 100));
+      const newEnd = Math.min(maxTimelineEnd, Math.max(newStart + 0.4, Math.round((Number(document.getElementById("propVideoEnd").value) || (newStart + 2.0)) * 100) / 100));
+      const deltaStart = newStart - oldTlStart;
+      seg.sourceStart = Math.max(0, Math.round((oldSrcStart + deltaStart) * 100) / 100);
+      seg.sourceEnd = Math.min(srcDur > 0 ? srcDur : 999999, Math.max(seg.sourceStart + 0.4, Math.round((seg.sourceStart + (newEnd - newStart)) * 100) / 100));
+      seg.timelineStart = newStart;
+      seg.timelineEnd = newEnd;
       seg.start = newStart;
       seg.end = newEnd;
-      commitMagneticVideoTimelineSnap({ origStart: oldStart });
+      seg.sourceOffset = Math.max(0, Math.round((seg.sourceStart - (Number(activeClip.start_sec) || 0)) * 100) / 100);
+      seg._filmstripFrames = null;
+      commitMagneticVideoTimelineSnap({
+        origStart: oldTlStart,
+        deletedRange: deltaStart > 0.02 ? { start: oldTlStart, end: newStart } : null
+      });
       const infoEl = document.getElementById("editorVideoSegmentInfo");
       if (infoEl) {
-        infoEl.textContent = "Segmen aktif: " + formatSeconds(seg.start) + " – " + formatSeconds(seg.end) + " (" + seg.label + ")";
+        infoEl.textContent = "Segmen aktif: " + formatSeconds(seg.timelineStart) + " – " + formatSeconds(seg.timelineEnd) + " (" + seg.label + ")";
       }
     }
 
@@ -30768,34 +31131,58 @@
       return sample.dataUrl;
     }
 
-    function remapClipFilmstripCacheForRange(clip) {
+    function getSegmentFilmstripFramesFromCache(clip, srcStart, srcEnd, count) {
+      const targetCount = count || 6;
       if (!clip) return [];
       const cache = clip._filmstripCache;
       if (cache && cache.srcUrl === clip.videoUrl && Array.isArray(cache.entries) && cache.entries.length > 0) {
-        const startS = Math.max(0, Number(clip.start_sec) || 0);
-        const endS = Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15));
-        const minBrightT = Math.max(0.35, startS - 0.25);
+        const startS = Math.max(0, Number(srcStart) || 0);
+        const endS = Math.max(startS + 0.3, Number(srcEnd) || (startS + 15));
         const inRange = cache.entries.filter(function (it) {
-          return it.timeSec >= minBrightT && it.timeSec <= endS + 0.5;
+          return it.timeSec >= Math.max(0, startS - 0.25) && it.timeSec <= endS + 0.35;
         });
-        const pool = inRange.length > 0 ? inRange : cache.entries;
-        const firstT = Math.max(0.4, startS + (endS - startS) * 0.08);
-        const lastT = Math.max(firstT + 0.2, endS - (endS - startS) * 0.08);
-        const mapped = Array.from({ length: 6 }, function (_, idx) {
-          const targetT = firstT + (lastT - firstT) * (idx / 5);
-          let best = pool[0];
+        if (inRange.length === 0) return [];
+        const span = Math.max(0.3, endS - startS);
+        const firstT = startS + span * 0.08;
+        const lastT = Math.max(firstT + 0.1, endS - span * 0.08);
+        return Array.from({ length: targetCount }, function (_, idx) {
+          const targetT = targetCount > 1 ? firstT + (lastT - firstT) * (idx / (targetCount - 1)) : firstT;
+          let best = inRange[0];
           let bestDist = Math.abs(best.timeSec - targetT);
-          for (let k = 1; k < pool.length; k++) {
-            const d = Math.abs(pool[k].timeSec - targetT);
+          for (let k = 1; k < inRange.length; k++) {
+            const d = Math.abs(inRange[k].timeSec - targetT);
             if (d < bestDist) {
-              best = pool[k];
+              best = inRange[k];
               bestDist = d;
             }
           }
           return best.dataUrl;
         });
-        clip._filmstripFrames = mapped;
-        return mapped;
+      }
+      return [];
+    }
+
+    function remapClipFilmstripCacheForRange(clip) {
+      if (!clip) return [];
+      const segs = normalizeClipVideoSegments(clip);
+      let firstSegFrames = [];
+      segs.forEach(function (seg, idx) {
+        const srcS = getSegmentSourceStart(seg, clip.start_sec);
+        const srcE = getSegmentSourceEnd(seg, clip.start_sec);
+        const mappedSeg = getSegmentFilmstripFramesFromCache(clip, srcS, srcE, 6);
+        if (mappedSeg.length > 0) {
+          seg._filmstripFrames = mappedSeg;
+          if (idx === 0) firstSegFrames = mappedSeg;
+        }
+      });
+      if (firstSegFrames.length > 0) {
+        clip._filmstripFrames = firstSegFrames;
+        return firstSegFrames;
+      }
+      const mappedWhole = getSegmentFilmstripFramesFromCache(clip, Number(clip.start_sec) || 0, Number(clip.end_sec) || 15, 6);
+      if (mappedWhole.length > 0) {
+        clip._filmstripFrames = mappedWhole;
+        return mappedWhole;
       }
       const liveVid = document.getElementById("editorVideoPlayer");
       if (activeClip && activeClip.id === clip.id && liveVid && liveVid.readyState >= 2) {
@@ -30821,16 +31208,22 @@
       });
     }
 
-    // Track 1: Segmen Video Utama + Thumbnail Filmstrip 240x135 (JPEG 0.85, lewati frame hitam 0.0s & geser +0.5s bila terlalu gelap)
+    // Track 1: Segmen Video Utama + Thumbnail Filmstrip per Segmen [sourceStart..sourceEnd]
     async function ensureVideoFilmstripThumbnails(clip, opts) {
       if (!clip) return;
       const forceRefresh = Boolean(opts && opts.forceRefresh);
-      if (!forceRefresh && (clip._filmstripLoading || (Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.length > 0))) {
+      const segs = normalizeClipVideoSegments(clip);
+      const allSegsReady = segs.length > 0 && segs.every(function (s) {
+        return Array.isArray(s._filmstripFrames) && s._filmstripFrames.length > 0;
+      });
+      if (!forceRefresh && (clip._filmstripLoading || (allSegsReady && Array.isArray(clip._filmstripFrames) && clip._filmstripFrames.length > 0))) {
         return;
       }
       if (!clip.videoUrl) {
         if (clip.thumbnailUrl) {
-          clip._filmstripFrames = [clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl];
+          const fallbackList = [clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl, clip.thumbnailUrl];
+          clip._filmstripFrames = fallbackList.slice();
+          segs.forEach(function (s) { s._filmstripFrames = fallbackList.slice(); });
           if (activeClip && activeClip.id === clip.id) renderTimelineVideoSegments();
         }
         return;
@@ -30838,11 +31231,18 @@
 
       const preMapped = remapClipFilmstripCacheForRange(clip);
       const fallbackBase = (preMapped && preMapped[0]) || clip.thumbnailUrl || INSTANT_FILMSTRIP_PLACEHOLDER_URI;
-      const slots = Array.from({ length: 6 }, function (_, idx) {
-        return (preMapped && preMapped[idx]) || fallbackBase;
-      });
-      if (slots[0] !== INSTANT_FILMSTRIP_PLACEHOLDER_URI) {
-        clip._filmstripFrames = slots.slice();
+      if (fallbackBase !== INSTANT_FILMSTRIP_PLACEHOLDER_URI) {
+        const initSlots = Array.from({ length: 6 }, function (_, idx) {
+          return (preMapped && preMapped[idx]) || fallbackBase;
+        });
+        if (!Array.isArray(clip._filmstripFrames) || clip._filmstripFrames.length === 0) {
+          clip._filmstripFrames = initSlots.slice();
+        }
+        segs.forEach(function (s) {
+          if (!Array.isArray(s._filmstripFrames) || s._filmstripFrames.length === 0) {
+            s._filmstripFrames = initSlots.slice();
+          }
+        });
         if (activeClip && activeClip.id === clip.id) renderTimelineVideoSegments();
       }
 
@@ -30878,45 +31278,58 @@
 
         if (clip._filmstripGen !== myGen) return;
 
-        const startS = Math.max(0, Number(clip.start_sec) || 0);
-        const vidDur = (Number.isFinite(thumbVid.duration) && thumbVid.duration > 0) ? Number(thumbVid.duration) : (startS + 15);
-        const endS = Math.min(Math.max(startS + 0.5, Number(clip.end_sec) || (startS + 15)), vidDur);
-        const span = Math.max(0.4, endS - startS);
-        const maxSeekT = Math.max(0.4, vidDur - 0.08);
-        const firstT = Math.min(maxSeekT, Math.max(0.4, startS + span * 0.08));
-        const lastT = Math.min(maxSeekT, Math.max(firstT + 0.2, endS - span * 0.08));
+        const vidDur = (Number.isFinite(thumbVid.duration) && thumbVid.duration > 0)
+          ? Number(thumbVid.duration)
+          : Math.max(15, Number(clip.sourceDuration) || 30);
+        const maxSeekT = Math.max(0.25, vidDur - 0.08);
         const frameCount = 6;
-        let decodedAny = false;
 
-        for (let i = 0; i < frameCount; i++) {
+        for (let segIdx = 0; segIdx < segs.length; segIdx++) {
           if (clip._filmstripGen !== myGen) return;
-          let targetT = Math.min(maxSeekT, firstT + (lastT - firstT) * (i / (frameCount - 1)));
-          await seekVideoElForFilmstrip(thumbVid, targetT, 550);
-          if (clip._filmstripGen !== myGen) return;
+          const seg = segs[segIdx];
+          const srcS = Math.max(0, getSegmentSourceStart(seg, clip.start_sec));
+          const srcE = Math.min(vidDur, Math.max(srcS + 0.35, getSegmentSourceEnd(seg, clip.start_sec, srcS + 15)));
+          const span = Math.max(0.3, srcE - srcS);
+          const firstT = Math.min(maxSeekT, srcS + span * 0.08);
+          const lastT = Math.min(maxSeekT, Math.max(firstT + 0.12, srcE - span * 0.08));
+          const segSlots = Array.isArray(seg._filmstripFrames) && seg._filmstripFrames.length === frameCount
+            ? seg._filmstripFrames.slice()
+            : Array.from({ length: frameCount }, function () { return fallbackBase; });
+          let decodedAnySeg = false;
 
-          let sample = drawVideoElToFilmstripSample(thumbVid);
-          let darkRetries = 0;
-          while (sample && sample.brightness < 12 && darkRetries < 2 && targetT + 0.5 <= maxSeekT) {
-            darkRetries++;
-            targetT = Math.min(maxSeekT, targetT + 0.5);
-            await seekVideoElForFilmstrip(thumbVid, targetT, 500);
+          for (let i = 0; i < frameCount; i++) {
             if (clip._filmstripGen !== myGen) return;
-            const retrySample = drawVideoElToFilmstripSample(thumbVid);
-            if (retrySample) sample = retrySample;
-          }
+            let targetT = Math.min(maxSeekT, firstT + (lastT - firstT) * (i / (frameCount - 1)));
+            await seekVideoElForFilmstrip(thumbVid, targetT, 550);
+            if (clip._filmstripGen !== myGen) return;
 
-          if (sample && sample.dataUrl) {
-            upsertClipFilmstripTimedEntry(clip, targetT, sample.dataUrl);
-            if (!decodedAny) {
-              decodedAny = true;
-              for (let k = i; k < frameCount; k++) {
-                if (!preMapped || !preMapped[k]) slots[k] = sample.dataUrl;
-              }
+            let sample = drawVideoElToFilmstripSample(thumbVid);
+            let darkRetries = 0;
+            while (sample && sample.brightness < 12 && darkRetries < 2 && targetT + 0.4 <= maxSeekT) {
+              darkRetries++;
+              targetT = Math.min(maxSeekT, targetT + 0.4);
+              await seekVideoElForFilmstrip(thumbVid, targetT, 500);
+              if (clip._filmstripGen !== myGen) return;
+              const retrySample = drawVideoElToFilmstripSample(thumbVid);
+              if (retrySample) sample = retrySample;
             }
-            slots[i] = sample.dataUrl;
-            clip._filmstripFrames = slots.slice();
-            if (activeClip && activeClip.id === clip.id) {
-              renderTimelineVideoSegments();
+
+            if (sample && sample.dataUrl) {
+              upsertClipFilmstripTimedEntry(clip, targetT, sample.dataUrl);
+              if (!decodedAnySeg) {
+                decodedAnySeg = true;
+                for (let k = i; k < frameCount; k++) {
+                  segSlots[k] = sample.dataUrl;
+                }
+              }
+              segSlots[i] = sample.dataUrl;
+              seg._filmstripFrames = segSlots.slice();
+              if (segIdx === 0) {
+                clip._filmstripFrames = segSlots.slice();
+              }
+              if (activeClip && activeClip.id === clip.id) {
+                renderTimelineVideoSegments();
+              }
             }
           }
         }
@@ -30940,19 +31353,30 @@
       const container = document.getElementById("videoTrackContainer");
       if (!container) return;
       container.innerHTML = "";
-      const segs = activeClip.videoSegments || [{ id: "vseg-default", start: 0, end: activeSegmentDuration, sourceOffset: 0, label: activeClip.title }];
-      const baseFrames = Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
-        ? activeClip._filmstripFrames
-        : (activeClip.thumbnailUrl ? [activeClip.thumbnailUrl] : [INSTANT_FILMSTRIP_PLACEHOLDER_URI]);
-      const frames = Array.from({ length: 12 }, function (_, idx) {
-        return baseFrames[idx % baseFrames.length];
-      });
+      const segs = normalizeClipVideoSegments(activeClip);
 
       segs.forEach(function (seg) {
-        const leftPct = Math.max(0, Math.min(100, (seg.start / activeSegmentDuration) * 100));
-        const widthPct = Math.max(4, Math.min(100 - leftPct, ((seg.end - seg.start) / activeSegmentDuration) * 100));
+        const tlStart = getSegmentTimelineStart(seg);
+        const tlEnd = getSegmentTimelineEnd(seg, activeSegmentDuration);
+        const srcStart = getSegmentSourceStart(seg, activeClip.start_sec);
+        const srcEnd = getSegmentSourceEnd(seg, activeClip.start_sec, tlEnd);
+        const leftPct = Math.max(0, Math.min(100, (tlStart / activeSegmentDuration) * 100));
+        const widthPct = Math.max(4, Math.min(100 - leftPct, ((tlEnd - tlStart) / activeSegmentDuration) * 100));
         const isSelected = editorSelectedTarget === "video" && seg.id === selectedVideoSegmentId;
-        const origSrcOffsetSnapshot = seg.sourceOffset !== undefined ? seg.sourceOffset : seg.start;
+        const origSrcStartSnapshot = srcStart;
+        const origSrcEndSnapshot = srcEnd;
+
+        const segCached = (Array.isArray(seg._filmstripFrames) && seg._filmstripFrames.length > 0)
+          ? seg._filmstripFrames
+          : getSegmentFilmstripFramesFromCache(activeClip, srcStart, srcEnd, 6);
+        const baseFrames = (Array.isArray(segCached) && segCached.length > 0)
+          ? segCached
+          : (Array.isArray(activeClip._filmstripFrames) && activeClip._filmstripFrames.length > 0
+            ? activeClip._filmstripFrames
+            : (activeClip.thumbnailUrl ? [activeClip.thumbnailUrl] : [INSTANT_FILMSTRIP_PLACEHOLDER_URI]));
+        const frames = Array.from({ length: 12 }, function (_, idx) {
+          return baseFrames[Math.min(baseFrames.length - 1, Math.floor((idx / 12) * baseFrames.length))];
+        });
 
         const block = document.createElement("div");
         block.className = "timeline-block-base timeline-block-video" + (isSelected ? " is-selected" : "");
@@ -30968,7 +31392,7 @@
           }).join("") + "</div>";
         }
         const spdTxt = activeClip.videoSpeed && Math.abs(activeClip.videoSpeed - 1.0) > 0.05 ? (" · " + activeClip.videoSpeed + "x") : "";
-        const durSec = Math.max(0.1, (Number(seg.end) || activeSegmentDuration) - (Number(seg.start) || 0));
+        const durSec = Math.max(0.1, tlEnd - tlStart);
         block.innerHTML = filmstripHtml +
           '<div class="timeline-video-meta-pill">' + durSec.toFixed(1) + "s" + spdTxt + "</div>";
         block.title = (seg.label || "Video") + " (" + durSec.toFixed(1) + "s) — Geser atau potong ujung segmen video";
@@ -30977,20 +31401,32 @@
           blockEl: block,
           containerEl: container,
           minDur: 0.4,
-          getStart: function () { return seg.start; },
-          getEnd: function () { return seg.end; },
+          getStart: function () { return getSegmentTimelineStart(seg); },
+          getEnd: function () { return getSegmentTimelineEnd(seg, activeSegmentDuration); },
           getMaxEnd: function () {
+            const curTlS = getSegmentTimelineStart(seg);
+            const curSrcS = getSegmentSourceStart(seg, activeClip.start_sec);
             if (activeClip && activeClip.sourceDuration && activeClip.sourceDuration > 0) {
-              return Math.max(activeSegmentDuration, activeClip.sourceDuration - (Number(activeClip.start_sec) || 0));
+              return Math.max(curTlS + 0.4, curTlS + (Number(activeClip.sourceDuration) - curSrcS));
             }
             return activeSegmentDuration;
           },
           setRange: function (s, e, mode, deltaStart) {
-            seg.start = s;
-            seg.end = e;
+            seg.timelineStart = Math.round(s * 100) / 100;
+            seg.timelineEnd = Math.round(e * 100) / 100;
+            seg.start = seg.timelineStart;
+            seg.end = seg.timelineEnd;
             if (mode === "trim-left") {
-              seg.sourceOffset = Math.max(0, Math.round((origSrcOffsetSnapshot + deltaStart) * 100) / 100);
+              seg.sourceStart = Math.max(0, Math.round((origSrcStartSnapshot + deltaStart) * 100) / 100);
+              seg.sourceEnd = Math.max(seg.sourceStart + 0.4, origSrcEndSnapshot);
+            } else if (mode === "trim-right") {
+              seg.sourceStart = origSrcStartSnapshot;
+              seg.sourceEnd = Math.max(seg.sourceStart + 0.4, Math.round((origSrcStartSnapshot + (e - s)) * 100) / 100);
+            } else {
+              seg.sourceStart = origSrcStartSnapshot;
+              seg.sourceEnd = origSrcEndSnapshot;
             }
+            seg.sourceOffset = Math.max(0, Math.round((seg.sourceStart - (Number(activeClip.start_sec) || 0)) * 100) / 100);
           },
           onSelect: function () {
             if (editorSelectedTarget !== "video" || selectedVideoSegmentId !== seg.id) {
@@ -31005,10 +31441,9 @@
             const metaPill = block.querySelector(".timeline-video-meta-pill");
             const liveSegDur = Math.max(0.1, newE - newS);
             if (metaPill) metaPill.textContent = liveSegDur.toFixed(1) + "s" + spdTxt;
-            const scrubOffset = mode === "trim-right"
-              ? (seg.sourceOffset !== undefined ? seg.sourceOffset : newS) + liveSegDur
-              : (seg.sourceOffset !== undefined ? seg.sourceOffset : newS);
-            const targetSrcSec = Math.max(0, (Number(activeClip.start_sec) || 0) + scrubOffset);
+            const targetSrcSec = mode === "trim-right"
+              ? getSegmentSourceEnd(seg, activeClip.start_sec, newE)
+              : getSegmentSourceStart(seg, activeClip.start_sec);
             window.__editorScrubbingVideoTrim = true;
             const vEl = document.getElementById("editorVideoPlayer");
             const bEl = document.getElementById("editorBgBlurVideo");
@@ -31037,7 +31472,12 @@
           onClickSeek: function (s) { seekEditorTime(s); },
           onDone: function (mode, oStart) {
             window.__editorScrubbingVideoTrim = false;
-            commitMagneticVideoTimelineSnap({ origStart: oStart });
+            seg._filmstripFrames = null;
+            const newS = getSegmentTimelineStart(seg);
+            commitMagneticVideoTimelineSnap({
+              origStart: oStart,
+              deletedRange: (mode === "trim-left" && newS > oStart + 0.02) ? { start: oStart, end: newS } : null
+            });
           }
         });
         container.appendChild(block);
@@ -31189,27 +31629,54 @@
     // Universal Split (Playhead Blue), Duplicate & Delete across All 4 Tracks
     function splitActiveTimelineItem() {
       if (!activeClip) return;
-      const t = Math.round(editorCurrentTime * 10) / 10;
+      const t = Math.round(editorCurrentTime * 100) / 100;
 
       if (editorSelectedTarget === "video") {
-        const segIdx = activeClip.videoSegments.findIndex(function (v) { return t > v.start + 0.4 && t < v.end - 0.4; });
+        const segs = normalizeClipVideoSegments(activeClip);
+        const segIdx = segs.findIndex(function (v) {
+          return t > getSegmentTimelineStart(v) + 0.4 && t < getSegmentTimelineEnd(v) - 0.4;
+        });
         if (segIdx === -1) {
           showToast("Pindahkan playhead ke tengah segmen video untuk membagi.");
           return;
         }
-        const seg = activeClip.videoSegments[segIdx];
-        const baseSrc = seg.sourceOffset !== undefined ? seg.sourceOffset : seg.start;
-        const partA = { id: seg.id, start: seg.start, end: t, sourceOffset: baseSrc, label: seg.label };
+        const seg = segs[segIdx];
+        const tlStart = getSegmentTimelineStart(seg);
+        const tlEnd = getSegmentTimelineEnd(seg, activeSegmentDuration);
+        const srcStart = getSegmentSourceStart(seg, activeClip.start_sec);
+        const srcEnd = getSegmentSourceEnd(seg, activeClip.start_sec, tlEnd);
+        const sourceAtSplit = Math.round((srcStart + (t - tlStart)) * 100) / 100;
+        const clipBaseStart = Math.max(0, Number(activeClip.start_sec) || 0);
+        const partA = {
+          id: seg.id,
+          timelineStart: tlStart,
+          timelineEnd: t,
+          sourceStart: srcStart,
+          sourceEnd: sourceAtSplit,
+          start: tlStart,
+          end: t,
+          sourceOffset: Math.max(0, Math.round((srcStart - clipBaseStart) * 100) / 100),
+          label: seg.label,
+          _filmstripFrames: null
+        };
         const partB = {
           id: "vseg-" + Date.now(),
+          timelineStart: t,
+          timelineEnd: tlEnd,
+          sourceStart: sourceAtSplit,
+          sourceEnd: srcEnd,
           start: t,
-          end: seg.end,
-          sourceOffset: Math.round((baseSrc + (t - seg.start)) * 100) / 100,
-          label: seg.label + " (2)"
+          end: tlEnd,
+          sourceOffset: Math.max(0, Math.round((sourceAtSplit - clipBaseStart) * 100) / 100),
+          label: (seg.label || "Klip") + " (2)",
+          _filmstripFrames: null
         };
         activeClip.videoSegments.splice(segIdx, 1, partA, partB);
         selectedVideoSegmentId = partB.id;
         renderTimelineVideoSegments();
+        if (typeof ensureVideoFilmstripThumbnails === "function") {
+          ensureVideoFilmstripThumbnails(activeClip, { forceRefresh: true });
+        }
         refreshContextualPropertiesPanel();
         pushEditorHistorySnapshot();
         showToast("Track video berhasil dibagi di " + formatSeconds(t) + ".");
@@ -31439,17 +31906,30 @@
       }
 
       if (editorSelectedTarget === "video") {
-        const seg = activeClip.videoSegments.find(function (v) { return v.id === selectedVideoSegmentId; });
+        const segs = normalizeClipVideoSegments(activeClip);
+        const seg = segs.find(function (v) { return v.id === selectedVideoSegmentId; });
         if (!seg) return;
-        const dur = Math.max(0.5, seg.end - seg.start);
-        const newStart = Math.min(activeSegmentDuration - 0.5, Math.round((seg.end + 0.1) * 10) / 10);
-        const dup = Object.assign({}, seg, {
+        const srcStart = getSegmentSourceStart(seg, activeClip.start_sec);
+        const srcEnd = getSegmentSourceEnd(seg, activeClip.start_sec);
+        const dur = Math.max(0.4, Math.round((srcEnd - srcStart) * 100) / 100);
+        const lastEnd = segs.reduce(function (mx, v) { return Math.max(mx, getSegmentTimelineEnd(v)); }, 0);
+        const newStart = Math.round(lastEnd * 100) / 100;
+        const newEnd = Math.round((newStart + dur) * 100) / 100;
+        const dup = {
           id: "vseg-dup-" + Date.now(),
+          timelineStart: newStart,
+          timelineEnd: newEnd,
+          sourceStart: srcStart,
+          sourceEnd: srcEnd,
           start: newStart,
-          end: Math.min(activeSegmentDuration, Math.round((newStart + dur) * 10) / 10),
-          label: seg.label + " (Salinan)"
-        });
+          end: newEnd,
+          sourceOffset: Math.max(0, Math.round((srcStart - (Number(activeClip.start_sec) || 0)) * 100) / 100),
+          label: (seg.label || "Klip") + " (Salinan)",
+          _filmstripFrames: Array.isArray(seg._filmstripFrames) ? seg._filmstripFrames.slice() : null
+        };
         activeClip.videoSegments.push(dup);
+        selectedVideoSegmentId = dup.id;
+        commitMagneticVideoTimelineSnap({ origStart: getSegmentTimelineStart(segs[0]) });
         selectEditorTarget("video", dup.id);
         pushEditorHistorySnapshot();
         showToast("Segmen video diduplikasi.");
@@ -31584,18 +32064,23 @@
       }
 
       if (editorSelectedTarget === "video" && activeClip.videoSegments && activeClip.videoSegments.length > 1) {
-        activeClip.videoSegments.sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
+        normalizeClipVideoSegments(activeClip);
+        activeClip.videoSegments.sort(function (a, b) { return getSegmentTimelineStart(a) - getSegmentTimelineStart(b); });
         const delIdx = activeClip.videoSegments.findIndex(function (v) { return v.id === selectedVideoSegmentId; });
         const targetIdx = delIdx !== -1 ? delIdx : 0;
         const deletedSeg = activeClip.videoSegments[targetIdx];
-        const deletedStart = Number(deletedSeg && deletedSeg.start) || 0;
+        const delTlStart = getSegmentTimelineStart(deletedSeg);
+        const delTlEnd = getSegmentTimelineEnd(deletedSeg, activeSegmentDuration);
         activeClip.videoSegments.splice(targetIdx, 1);
         const nextSel = activeClip.videoSegments[Math.min(targetIdx, activeClip.videoSegments.length - 1)] || activeClip.videoSegments[0];
         selectedVideoSegmentId = nextSel ? nextSel.id : null;
         const snapOrigStart = targetIdx === 0
-          ? deletedStart
-          : (Number(activeClip.videoSegments[0] && activeClip.videoSegments[0].start) || 0);
-        commitMagneticVideoTimelineSnap({ origStart: snapOrigStart });
+          ? delTlStart
+          : getSegmentTimelineStart(activeClip.videoSegments[0]);
+        commitMagneticVideoTimelineSnap({
+          origStart: snapOrigStart,
+          deletedRange: { start: delTlStart, end: delTlEnd }
+        });
         renderMobileBottomDock();
         pushEditorHistorySnapshot();
         showToast("Potongan segmen video dihapus & merapat ke 00:00.");
@@ -31680,6 +32165,7 @@
       const videoEl = document.getElementById("editorVideoPlayer");
       const blurEl = document.getElementById("editorBgBlurVideo");
       let lastFrameMs = performance.now();
+      let lastActiveSegId = "";
 
       function stepEditorRaf(nowMs) {
         if (!isEditorPlaying || !activeClip) {
@@ -31721,9 +32207,64 @@
             }
             applyLiveVideoAudioState(videoEl, activeClip, editorCurrentTime, activeSegmentDuration);
             const curMapping = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
-            if (!videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2 && curMapping && curMapping.seg) {
-              const expectedOffsetInSeg = Math.max(0, videoEl.currentTime - (activeClip.start_sec + (curMapping.seg.sourceOffset !== undefined ? curMapping.seg.sourceOffset : curMapping.seg.start)));
-              editorCurrentTime = curMapping.seg.start + expectedOffsetInSeg;
+            if (curMapping && curMapping.seg) {
+              const curSeg = curMapping.seg;
+              const curTlStart = getSegmentTimelineStart(curSeg);
+              const curTlEnd = getSegmentTimelineEnd(curSeg, activeSegmentDuration);
+              const curSrcStart = getSegmentSourceStart(curSeg, activeClip.start_sec);
+              const nextSeg = curMapping.nextSeg;
+
+              if (lastActiveSegId && lastActiveSegId !== curSeg.id) {
+                const expectedSrcT = curSrcStart + Math.max(0, editorCurrentTime - curTlStart);
+                if (Math.abs((videoEl.currentTime || 0) - expectedSrcT) > 0.14 || videoEl.ended) {
+                  window.__editorSwitchingSegment = true;
+                  try { videoEl.currentTime = expectedSrcT; } catch (e) {}
+                  if (blurEl && isCanvasBlurActive(activeClip)) {
+                    try { blurEl.currentTime = expectedSrcT; } catch (e) {}
+                  }
+                  setTimeout(function () { window.__editorSwitchingSegment = false; }, 120);
+                }
+                if (videoEl.paused) {
+                  videoEl.play().catch(function () {});
+                }
+              }
+              lastActiveSegId = curSeg.id;
+
+              if (!videoEl.paused && !videoEl.seeking && videoEl.readyState >= 2) {
+                const expectedOffsetInSeg = Math.max(0, videoEl.currentTime - curSrcStart);
+                editorCurrentTime = curTlStart + expectedOffsetInSeg;
+              } else if (videoEl.ended && nextSeg) {
+                editorCurrentTime = curTlEnd;
+              }
+
+              // Continuous multi-segment playback across Split ('Bagi') boundaries
+              if (editorCurrentTime >= curTlEnd - 0.015) {
+                if (nextSeg) {
+                  const nextTlStart = getSegmentTimelineStart(nextSeg);
+                  const nextSrcStart = getSegmentSourceStart(nextSeg, activeClip.start_sec);
+                  editorCurrentTime = nextTlStart;
+                  lastActiveSegId = nextSeg.id;
+                  if (Math.abs((videoEl.currentTime || 0) - nextSrcStart) > 0.14 || videoEl.ended) {
+                    window.__editorSwitchingSegment = true;
+                    try { videoEl.currentTime = nextSrcStart; } catch (e) {}
+                    if (blurEl && isCanvasBlurActive(activeClip)) {
+                      try { blurEl.currentTime = nextSrcStart; } catch (e) {}
+                    }
+                    setTimeout(function () { window.__editorSwitchingSegment = false; }, 120);
+                  }
+                  if (videoEl.paused) {
+                    videoEl.play().catch(function () {});
+                  }
+                  if (blurEl && isCanvasBlurActive(activeClip) && blurEl.paused) {
+                    blurEl.play().catch(function () {});
+                  }
+                } else {
+                  editorCurrentTime = activeSegmentDuration;
+                  stopEditorPlayback();
+                  updateEditorPreviewAtTime(editorCurrentTime);
+                  return;
+                }
+              }
             }
           }
         } else if (!activeClip.videoUrl && editorYtPlayer && editorYtPlayerReady) {
@@ -31739,14 +32280,28 @@
             const ytNow = typeof editorYtPlayer.getCurrentTime === "function"
               ? Number(editorYtPlayer.getCurrentTime())
               : (editorYtLastTime !== null ? editorYtLastTime : activeClip.start_sec + editorCurrentTime);
-            const isTransientZero = activeClip.start_sec > 2.0 && !isNaN(ytNow) && ytNow < activeClip.start_sec - 0.8;
-            if (!isNaN(ytNow) && !isTransientZero) {
-              editorCurrentTime = Math.max(0, ytNow - activeClip.start_sec);
+            const curYtMap = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+            const curYtSrcStart = curYtMap && curYtMap.seg
+              ? getSegmentSourceStart(curYtMap.seg, activeClip.start_sec)
+              : (Number(activeClip.start_sec) || 0);
+            const isTransientZero = curYtSrcStart > 2.0 && !isNaN(ytNow) && ytNow < curYtSrcStart - 0.8;
+            if (!isNaN(ytNow) && !isTransientZero && curYtMap && curYtMap.seg) {
+              const curYtTlStart = getSegmentTimelineStart(curYtMap.seg);
+              const curYtTlEnd = getSegmentTimelineEnd(curYtMap.seg, activeSegmentDuration);
+              editorCurrentTime = curYtTlStart + Math.max(0, ytNow - curYtSrcStart);
+              if (editorCurrentTime >= curYtTlEnd - 0.015 && curYtMap.nextSeg) {
+                const nSeg = curYtMap.nextSeg;
+                editorCurrentTime = getSegmentTimelineStart(nSeg);
+                const nSrcStart = getSegmentSourceStart(nSeg, activeClip.start_sec);
+                if (Math.abs(ytNow - nSrcStart) > 0.2) {
+                  try { editorYtPlayer.seekTo(nSrcStart, true); } catch (e) {}
+                }
+              }
             }
           }
         }
 
-        // End-of-clip pause strictly when active clip bounds finish
+        // End-of-clip pause strictly when final segment bounds finish
         if (editorCurrentTime >= activeSegmentDuration) {
           editorCurrentTime = activeSegmentDuration;
           stopEditorPlayback();
@@ -31787,10 +32342,13 @@
 
       videoEl.addEventListener("pause", function () {
         if (!activeClip || !activeClip.videoUrl) return;
+        if (window.__editorSwitchingSegment) return;
         const baseSpd = activeClip.videoSpeed || 1.0;
         const prog = activeSegmentDuration > 0 ? editorCurrentTime / activeSegmentDuration : 0;
         const effSpd = baseSpd * getSpeedCurveFactor(activeClip.speedCurve || "normal", prog);
         if (effSpd > 4.0 && isEditorPlaying) return;
+        const curMap = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+        if (videoEl.ended && isEditorPlaying && curMap && curMap.nextSeg) return;
         isEditorPlaying = false;
         syncEditorPlayButtonUI(false);
         stopLiveAudioMix();
@@ -31807,6 +32365,23 @@
 
       videoEl.addEventListener("ended", function () {
         if (!activeClip || !activeClip.videoUrl) return;
+        const curMap = resolveTimelineVideoMapping(activeClip, editorCurrentTime);
+        if (isEditorPlaying && curMap && curMap.nextSeg) {
+          const nextSeg = curMap.nextSeg;
+          const nextTlStart = getSegmentTimelineStart(nextSeg);
+          const nextSrcStart = getSegmentSourceStart(nextSeg, activeClip.start_sec);
+          editorCurrentTime = nextTlStart;
+          window.__editorSwitchingSegment = true;
+          try { videoEl.currentTime = nextSrcStart; } catch (e) {}
+          const blurEl = document.getElementById("editorBgBlurVideo");
+          if (blurEl && isCanvasBlurActive(activeClip)) {
+            try { blurEl.currentTime = nextSrcStart; } catch (e) {}
+            blurEl.play().catch(function () {});
+          }
+          videoEl.play().catch(function () {});
+          setTimeout(function () { window.__editorSwitchingSegment = false; }, 120);
+          return;
+        }
         isEditorPlaying = false;
         syncEditorPlayButtonUI(false);
         stopLiveAudioMix();
@@ -43438,13 +44013,18 @@
 
         activeClip.videoSegments = [{
           id: "vseg-ai-" + Date.now(),
+          timelineStart: 0,
+          timelineEnd: dur,
+          sourceStart: s,
+          sourceEnd: e,
           start: 0,
           end: dur,
           sourceOffset: 0,
           videoUrl: resolvedMediaSrc.url || activeClip.videoUrl || "",
           src: resolvedMediaSrc.url || activeClip.videoUrl || "",
           blobUrl: resolvedMediaSrc.url || activeClip.videoUrl || "",
-          label: activeClip.title || "Klip Utama"
+          label: activeClip.title || "Klip Utama",
+          _filmstripFrames: null
         }];
         selectedVideoSegmentId = activeClip.videoSegments[0].id;
 
@@ -43629,13 +44209,30 @@
         activeClip.end_sec = Math.round(((Number(activeClip.start_sec) || 0) + requestedDur) * 100) / 100;
         if (Array.isArray(activeClip.videoSegments) && activeClip.videoSegments.length > 0) {
           if (activeClip.videoSegments.length === 1) {
+            const s0 = getSegmentSourceStart(activeClip.videoSegments[0], activeClip.start_sec);
+            activeClip.videoSegments[0].timelineStart = 0;
+            activeClip.videoSegments[0].timelineEnd = requestedDur;
+            activeClip.videoSegments[0].sourceStart = s0;
+            activeClip.videoSegments[0].sourceEnd = Math.round((s0 + requestedDur) * 100) / 100;
             activeClip.videoSegments[0].start = 0;
             activeClip.videoSegments[0].end = requestedDur;
+            activeClip.videoSegments[0]._filmstripFrames = null;
           } else {
             activeClip.videoSegments = activeClip.videoSegments
-              .filter(function (v) { return Number(v.start) < requestedDur - 0.3; })
+              .filter(function (v) { return getSegmentTimelineStart(v) < requestedDur - 0.3; })
               .map(function (v) {
-                return Object.assign({}, v, { end: Math.min(requestedDur, Number(v.end) || requestedDur) });
+                const tlS = getSegmentTimelineStart(v);
+                const tlE = Math.min(requestedDur, getSegmentTimelineEnd(v, requestedDur));
+                const srcS = getSegmentSourceStart(v, activeClip.start_sec);
+                return Object.assign({}, v, {
+                  timelineStart: tlS,
+                  timelineEnd: tlE,
+                  sourceStart: srcS,
+                  sourceEnd: Math.round((srcS + Math.max(0.3, tlE - tlS)) * 100) / 100,
+                  start: tlS,
+                  end: tlE,
+                  _filmstripFrames: null
+                });
               });
           }
         }
